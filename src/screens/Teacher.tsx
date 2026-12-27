@@ -1,135 +1,200 @@
-import { Bookmark, BookmarkCheck, ChevronDown, Copy, Eye, EyeOff, Lightbulb, Lock, Maximize2, X } from 'lucide-react'
-import { useState } from 'react'
+import { Bookmark, BookmarkCheck, Check, ChevronDown, Copy, Eye, EyeOff, Lightbulb, Lock, Maximize2, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Art, Logo, ThemeToggle } from '../components/ui'
+import type { Command, RevisitView, TeacherView } from '../lib/engine'
 import {
-  LECTURE,
+  DETECTOR,
   PRIVACY_FLOOR,
   REASONS,
   REASON_LABEL,
-  alertThreshold,
+  WINDOW,
   clockLabel,
   dateLabel,
-  explanationsFor,
-  isClear,
-  lostIn,
-  perMinute,
-  reasonsIn,
-  revisitList,
   shownCount,
-  suggestion,
-  topicAt,
-  type Moment,
+  type Lecture,
   type Reason,
+  type ReasonCount,
 } from '../lib/lecture'
-import {
-  allExplanations,
-  allTaps,
-  play,
-  setMinute,
-  shareRecap,
-  toggleHidden,
-  toggleMark,
-  type State,
-} from '../lib/state'
-import { go, update } from '../lib/store'
-import { useClass } from '../lib/useClass'
+import { dispatch, go, myCode, useTeacherView } from '../lib/store'
 import './teacher.css'
 
-// ---------- The live timeline ----------
+function useTeacherCommand() {
+  const [note, setNote] = useState('')
+  useEffect(() => {
+    if (!note) return
+    const timer = setTimeout(() => setNote(''), 3500)
+    return () => clearTimeout(timer)
+  }, [note])
 
-function Timeline({ taps, minute, size }: { taps: ReturnType<typeof allTaps>; minute: number; size: number }) {
-  const upTo = Math.min(minute, LECTURE.length - 1)
-  const counts = perMinute(taps, upTo)
-  const hot = new Set<number>()
-  for (let m = 0; m <= upTo; m++) if (lostIn(taps, m).size >= alertThreshold(size)) [m - 1, m].forEach((x) => hot.add(x))
-  const max = Math.max(6, ...counts)
+  async function send(command: Command) {
+    setNote('')
+    try {
+      const result = await dispatch(command)
+      if (!result.ok) setNote(result.note)
+      return result.ok
+    } catch {
+      setNote('Could not reach the lecture. Try again.')
+      return false
+    }
+  }
+
+  return { send, note }
+}
+
+function NoLecture({ code }: { code: string }) {
   return (
-    <figure className="timeline" aria-label={`Lost students per minute, ${clockLabel(LECTURE, 0)} to ${clockLabel(LECTURE, upTo)}`}>
-      <div className="bars">
-        {Array.from({ length: LECTURE.length }, (_, m) => (
-          <span
-            key={m}
-            className={`bar ${m > upTo ? 'future' : ''} ${hot.has(m) && m <= upTo ? 'hot' : ''} ${m === upTo ? 'now' : ''}`}
-            style={{ height: m > upTo ? undefined : `${Math.max(counts[m] / max, counts[m] ? 0.06 : 0.015) * 100}%` }}
-          />
-        ))}
+    <main className="summary t-missing">
+      <div className="card">
+        <h1>No lecture with the code {code}</h1>
+        <a className="link" href="#/teacher/new">New lecture</a>
       </div>
-      <div className="topics" aria-hidden>
-        {LECTURE.topics.map((t) => (
-          <span
-            key={t.name}
-            style={{ flexGrow: t.end - t.start }}
-            className={minute >= t.start && minute < t.end ? 'on' : ''}
-            title={t.name}
-          >
-            {t.name}
-          </span>
-        ))}
-      </div>
-      <div className="ticks" aria-hidden>
-        {[0, 10, 20, 30, 40, 50].map((m) => (
-          <span key={m} style={{ left: `${(m / LECTURE.length) * 100}%` }}>
-            {clockLabel(LECTURE, m)}
-          </span>
-        ))}
-      </div>
-    </figure>
+    </main>
   )
 }
 
-function ReasonBars({ reasons, total }: { reasons: Record<Reason | 'none', number>; total: number }) {
+// ---------- The live timeline ----------
+
+function Timeline({ v }: { v: TeacherView }) {
+  const { lecture, minute, bars } = v
+  const upTo = Math.min(minute, lecture.length - 1)
+  const max = Math.max(6, ...bars.map(({ count }) => count === 'few' ? 0 : count))
+  const ticks = Array.from({ length: Math.ceil(lecture.length / 10) }, (_, i) => i * 10)
+  ticks.push(lecture.length)
+  const scroll = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const chart = scroll.current
+    if (!chart) return
+    const x = ((upTo + 1) / lecture.length) * chart.scrollWidth
+    if (x > chart.scrollLeft + chart.clientWidth || x < chart.scrollLeft) {
+      chart.scrollLeft = x - chart.clientWidth * 0.75
+    }
+  }, [upTo, lecture.length])
+
+  return (
+    <div className="t-scroll" ref={scroll} tabIndex={0} role="region" aria-label="Lecture timeline">
+      <figure
+        className="timeline"
+        style={{ minWidth: `${lecture.length * 6}px` }}
+        aria-label={`Lost students per minute, ${clockLabel(lecture, 0)} to ${clockLabel(lecture, upTo)}`}
+      >
+        <div className="bars">
+          {Array.from({ length: lecture.length }, (_, m) => {
+            if (m > upTo) return <span key={m} className="bar future" />
+            const { count, hot } = bars[m]
+            const height = count === 'few' ? '8px' : `${Math.max(count / max, count ? 0.06 : 0.015) * 100}%`
+            const label = count === 'few' ? 'A few' : String(count)
+            return (
+              <span
+                key={m}
+                className={`bar ${hot ? 'hot' : ''} ${m === upTo ? 'now' : ''}`}
+                style={{ height }}
+                title={label}
+                role="img"
+                aria-label={`${clockLabel(lecture, m)}, ${label} lost`}
+              />
+            )
+          })}
+        </div>
+        <div className="topics" aria-hidden>
+          {lecture.topics.map((t, i) => (
+            <span
+              key={i}
+              style={{ flexGrow: t.end - t.start }}
+              className={minute >= t.start && minute < t.end ? 'on' : ''}
+              title={t.name}
+            >
+              {t.name}
+            </span>
+          ))}
+        </div>
+        <div className={`ticks ${lecture.length % 10 ? 'partial' : ''}`} aria-hidden>
+          {ticks.map((m) => (
+            <span key={m} style={{ left: `${(m / lecture.length) * 100}%` }}>
+              {clockLabel(lecture, m)}
+            </span>
+          ))}
+        </div>
+      </figure>
+    </div>
+  )
+}
+
+function ReasonBars({ reasons, total }: { reasons: ReasonCount; total: number }) {
   const rows = ([...REASONS, 'none'] as (Reason | 'none')[])
     .map((r) => ({ r, n: reasons[r], label: r === 'none' ? 'No reason' : REASON_LABEL[r] }))
     .sort((a, b) => b.n - a.n)
   const top = rows[0]?.n ?? 0
   return (
-    <ul className="reason-bars">
+    <ul className="reason-bars" aria-live="polite">
       {rows.map(({ r, n, label }) => (
         <li key={r}>
           <span>{label}</span>
           <span className="track">
-            <span className={`fill ${n === top && n > 0 && r !== 'none' ? 'top' : ''}`} style={{ width: `${total ? (n / total) * 100 : 0}%` }} />
+            <span
+              className={`fill ${n === top && n >= PRIVACY_FLOOR && r !== 'none' ? 'top' : ''}`}
+              style={{ width: n > 0 && n < PRIVACY_FLOOR ? '12px' : `${total ? (n / total) * 100 : 0}%` }}
+            />
           </span>
-          <strong>{n}</strong>
+          <strong>{shownCount(n)}</strong>
         </li>
       ))}
     </ul>
   )
 }
 
-function JoinCode({ onOpen }: { onOpen: () => void }) {
+function JoinCode({ code }: { code: string }) {
+  const projector = useRef<HTMLDialogElement>(null)
   return (
-    <button type="button" className="code-chip" onClick={onOpen} aria-label={`Join code ${LECTURE.code}. Show it big for the projector`}>
-      Code <strong>{LECTURE.code}</strong>
-      <Maximize2 size={16} aria-hidden />
-    </button>
+    <>
+      <button
+        type="button"
+        className="code-chip"
+        onClick={() => projector.current?.showModal()}
+        aria-label={`Join code ${code}. Show it big for the projector`}
+        aria-haspopup="dialog"
+      >
+        Code <strong>{code}</strong>
+        <Maximize2 size={16} aria-hidden />
+      </button>
+      <dialog className="projector" ref={projector} aria-label="Join code">
+        <button type="button" className="icon-btn close" onClick={() => projector.current?.close()} aria-label="Close">
+          <X size={22} aria-hidden />
+        </button>
+        <p className="pj-line">Open huh and join with</p>
+        <p className="pj-code">{code}</p>
+        <p className="pj-line muted">No name, no sign-up. Only the count is shared.</p>
+        <p className="muted">
+          This demo runs in one browser.{' '}
+          <a href={`#/join?code=${code}`} target="_blank" rel="noopener">Open the student view in another tab.</a>
+        </p>
+      </dialog>
+    </>
   )
 }
 
-function Projector({ onClose }: { onClose: () => void }) {
-  return (
-    <div className="projector" role="dialog" aria-modal="true" aria-label="Join code">
-      <button type="button" className="icon-btn close" onClick={onClose} aria-label="Close">
-        <X size={22} aria-hidden />
-      </button>
-      <p className="pj-line">Open huh and join with</p>
-      <p className="pj-code">{LECTURE.code}</p>
-      <p className="pj-line muted">No name, no sign-up. Only the count is shared.</p>
-    </div>
-  )
+function DemoTag({ simulated }: { simulated: number }) {
+  return simulated > 0 ? (
+    <span className="demo-tag">Demo data, {shownCount(simulated).toLowerCase()} simulated students</span>
+  ) : null
 }
 
 // ---------- Live ----------
 
 export function TeacherLive() {
-  const { s, minute, taps, size, over } = useClass()
-  const [projector, setProjector] = useState(false)
-  const topic = topicAt(LECTURE, minute)
-  const lost = lostIn(taps, minute).size
-  const alert = lost >= alertThreshold(size)
-  const reasons = reasonsIn(taps, minute)
-  const marked = s.marks.includes(topic.name)
-  const notStarted = !s.clock.running && !over && s.taps.length === 0 && minute === s.clock.startMinute
+  const code = myCode()
+  const v = useTeacherView(code)
+  const { note, send } = useTeacherCommand()
+  if (!v) return <NoLecture code={code} />
+
+  const { lecture, topic, over } = v
+  const marked = v.marks.includes(topic.name)
+  const showSize = v.lost === 0 || v.lost >= PRIVACY_FLOOR
+  const summary = `/teacher/summary?code=${code}`
+
+  async function endLecture() {
+    if (await send({ type: 'clock', action: 'end', code })) go(summary)
+  }
 
   return (
     <div className="teacher">
@@ -137,26 +202,37 @@ export function TeacherLive() {
         <header className="t-top">
           <Logo />
           <span className="live-tag">
-            {over ? 'Ended' : s.clock.running ? <><span className="live-dot" aria-hidden />Live, {LECTURE.room}</> : `Paused, ${LECTURE.room}`}
+            {v.running && <span className="live-dot" aria-hidden />}
+            {over ? 'Ended' : v.running ? 'Live' : 'Paused'}
+            {!over && lecture.room && `, ${lecture.room}`}
           </span>
         </header>
         <div className="t-now">
           <h1 aria-live="polite">{over ? 'Lecture over' : topic.name}</h1>
-          <p className="big-count" aria-live="polite">
-            <span className={alert ? 'hot' : ''}>{shownCount(lost)}</span>
-            {lost >= PRIVACY_FLOOR || lost === 0 ? <> of {size}</> : null}
+          {!over && topic.end < lecture.length && (
+            <button type="button" className="btn ghost small t-next" onClick={() => send({ type: 'nextTopic', code })}>
+              Next topic
+            </button>
+          )}
+          <p className="big-count" aria-live="polite" aria-atomic="true">
+            <span className={v.alert ? 'hot' : ''}>{v.lostLabel}</span>
+            {showSize && <> of {shownCount(v.size).toLowerCase()}</>}
           </p>
           <p className="count-line">
-            {lost > 0 && lost < PRIVACY_FLOOR ? 'lost in the last 2 minutes' : 'students lost in the last 2 minutes'}
+            {showSize && 'students '}lost in the last {WINDOW} minutes
           </p>
         </div>
+        {v.holding && <span className="demo-tag">Demo waits here for a student's tap</span>}
         <Art name="mascot-teacher" className="t-art" width={640} height={640} />
         {over ? (
-          <a className="btn block" href="#/teacher/summary">
-            See what to revisit
-          </a>
+          <a className="btn block" href={`#${summary}`}>See what to revisit</a>
         ) : (
-          <button type="button" className={`btn block ${marked ? 'ghost' : ''}`} aria-pressed={marked} onClick={() => update((st) => toggleMark(st, topic.name))}>
+          <button
+            type="button"
+            className={`btn block ${marked ? 'ghost' : ''}`}
+            aria-pressed={marked}
+            onClick={() => send({ type: 'mark', code, topic: topic.name })}
+          >
             {marked ? <BookmarkCheck size={20} aria-hidden /> : <Bookmark size={20} aria-hidden />}
             {marked ? 'Marked for recap' : 'Mark for recap'}
           </button>
@@ -165,28 +241,18 @@ export function TeacherLive() {
 
       <main className="t-main">
         <div className="t-bar">
-          <p className="t-title">
-            {LECTURE.course}: {LECTURE.title}
-          </p>
+          <p className="t-title">{lecture.course}: {lecture.title}</p>
           <div className="t-bar-right">
-            <span className="muted">{size} joined</span>
-            <JoinCode onOpen={() => setProjector(true)} />
+            <span className="muted" aria-live="polite">{shownCount(v.size)} in class</span>
+            <JoinCode code={code} />
+            <a className="link" href="#/teacher/new">New lecture</a>
             <ThemeToggle />
-            {notStarted ? (
-              <button type="button" className="btn small" onClick={() => update((st) => play(st, Date.now()))}>
+            {v.notStarted ? (
+              <button type="button" className="btn small" onClick={() => send({ type: 'clock', code, action: 'play' })}>
                 Start lecture
               </button>
-            ) : over ? null : (
-              <button
-                type="button"
-                className="btn ghost small"
-                onClick={() => {
-                  update((st) => setMinute(st, LECTURE.length, Date.now()))
-                  go('/teacher/summary')
-                }}
-              >
-                End lecture
-              </button>
+            ) : !over && (
+              <button type="button" className="btn ghost small" onClick={endLecture}>End lecture</button>
             )}
           </div>
         </div>
@@ -194,95 +260,104 @@ export function TeacherLive() {
         <section className="t-section" aria-labelledby="tl">
           <div className="t-head">
             <h2 id="tl">Live timeline</h2>
-            <span className="muted">
-              {clockLabel(LECTURE, 0)} to {clockLabel(LECTURE, Math.min(minute, LECTURE.length))}
-            </span>
+            <span className="muted">{clockLabel(lecture, 0)} to {clockLabel(lecture, v.minute)}</span>
           </div>
-          <Timeline taps={taps} minute={minute} size={size} />
+          <Timeline v={v} />
+          <p className="muted t-threshold" aria-live="polite">
+            Alert at {v.threshold} or more: {DETECTOR.lift} times this class's usual level, and at least {DETECTOR.minShare * 100}% of the room.
+          </p>
         </section>
 
         <section className="t-section" aria-labelledby="why">
           <h2 id="why">Why students tapped</h2>
-          {lost >= PRIVACY_FLOOR ? (
-            <>
-              <ReasonBars reasons={reasons} total={lost} />
-              {alert && (
-                <p className="hint">
-                  <Lightbulb size={26} aria-hidden /> {suggestion(reasons)}
-                </p>
-              )}
-            </>
+          {v.reasons ? (
+            <ReasonBars reasons={v.reasons} total={v.lost} />
           ) : (
             <p className="muted">Reasons show once {PRIVACY_FLOOR} or more students are lost.</p>
+          )}
+          {v.suggestion && (
+            <>
+              <p className="hint"><Lightbulb size={26} aria-hidden /> {v.suggestion}</p>
+              <button
+                type="button"
+                className={`btn small t-ack ${v.acked ? 'ghost' : ''}`}
+                aria-pressed={v.acked}
+                aria-disabled={v.acked}
+                onClick={() => !v.acked && send({ type: 'ack', code })}
+              >
+                {v.acked ? 'Told the class' : 'Going over it again'}
+              </button>
+            </>
           )}
         </section>
 
         <footer className="t-foot">
-          <span className="lock-line">
-            <Lock size={16} aria-hidden /> Anonymous counts only
-          </span>
-          <span className="demo-tag">Demo data, 31 simulated students</span>
+          <span className="lock-line"><Lock size={16} aria-hidden /> Anonymous counts only</span>
+          <DemoTag simulated={v.simulated} />
         </footer>
       </main>
-      {projector && <Projector onClose={() => setProjector(false)} />}
+      {note && <p role="alert" className="card t-notice">{note}</p>}
     </div>
   )
 }
 
 // ---------- After class ----------
 
-function fuzzyCount(s: State, topic: string): number {
-  // Students whose check on this moment last said "still fuzzy". Counts only.
-  const ids = new Set(s.reviews.filter((r) => r.topic === topic).map((r) => r.anonId))
-  let n = 0
-  for (const id of ids) {
-    const mine = s.reviews.filter((r) => r.anonId === id && r.topic === topic)
-    if (!isClear(mine)) n++
-  }
-  return n
+interface RevisitRowProps {
+  m: RevisitView
+  lecture: Lecture
+  size: string
+  send: (command: Command) => Promise<boolean>
 }
 
-function RevisitRow({ m, s, size }: { m: Moment; s: State; size: number }) {
+function RevisitRow({ m, lecture, size, send }: RevisitRowProps) {
   const [open, setOpen] = useState(false)
-  const exps = explanationsFor(allExplanations(s), m.topic.name)
-  const fuzzy = fuzzyCount(s, m.topic.name)
-  const marked = s.marks.includes(m.topic.name)
+  const { explanations, topic } = m
   return (
     <li className="card revisit">
       <div className="rv-top">
         <h2 className="h3">
-          {m.topic.name}
-          {marked && <BookmarkCheck size={20} aria-label="Marked for recap" className="rv-mark" />}
+          {topic.name}
+          {m.marked && <BookmarkCheck size={20} aria-label="Marked for recap" className="rv-mark" />}
         </h2>
-        <button type="button" className="icon-btn" aria-expanded={open} aria-label={`Explanations for ${m.topic.name}`} onClick={() => setOpen(!open)}>
+        <button type="button" className="icon-btn" aria-expanded={open} aria-label={`Explanations for ${topic.name}`} onClick={() => setOpen(!open)}>
           <ChevronDown size={20} aria-hidden style={{ transform: open ? 'rotate(180deg)' : undefined }} />
         </button>
       </div>
-      <p className="rv-stats">
-        <span>
-          <strong>{shownCount(m.peak)}</strong> of {size} lost
-        </span>
-        <span>at {clockLabel(LECTURE, m.at)}</span>
-        <span>{exps.length === 1 ? '1 explanation' : `${exps.length} explanations`}</span>
-        {fuzzy > 0 && <span className="fuzzy">{fuzzy} still fuzzy</span>}
+      <p className="rv-stats" aria-live="polite">
+        {m.alerted && <span className="sr-only">Set off the alert</span>}
+        <span><strong>{m.peakLabel}</strong> of {size} lost</span>
+        <span>at {clockLabel(lecture, m.at)}</span>
+        <span>{shownCount(explanations.length)} explanations</span>
+        {m.fuzzyLabel && <span className="fuzzy">{m.fuzzyLabel} still fuzzy</span>}
       </p>
       {open && (
         <div className="rv-more">
-          <blockquote className="quote">{m.topic.slide}</blockquote>
-          {exps.length === 0 && <p className="muted">No explanations yet.</p>}
+          {topic.slide && <blockquote className="quote">{topic.slide}</blockquote>}
+          {explanations.length === 0 && <p className="muted">No explanations yet.</p>}
           <ul className="rv-expls">
-            {exps.map((e) => {
-              const hidden = s.hidden.includes(e.id)
-              return (
-                <li key={e.id} className={hidden ? 'is-hidden' : ''}>
-                  <p>{e.text}</p>
-                  <span className="chip">Helped {e.helped.length}</span>
-                  <button type="button" className="link" onClick={() => update((st) => toggleHidden(st, e.id))}>
-                    {hidden ? <Eye size={16} aria-hidden /> : <EyeOff size={16} aria-hidden />} {hidden ? 'Show' : 'Hide'}
-                  </button>
-                </li>
-              )
-            })}
+            {explanations.map((e) => (
+              <li key={e.id} className={e.hidden ? 'is-hidden' : ''}>
+                <p>{e.text}</p>
+                <span className="chip" aria-live="polite">Helped {shownCount(e.helped).toLowerCase()}</span>
+                <button
+                  type="button"
+                  className="link rv-check"
+                  aria-pressed={e.checked}
+                  onClick={() => send({ type: 'check', code: lecture.code, id: e.id })}
+                >
+                  <Check size={16} aria-hidden /> Correct
+                </button>
+                <button
+                  type="button"
+                  className="link"
+                  aria-pressed={e.hidden}
+                  onClick={() => send({ type: 'hide', code: lecture.code, id: e.id })}
+                >
+                  {e.hidden ? <Eye size={16} aria-hidden /> : <EyeOff size={16} aria-hidden />} {e.hidden ? 'Show' : 'Hide'}
+                </button>
+              </li>
+            ))}
           </ul>
         </div>
       )}
@@ -291,25 +366,33 @@ function RevisitRow({ m, s, size }: { m: Moment; s: State; size: number }) {
 }
 
 export function TeacherSummary() {
-  const { s, taps, size, minute, over } = useClass()
-  const list = revisitList(LECTURE, taps, size, minute, s.marks)
+  const code = myCode()
+  const v = useTeacherView(code)
+  const { note, send } = useTeacherCommand()
   const [copied, setCopied] = useState(false)
-  const fuzzyTotal = list.reduce((n, m) => n + fuzzyCount(s, m.topic.name), 0)
-  const lostAny = new Set(taps.map((t) => t.anonId)).size
-  const shared = s.recapDay !== null
+  const [sharing, setSharing] = useState(false)
+  if (!v) return <NoLecture code={code} />
+
+  const { lecture, revisit } = v
+  const size = shownCount(v.size).toLowerCase()
+  const title = `${lecture.course}: ${lecture.title}, ${dateLabel(lecture, 0)}.`
 
   const share = async () => {
     const text = [
-      `${LECTURE.course}: ${LECTURE.title}, ${dateLabel(LECTURE, 0)}. Next class we revisit:`,
-      ...list.map((m) => `- ${m.topic.name} (${m.peak} of ${size} lost at ${clockLabel(LECTURE, m.at)})`),
+      `${title} Next class we revisit:`,
+      ...revisit.map((m) => `- ${m.topic.name} (${m.peakLabel} of ${size} lost at ${clockLabel(lecture, m.at)})`),
     ].join('\n')
-    update(shareRecap)
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-    } catch {
-      setCopied(false)
+    setSharing(true)
+    setCopied(false)
+    if (await send({ type: 'recap', code })) {
+      try {
+        await navigator.clipboard.writeText(text)
+        setCopied(true)
+      } catch {
+        // The class still received the recap if clipboard access was denied.
+      }
     }
+    setSharing(false)
   }
 
   return (
@@ -317,39 +400,37 @@ export function TeacherSummary() {
       <header className="t-top wide">
         <Logo />
         <div className="t-bar-right">
-          <a className="link" href="#/teacher">
-            Live view
-          </a>
+          <a className="link" href={`#/teacher?code=${code}`}>Live view</a>
           <ThemeToggle />
         </div>
       </header>
       <main className="sum-main">
         <div className="sum-list">
           <h1>Revisit next class</h1>
-          <p className="muted sum-sub">
-            {LECTURE.course}: {LECTURE.title}, {dateLabel(LECTURE, 0)}.{' '}
-            {over ? `${lostAny} of ${size} students got lost at least once.` : `Lecture still running, ${clockLabel(LECTURE, minute)}.`}
+          <p className="muted sum-sub" aria-live="polite">
+            {title}{' '}
+            {v.over ? `${v.lostAnyLabel} of ${size} students got lost at least once.` : `Lecture still running, ${clockLabel(lecture, v.minute)}.`}
           </p>
-          {list.length === 0 ? (
-            <p className="card">No moment lost more than a few students yet.</p>
+          <DemoTag simulated={v.simulated} />
+          {revisit.length === 0 ? (
+            <p className="card">No moment set off the alert yet.</p>
           ) : (
             <ol className="rv-list">
-              {list.map((m) => (
-                <RevisitRow key={m.topic.name} m={m} s={s} size={size} />
+              {revisit.map((m) => (
+                <RevisitRow key={`${code}-${m.topic.start}-${m.topic.name}`} m={m} lecture={lecture} size={size} send={send} />
               ))}
             </ol>
           )}
+          <p className="muted">Moments you marked are added even when few were lost.</p>
           <div className="row">
-            <button type="button" className="btn" onClick={share} disabled={list.length === 0}>
-              <Copy size={18} aria-hidden /> {shared ? 'Share recap again' : 'Share recap'}
+            <button type="button" className="btn" onClick={share} disabled={sharing || revisit.length === 0}>
+              <Copy size={18} aria-hidden /> {v.shared ? 'Share recap again' : 'Share recap'}
             </button>
-            {shared && (
-              <span role="status" className="muted">
-                {copied ? 'Copied, and sent to the class.' : 'Sent to the class.'}
-              </span>
-            )}
+            <span role="status" className="muted">
+              {v.shared && !sharing && (copied ? 'Copied, and sent to the class.' : 'Sent to the class.')}
+            </span>
           </div>
-          {fuzzyTotal > 0 && <p className="muted">Still fuzzy counts come from students' own checks before the exam.</p>}
+          {note && <p role="alert" className="card t-notice">{note}</p>}
         </div>
         <Art name="mascot-book" className="sum-art" width={640} height={640} />
       </main>

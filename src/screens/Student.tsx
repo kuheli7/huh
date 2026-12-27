@@ -11,47 +11,23 @@ import {
   Spline,
   type LucideIcon,
 } from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Art, Bell, Logo, ThemeToggle } from '../components/ui'
+import type { Command, ExplanationView, StudentMomentView, StudentView } from '../lib/engine'
+import { REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, type Reason } from '../lib/lecture'
+import { setNote, useNote } from '../lib/notes'
+import { DEFAULT_CODE } from '../lib/scenarios'
 import {
-  LECTURE,
-  REASONS,
-  REASON_LABEL,
-  agoLabel,
-  clockLabel,
-  dateLabel,
-  daysBetween,
-  explainPrompt,
-  explanationsFor,
-  isClear,
-  myMoments,
-  nextDue,
-  topicAt,
-  type Explanation,
-  type MyMoment,
-  type Reason,
-  type Tap,
-} from '../lib/lecture'
-import {
-  addExplanation,
-  addReview,
-  addTap,
-  allExplanations,
-  allTaps,
-  currentMinute,
-  join,
-  noteFor,
-  reviewsFor,
-  setDay,
-  setNote,
-  setReason,
-  shownExplanations,
-  toggleHelped,
-  undoTap,
-  type State,
-} from '../lib/state'
-import { go, myId, newId, update, useAppState } from '../lib/store'
-import { useClass } from '../lib/useClass'
+  codeExists,
+  dispatch,
+  go,
+  myCode,
+  myId,
+  newId,
+  routeCode,
+  setMyCode,
+  useStudentView,
+} from '../lib/store'
 import './student.css'
 
 type Tab = 'class' | 'explain' | 'moments'
@@ -65,12 +41,57 @@ const REASON_ICON: Record<Reason, LucideIcon> = {
 
 // ---------- Shell ----------
 
+function useCommand() {
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!error) return
+    const timer = setTimeout(() => setError(''), 6000)
+    return () => clearTimeout(timer)
+  }, [error])
+
+  async function send(cmd: Command) {
+    setSending(true)
+    setError('')
+    try {
+      const result = await dispatch(cmd)
+      if (!result.ok) setError(result.note)
+      return result.ok
+    } catch {
+      setError('Could not send. Try again.')
+      return false
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return { send, sending, error, setError }
+}
+
+function ErrorLine({ error }: { error: string }) {
+  if (!error) return null
+  return (
+    <p className="error" role="alert">
+      {error}
+    </p>
+  )
+}
+
+// A link may specify a different class from the one saved in this tab.
+function studentHref(path: string) {
+  const code = routeCode()
+  return code ? `#/${path}?code=${encodeURIComponent(code)}` : `#/${path}`
+}
+
 function Shell({
+  v,
   tab,
   band,
   right,
   children,
 }: {
+  v?: StudentView
   tab?: Tab
   band?: ReactNode
   right?: ReactNode
@@ -81,34 +102,35 @@ function Shell({
       <header className="s-top">
         <Logo />
         <div className="s-top-right">
+          {!!v?.simulated && <span className="demo-tag">Demo data</span>}
           {right}
           <ThemeToggle />
         </div>
       </header>
       {band && <div className="s-band">{band}</div>}
       <main className="sheet">{children}</main>
-      {tab && <Tabs tab={tab} />}
+      {tab && v && <Tabs tab={tab} v={v} />}
     </div>
   )
 }
 
-function Tabs({ tab }: { tab: Tab }) {
-  const { s, taps, size, minute, over } = useClass()
-  const me = myId()
-  const canExplain = over && !!explainPrompt(LECTURE, taps, allExplanations(s), me, size, minute)
-  const due = dueMoments(s, me).length > 0
-  const items: { id: Tab; href: string; label: string; Icon: LucideIcon; dot: boolean }[] = [
-    { id: 'class', href: '#/class', label: 'Class', Icon: BellRing, dot: false },
-    { id: 'explain', href: '#/explain', label: 'Explain', Icon: MessageCircle, dot: canExplain },
-    { id: 'moments', href: '#/moments', label: 'My moments', Icon: Bookmark, dot: due },
+function Tabs({ tab, v }: { tab: Tab; v: StudentView }) {
+  const items: { id: Tab; label: string; Icon: LucideIcon; dot: boolean }[] = [
+    { id: 'class', label: 'Class', Icon: BellRing, dot: false },
+    { id: 'explain', label: 'Explain', Icon: MessageCircle, dot: v.over && !!v.prompt },
+    { id: 'moments', label: 'My moments', Icon: Bookmark, dot: v.moments.some((m) => m.due) },
   ]
   return (
     <nav className="tabs" aria-label="Student">
-      {items.map(({ id, href, label, Icon, dot }) => (
-        <a key={id} href={href} className="tab" aria-current={tab === id ? 'page' : undefined}>
+      {items.map(({ id, label, Icon, dot }) => (
+        <a key={id} href={studentHref(id)} className="tab" aria-current={tab === id ? 'page' : undefined}>
           <span className="tab-icon">
             <Icon size={22} aria-hidden />
-            {dot && <span className="tab-dot" aria-label="New" />}
+            {dot && (
+              <span className="tab-dot">
+                <span className="sr-only">New </span>
+              </span>
+            )}
           </span>
           {label}
         </a>
@@ -129,29 +151,20 @@ function LiveTag({ running, over }: { running: boolean; over: boolean }) {
   )
 }
 
-function dueMoments(s: State, me: string): MyMoment[] {
-  return myMoments(LECTURE, allTaps(s), me).filter((m) => {
-    const d = nextDue(LECTURE, reviewsFor(s, me, m.topic.name))
-    return d !== null && d <= s.day
-  })
-}
-
 // ---------- Join ----------
 
-function CodeBoxes({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function cleanCode(value: string) {
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4)
+}
+
+function CodeBoxes({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled: boolean }) {
   return (
     <label className="code">
       <span className="sr-only">Class code</span>
       <input
         value={value}
-        onChange={(e) =>
-          onChange(
-            e.target.value
-              .toUpperCase()
-              .replace(/[^A-Z0-9]/g, '')
-              .slice(0, 4),
-          )
-        }
+        disabled={disabled}
+        onChange={(e) => onChange(cleanCode(e.target.value))}
         maxLength={4}
         autoComplete="off"
         autoCapitalize="characters"
@@ -170,17 +183,29 @@ function CodeBoxes({ value, onChange }: { value: string; onChange: (v: string) =
 }
 
 export function Join() {
-  const me = myId()
-  const [code, setCode] = useState('')
-  const [error, setError] = useState('')
+  const initial = routeCode() ?? ''
+  return <JoinForm key={initial} initial={cleanCode(initial)} />
+}
 
-  const submit = (e: FormEvent) => {
+function JoinForm({ initial }: { initial: string }) {
+  const [code, setCode] = useState(initial)
+  const { send, sending, error, setError } = useCommand()
+
+  const changeCode = (value: string) => {
+    setCode(value)
+    setError('')
+  }
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (code === LECTURE.code) {
-      update((s) => join(s, me))
+    if (sending || code.length !== 4) return
+    if (!codeExists(code)) {
+      setError(`No class has the code ${code}. The demo class is ${DEFAULT_CODE}.`)
+      return
+    }
+    if (await send({ type: 'join', code, anonId: myId() })) {
+      setMyCode(code)
       go('/class')
-    } else {
-      setError(`No class has the code ${code || 'you typed'}. The demo class is ${LECTURE.code}.`)
     }
   }
 
@@ -189,22 +214,12 @@ export function Join() {
       <form className="stack" onSubmit={submit} noValidate>
         <h1>Join a class</h1>
         <p className="muted">Enter the code from your teacher.</p>
-        <CodeBoxes
-          value={code}
-          onChange={(v) => {
-            setCode(v)
-            setError('')
-          }}
-        />
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="btn block" type="submit" disabled={code.length < 4}>
+        <CodeBoxes value={code} onChange={changeCode} disabled={sending} />
+        <ErrorLine error={error} />
+        <button className="btn block" type="submit" disabled={sending || code.length < 4}>
           Join class
         </button>
-        <button type="button" className="link center" onClick={() => setCode(LECTURE.code)}>
+        <button type="button" className="link center" disabled={sending} onClick={() => changeCode(DEFAULT_CODE)}>
           Use the demo code
         </button>
         <p className="lock-line">
@@ -218,53 +233,83 @@ export function Join() {
 // ---------- In class ----------
 
 export function InClass() {
-  const { s, minute, over } = useClass()
-  const me = myId()
+  const code = myCode()
+  const v = useStudentView(code)
   const [savedId, setSavedId] = useState<string | null>(null)
+  const { send, sending, error } = useCommand()
 
-  if (!s.joined.includes(me)) return <Join />
+  if (!v?.isJoined) return <Join />
+  if (v.lastTap?.id === savedId) {
+    return <Saved key={savedId} v={v} tap={v.lastTap} onClose={() => setSavedId(null)} />
+  }
+  if (v.over) return <ClassOver v={v} error={error} />
 
-  const saved = savedId ? s.taps.find((t) => t.id === savedId) : undefined
-  if (saved) return <Saved tap={saved} onClose={() => setSavedId(null)} />
-  if (over) return <ClassOver />
-
-  const topic = topicAt(LECTURE, minute)
-  const tap = () => {
+  const tap = async () => {
     const id = newId('t')
-    update((st) => addTap(st, { id, anonId: me, minute: currentMinute(st.clock, Date.now()) }))
-    setSavedId(id)
+    if (await send({ type: 'tap', code, anonId: v.me, id })) setSavedId(id)
   }
 
   return (
-    <Shell tab="class" right={<LiveTag running={s.clock.running} over={over} />}>
+    <Shell v={v} tab="class" right={<LiveTag running={v.running} over={v.over} />}>
       <div className="in-class">
         <p className="muted">
-          {LECTURE.course}, {LECTURE.room}
+          {v.lecture.course}, {v.lecture.room}
         </p>
         <h1 className="topic" aria-live="polite">
-          {topic.name}
+          {v.topic.name}
         </h1>
         <div className="bell-wrap">
           <Art name="mascot-peek" className="bell-peek" width={640} height={400} />
-          <Bell onClick={tap} />
+          <Bell onClick={tap} disabled={sending || v.coolingDown} />
         </div>
         <p className="lock-line">
           <Lock size={16} aria-hidden /> Only the count is shared.
         </p>
+        {v.coolingDown && v.lastTap && (
+          <p role="status">Counted. Tap again after {clockLabel(v.lecture, v.lastTap.minute + WINDOW)}</p>
+        )}
+        {v.holding && <p className="demo-tag">Demo paused here until you tap.</p>}
+        <ErrorLine error={error} />
+        {v.acked && <AckBanner />}
       </div>
     </Shell>
   )
 }
 
-function Saved({ tap, onClose }: { tap: Tap; onClose: () => void }) {
-  const undo = () => {
-    update((s) => undoTap(s, tap.id))
-    onClose()
+function AckBanner() {
+  return (
+    <p className="toast student-ack" role="status">
+      Your teacher is going over it again.
+    </p>
+  )
+}
+
+function Saved({
+  v,
+  tap,
+  onClose,
+}: {
+  v: StudentView
+  tap: NonNullable<StudentView['lastTap']>
+  onClose: () => void
+}) {
+  const [picked, setPicked] = useState(tap.reason)
+  const { send, sending, error } = useCommand()
+  const target = { code: v.code, anonId: v.me, id: tap.id }
+
+  const undo = async () => {
+    if (await send({ type: 'undo', ...target })) onClose()
   }
+  const choose = async (reason: Reason) => {
+    setPicked(reason)
+    if (!(await send({ type: 'reason', ...target, reason }))) setPicked(tap.reason)
+  }
+
   return (
     <Shell
+      v={v}
       right={
-        <button type="button" className="link" onClick={undo}>
+        <button type="button" className="link" disabled={sending} onClick={undo}>
           Undo
         </button>
       }
@@ -272,13 +317,14 @@ function Saved({ tap, onClose }: { tap: Tap; onClose: () => void }) {
         <div className="saved-band">
           <Art name="badge-saved" className="badge" width={640} height={640} />
           <div>
-            <h1>Saved at {clockLabel(LECTURE, tap.minute)}</h1>
-            <p className="muted">{topicAt(LECTURE, tap.minute).name}</p>
+            <h1>Saved at {clockLabel(v.lecture, tap.minute)}</h1>
+            <p className="muted">{tap.topic}</p>
           </div>
         </div>
       }
     >
       <div className="stack">
+        {v.acked && <AckBanner />}
         <div>
           <h2>What happened?</h2>
           <p className="muted">Optional</p>
@@ -286,14 +332,15 @@ function Saved({ tap, onClose }: { tap: Tap; onClose: () => void }) {
         <div className="reasons" role="group" aria-label="What happened?">
           {REASONS.map((r) => {
             const Icon = REASON_ICON[r]
-            const on = tap.reason === r
+            const on = picked === r
             return (
               <button
                 key={r}
                 type="button"
                 className="reason"
                 aria-pressed={on}
-                onClick={() => update((s) => setReason(s, tap.id, r))}
+                disabled={sending}
+                onClick={() => choose(r)}
               >
                 <Icon size={34} strokeWidth={1.8} aria-hidden />
                 <span>{REASON_LABEL[r]}</span>
@@ -302,12 +349,13 @@ function Saved({ tap, onClose }: { tap: Tap; onClose: () => void }) {
             )
           })}
         </div>
-        {tap.reason ? (
-          <button type="button" className="btn block" onClick={onClose}>
+        <ErrorLine error={error} />
+        {picked ? (
+          <button type="button" className="btn block" disabled={sending} onClick={onClose}>
             Done
           </button>
         ) : (
-          <button type="button" className="link center" onClick={onClose}>
+          <button type="button" className="link center" disabled={sending} onClick={onClose}>
             Skip
           </button>
         )}
@@ -316,16 +364,36 @@ function Saved({ tap, onClose }: { tap: Tap; onClose: () => void }) {
   )
 }
 
-function ClassOver() {
+function Recap({ topics }: { topics: string[] }) {
   return (
-    <Shell tab="class" band={<Art name="mascot-book" className="band-art" width={640} height={640} />}>
+    <section className="card student-recap">
+      <h2>Next class goes over</h2>
+      <ol>
+        {topics.map((topic) => (
+          <li key={topic}>{topic}</li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function ClassOver({ v, error }: { v: StudentView; error: string }) {
+  return (
+    <Shell
+      v={v}
+      tab="class"
+      right={<LiveTag running={v.running} over={v.over} />}
+      band={<Art name="mascot-book" className="band-art" width={640} height={640} />}
+    >
       <div className="stack">
         <h1>Class is over</h1>
         <p className="muted">Help a classmate, or look back at what lost you.</p>
-        <a className="btn block" href="#/explain">
+        <ErrorLine error={error} />
+        {v.recap && <Recap topics={v.recap} />}
+        <a className="btn block" href={studentHref('explain')}>
           Explain a moment
         </a>
-        <a className="btn ghost block" href="#/moments">
+        <a className="btn ghost block" href={studentHref('moments')}>
           My lost moments
         </a>
       </div>
@@ -336,15 +404,21 @@ function ClassOver() {
 // ---------- Explain ----------
 
 export function Explain() {
-  const { s, minute, over, taps, size } = useClass()
-  const me = myId()
+  const code = myCode()
+  const v = useStudentView(code)
+  if (!v?.isJoined) return <Join />
+  return <ExplainScreen key={code} v={v} />
+}
+
+function ExplainScreen({ v }: { v: StudentView }) {
   const [text, setText] = useState('')
-  const [sent, setSent] = useState(false)
-  const prompt = over ? explainPrompt(LECTURE, taps, allExplanations(s), me, size, minute) : undefined
+  const [sentTopic, setSentTopic] = useState<string | null>(null)
+  const { send, sending, error, setError } = useCommand()
+  const { prompt, over } = v
 
   if (!over || !prompt) {
     return (
-      <Shell tab="explain" band={<Art name="mascot-sit" className="band-art" width={640} height={640} />}>
+      <Shell v={v} tab="explain" band={<Art name="mascot-sit" className="band-art" width={640} height={640} />}>
         <div className="stack">
           {!over ? (
             <>
@@ -353,11 +427,11 @@ export function Explain() {
             </>
           ) : (
             <>
-              <h1>{sent ? 'Sent. Thank you.' : 'Nothing to explain right now'}</h1>
+              <h1 aria-live="polite">{sentTopic ? 'Sent. Thank you.' : 'Nothing to explain right now'}</h1>
               <p className="muted">
-                {sent ? 'It goes to the classmates who got lost there.' : 'New moments show up after each class.'}
+                {sentTopic ? 'It goes to the classmates who got lost there.' : 'New moments show up after each class.'}
               </p>
-              <a className="btn ghost block" href="#/moments">
+              <a className="btn ghost block" href={studentHref('moments')}>
                 My lost moments
               </a>
             </>
@@ -367,35 +441,60 @@ export function Explain() {
     )
   }
 
-  const send = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
-    const t = text.trim()
-    if (!t) return
-    update((st) => addExplanation(st, { id: newId('x'), anonId: me, topic: prompt.topic.name, text: t, helped: [] }))
-    setText('')
-    setSent(true)
+    if (!text.trim() || sending) return
+    const ok = await send({
+      type: 'explain',
+      code: v.code,
+      anonId: v.me,
+      id: newId('x'),
+      topic: prompt.topic.name,
+      text,
+    })
+    if (ok) {
+      setText('')
+      setSentTopic(prompt.topic.name)
+    }
   }
 
   return (
-    <Shell tab="explain">
-      <form className="stack" onSubmit={send}>
-        {sent && (
+    <Shell v={v} tab="explain">
+      <form className="stack" onSubmit={submit}>
+        {sentTopic && sentTopic !== prompt.topic.name && (
           <p className="toast" role="status">
             Sent. Here is one more.
           </p>
         )}
-        <div>
-          <h1>{prompt.peak} got lost here</h1>
+        <div aria-live="polite">
+          <h1>{prompt.peakLabel} got lost here</h1>
           <p className="muted">
-            {prompt.topic.name}, {clockLabel(LECTURE, prompt.at)}
+            {prompt.topic.name}, {clockLabel(v.lecture, prompt.at)}
           </p>
         </div>
-        <blockquote className="quote">{prompt.topic.slide}</blockquote>
-        <label className="field">
-          <span>Explain it in a line, your way</span>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={160} rows={3} />
-        </label>
-        <button className="btn block" type="submit" disabled={!text.trim()}>
+        {prompt.topic.slide && <blockquote className="quote">{prompt.topic.slide}</blockquote>}
+        <div className="field">
+          <label htmlFor="explanation">Explain it in a line, your way</label>
+          <textarea
+            id="explanation"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value)
+              setError('')
+              setSentTopic(null)
+            }}
+            maxLength={160}
+            rows={3}
+            readOnly={sending}
+            aria-invalid={!!error}
+            aria-describedby="explanation-count"
+          />
+          <span className="muted student-counter" id="explanation-count" aria-live="polite" aria-atomic="true">
+            {text.length}/160
+          </span>
+          <ErrorLine error={error} />
+        </div>
+        <button className="btn block" type="submit" disabled={sending || !text.trim()}>
           Send
         </button>
         <p className="lock-line">
@@ -409,26 +508,27 @@ export function Explain() {
 // ---------- My lost moments ----------
 
 export function Moments() {
-  const { s } = useClass()
-  const me = myId()
-  const mine = myMoments(LECTURE, allTaps(s), me)
-  const due = dueMoments(s, me)
+  const code = myCode()
+  const v = useStudentView(code)
+  if (!v?.isJoined) return <Join />
+  const due = v.moments.filter((m) => m.due).length
 
   return (
-    <Shell tab="moments">
+    <Shell v={v} tab="moments">
       <div className="stack">
         <h1>My lost moments</h1>
-        {due.length > 0 && (
+        {v.recap && <Recap topics={v.recap} />}
+        {due > 0 && (
           <div className="due">
-            <p>
-              <strong>{due.length === 1 ? '1 moment' : `${due.length} moments`} to check</strong>
+            <p aria-live="polite">
+              <strong>{due} {due === 1 ? 'moment' : 'moments'} to check</strong>
             </p>
-            <a className="btn" href="#/review">
+            <a className="btn" href={studentHref('review')}>
               Check now
             </a>
           </div>
         )}
-        {mine.length === 0 ? (
+        {v.moments.length === 0 ? (
           <div className="empty">
             <Art name="mascot-sit" className="empty-art" width={640} height={640} />
             <p>
@@ -437,93 +537,91 @@ export function Moments() {
             <p className="muted">Tap I'm lost in class when something doesn't click.</p>
           </div>
         ) : (
-          mine.map((m) => <MomentCard key={m.topic.name} m={m} />)
+          v.moments.map((m) => <MomentCard key={`${code}:${m.topic.name}`} v={v} m={m} />)
         )}
       </div>
     </Shell>
   )
 }
 
-function MomentCard({ m }: { m: MyMoment }) {
-  const { s, over } = useClass()
-  const me = myId()
+function MomentCard({ v, m }: { v: StudentView; m: StudentMomentView }) {
   const [more, setMore] = useState(false)
-  const list = explanationsFor(shownExplanations(s), m.topic.name).filter((e) => e.anonId !== me)
+  const list = m.explanations
 
   return (
     <article className="card moment">
       <h2 className="h3">{m.topic.name}</h2>
-      <p className="muted">
-        {agoLabel(s.day)}, {clockLabel(LECTURE, m.minute)}
-      </p>
-      {!over ? (
+      <div className="student-meta">
+        <p className="muted">
+          {agoLabel(v.day)}, {clockLabel(v.lecture, m.minute)}
+        </p>
+        {(m.clear || m.checks > 0) && <span className="chip">{m.clear ? 'Clear' : 'Still fuzzy'}</span>}
+      </div>
+      {!v.over ? (
         <p className="muted">Classmates explain it after class.</p>
       ) : list.length === 0 ? (
         <p className="muted">No explanations yet.</p>
       ) : (
         <>
-          <ExplanationRow e={list[0]} />
-          {list.length > 1 &&
-            (more ? (
-              list.slice(1).map((e) => <ExplanationRow key={e.id} e={e} />)
-            ) : (
-              <button type="button" className="link" onClick={() => setMore(true)}>
-                {list.length - 1} more {list.length === 2 ? 'explanation' : 'explanations'}
-              </button>
-            ))}
+          {(more ? list : list.slice(0, 1)).map((e) => (
+            <ExplanationRow key={e.id} v={v} e={e} />
+          ))}
+          {list.length > 1 && (
+            <button type="button" className="link" aria-expanded={more} onClick={() => setMore(!more)}>
+              {more ? 'Show fewer' : `${list.length - 1} more ${list.length === 2 ? 'explanation' : 'explanations'}`}
+            </button>
+          )}
         </>
       )}
-      <NoteBox topic={m.topic.name} />
+      <NoteBox code={v.code} topic={m.topic.name} />
     </article>
   )
 }
 
-function ExplanationRow({ e }: { e: Explanation }) {
-  const me = myId()
-  const mine = e.helped.includes(me)
+function ExplanationRow({ v, e }: { v: StudentView; e: ExplanationView }) {
+  const { send, sending, error } = useCommand()
   return (
     <div className="expl">
       <p>{e.text}</p>
+      {e.checked && (
+        <span className="chip student-checked">
+          <Check size={16} aria-hidden /> Checked by your teacher
+        </span>
+      )}
       <div className="expl-row">
-        <span className="chip">Helped {e.helped.length}</span>
+        <span className="chip" aria-live="polite" aria-atomic="true">
+          Helped {e.helped}
+        </span>
         <button
           type="button"
-          className={`btn small ${mine ? '' : 'ghost'}`}
-          aria-pressed={mine}
-          onClick={() => update((s) => toggleHelped(s, e.id, me))}
+          className={`btn small ${e.helpedByMe ? '' : 'ghost'}`}
+          aria-pressed={e.helpedByMe}
+          disabled={sending}
+          onClick={() => send({ type: 'helped', code: v.code, anonId: v.me, id: e.id })}
         >
-          {mine ? 'Helped you' : 'This helped'}
+          {e.helpedByMe && <Check size={16} aria-hidden />} This helped
         </button>
       </div>
+      <ErrorLine error={error} />
     </div>
   )
 }
 
-function NoteBox({ topic }: { topic: string }) {
-  const s = useAppState()
-  const me = myId()
-  const note = noteFor(s, me, topic)
-  const [open, setOpen] = useState(false)
-  const [text, setText] = useState(note)
+function NoteBox({ code, topic }: { code: string; topic: string }) {
+  const note = useNote(code, topic)
+  const [draft, setDraft] = useState<string | null>(null)
 
-  if (!open) {
+  if (draft === null) {
     return note ? (
       <div className="note">
         <NotebookPen size={18} aria-hidden />
         <p>{note}</p>
-        <button
-          type="button"
-          className="link"
-          onClick={() => {
-            setText(note)
-            setOpen(true)
-          }}
-        >
+        <button type="button" className="link" onClick={() => setDraft(note)}>
           Edit
         </button>
       </div>
     ) : (
-      <button type="button" className="link" onClick={() => setOpen(true)}>
+      <button type="button" className="link" onClick={() => setDraft(note)}>
         Add a note
       </button>
     )
@@ -534,19 +632,19 @@ function NoteBox({ topic }: { topic: string }) {
       className="note-form"
       onSubmit={(e) => {
         e.preventDefault()
-        update((st) => setNote(st, { anonId: me, topic, text }))
-        setOpen(false)
+        setNote(code, topic, draft)
+        setDraft(null)
       }}
     >
       <label className="field">
-        <span>Your note. Only you see it.</span>
-        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={120} autoFocus />
+        <span>Your note. Only this device sees it.</span>
+        <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={120} autoFocus />
       </label>
       <div className="row">
         <button className="btn small" type="submit">
           Save note
         </button>
-        <button type="button" className="link" onClick={() => setOpen(false)}>
+        <button type="button" className="link" onClick={() => setDraft(null)}>
           Cancel
         </button>
       </div>
@@ -557,73 +655,118 @@ function NoteBox({ topic }: { topic: string }) {
 // ---------- Makes sense now? ----------
 
 export function Review() {
-  const { s } = useClass()
-  const me = myId()
-  const mine = myMoments(LECTURE, allTaps(s), me)
-  const due = dueMoments(s, me)
-  const current = due[0]
-  const fuzzy = mine.filter((m) => !isClear(reviewsFor(s, me, m.topic.name))).length
-  const examDay = daysBetween(LECTURE.date, LECTURE.examDate)
-  const upcoming = mine
-    .map((m) => nextDue(LECTURE, reviewsFor(s, me, m.topic.name)))
-    .filter((d): d is number => d !== null && d > s.day)
+  const code = myCode()
+  const v = useStudentView(code)
+  const { send, sending, error } = useCommand()
+  if (!v?.isJoined) return <Join />
+
+  const current = v.moments.find((m) => m.due)
+  const upcoming = v.moments
+    .map((m) => m.nextDue)
+    .filter((day): day is number => day !== null && day > v.day)
     .sort((a, b) => a - b)[0]
-
-  const answer = (a: 'yes' | 'fuzzy') =>
-    current && update((st) => addReview(st, { anonId: me, topic: current.topic.name, day: st.day, answer: a }))
-
-  const top = current ? explanationsFor(shownExplanations(s), current.topic.name)[0] : undefined
-  const note = current ? noteFor(s, me, current.topic.name) : ''
+  const hasMoments = v.moments.length > 0
 
   return (
-    <Shell tab="moments" band={<Art name="mascot-sit" className="band-art" width={640} height={640} />}>
+    <Shell v={v} tab="moments" band={<Art name="mascot-sit" className="band-art" width={640} height={640} />}>
       <div className="stack">
         {current ? (
           <>
             <h1>Makes sense now?</h1>
-            <div className="card review">
-              <h2 className="h3">{current.topic.name}</h2>
-              <p className="muted">{agoLabel(s.day)}</p>
-              <blockquote className="quote">{current.topic.slide}</blockquote>
-              {top && <p className="expl-line">{top.text}</p>}
-              {note && (
-                <p className="note">
-                  <NotebookPen size={18} aria-hidden /> {note}
-                </p>
-              )}
-              <div className="row two">
-                <button type="button" className="btn" onClick={() => answer('yes')}>
-                  Yes
-                </button>
-                <button type="button" className="btn ghost" onClick={() => answer('fuzzy')}>
-                  Still fuzzy
-                </button>
-              </div>
-            </div>
+            <ReviewCard
+              key={`${code}:${current.topic.name}:${v.day}:${current.checks}`}
+              v={v}
+              current={current}
+              sending={sending}
+              onAnswer={(answer) => send({ type: 'review', code, anonId: v.me, topic: current.topic.name, answer })}
+            />
           </>
         ) : (
           <>
-            <h1>{mine.length === 0 ? 'Nothing to check yet' : 'All caught up'}</h1>
+            <h1>{hasMoments ? 'All caught up' : 'Nothing to check yet'}</h1>
             <p className="muted">
-              {mine.length === 0
+              {!hasMoments
                 ? "Tap I'm lost in class, and each moment comes back here."
                 : upcoming !== undefined
-                  ? `Next check on ${dateLabel(LECTURE, upcoming)}.`
-                  : 'Every moment is clear. Good luck in the exam.'}
+                  ? `Next check on ${dateLabel(v.lecture, upcoming)}.`
+                  : v.fuzzy
+                    ? 'No more checks before the exam.'
+                    : 'Every moment is clear. Good luck in the exam.'}
             </p>
-            {mine.length > 0 && s.day < 21 && (
-              <button type="button" className="btn ghost block" onClick={() => update((st) => setDay(st, 21))}>
-                Demo: jump 3 weeks ahead
-              </button>
-            )}
           </>
         )}
-        {mine.length > 0 && (
-          <p className="foot">
-            Exam on {dateLabel(LECTURE, examDay)}. {fuzzy} still fuzzy.
+        <ErrorLine error={error} />
+        {hasMoments && v.day < 21 && (
+          <button
+            type="button"
+            className="btn ghost block"
+            disabled={sending}
+            onClick={() => send({ type: 'day', code, day: 21 })}
+          >
+            Demo: jump 3 weeks ahead
+          </button>
+        )}
+        {hasMoments && (
+          <p className="foot" aria-live="polite">
+            Exam on {dateLabel(v.lecture, v.examDay)}. {v.fuzzy} still fuzzy.
           </p>
         )}
       </div>
     </Shell>
+  )
+}
+
+function ReviewCard({
+  v,
+  current,
+  sending,
+  onAnswer,
+}: {
+  v: StudentView
+  current: StudentMomentView
+  sending: boolean
+  onAnswer: (answer: 'yes' | 'fuzzy') => Promise<boolean>
+}) {
+  const [revealed, setRevealed] = useState(false)
+  const note = useNote(v.code, current.topic.name)
+  const top = current.explanations[0]
+
+  const answer = async (choice: 'yes' | 'fuzzy') => {
+    if (await onAnswer(choice)) setRevealed(false)
+  }
+
+  return (
+    <div className="card review">
+      <h2 className="h3">{current.topic.name}</h2>
+      <p className="muted">{agoLabel(v.day)}</p>
+      {current.topic.slide && <blockquote className="quote">{current.topic.slide}</blockquote>}
+      <div className="student-reveal" aria-live="polite">
+        {!revealed ? (
+          <>
+            <p>Explain it to yourself first.</p>
+            <button type="button" className="btn ghost block" onClick={() => setRevealed(true)}>
+              Show the explanation
+            </button>
+          </>
+        ) : (
+          <>
+            {top ? <p className="expl-line">{top.text}</p> : <p className="muted">No explanations yet.</p>}
+            {note && (
+              <p className="note">
+                <NotebookPen size={18} aria-hidden /> {note}
+              </p>
+            )}
+            <div className="row two">
+              <button type="button" className="btn" disabled={sending} onClick={() => answer('yes')}>
+                Yes
+              </button>
+              <button type="button" className="btn ghost" disabled={sending} onClick={() => answer('fuzzy')}>
+                Still fuzzy
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   )
 }

@@ -1,55 +1,70 @@
 import { Pause, Play } from 'lucide-react'
-import { useState } from 'react'
-import { LECTURE, clockLabel } from '../lib/lecture'
-import { pause, play, setDay, setMinute } from '../lib/state'
-import { resetDemo, update } from '../lib/store'
-import { useClass } from '../lib/useClass'
+import { useEffect, useState } from 'react'
+import type { Command } from '../lib/engine'
+import { clockLabel } from '../lib/lecture'
+import { dispatch, myCode, useTeacherView } from '../lib/store'
 import './demo.css'
 
 /** Play, pause and jump the simulated lecture. Shared by the demo bar and the side-by-side page. */
 export function DemoControls({ full = false }: { full?: boolean }) {
-  const { s, minute, over } = useClass()
-  const running = s.clock.running && !over
+  const code = myCode()
+  const v = useTeacherView(code)
+  const [pending, setPending] = useState(false)
+  const [note, setNote] = useState('')
+
+  useEffect(() => {
+    if (!note) return
+    const timer = setTimeout(() => setNote(''), 3500)
+    return () => clearTimeout(timer)
+  }, [note])
+
+  async function send(cmd: Extract<Command, { type: 'clock' | 'day' | 'restart' }>) {
+    setPending(true)
+    setNote('')
+    try {
+      const result = await dispatch(cmd)
+      if (!result.ok) setNote(result.note)
+    } catch {
+      setNote('Could not reach the server.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  if (!v) return null
   return (
     <div className={`demo-controls ${full ? 'full' : ''}`}>
-      <span className="demo-clock" aria-live="off">
-        {over ? 'Class over' : clockLabel(LECTURE, minute)}
-        {s.day > 0 && <span className="muted">, {s.day} days later</span>}
+      <span className="demo-clock" aria-live="polite" aria-atomic="true">
+        {v.over ? 'Class over' : clockLabel(v.lecture, v.minute)}
+        {v.day > 0 && <span className="muted">, {v.day} {v.day === 1 ? 'day' : 'days'} later</span>}
+        {v.holding && <span className="demo-wait muted">Waiting for a tap</span>}
       </span>
-      {!over && (
+      {!v.over && (
         <button
           type="button"
           className="icon-btn"
-          aria-label={running ? 'Pause the lecture clock' : 'Play the lecture clock'}
-          onClick={() => update((st) => (running ? pause(st, Date.now()) : play(st, Date.now())))}
+          aria-label={v.running ? 'Pause the lecture clock' : 'Play the lecture clock'}
+          aria-pressed={v.running}
+          disabled={pending}
+          onClick={() => send({ type: 'clock', code, action: v.running ? 'pause' : 'play' })}
         >
-          {running ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
+          {v.running ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
         </button>
       )}
-      {!over && (
-        <button type="button" className="link" onClick={() => update((st) => setMinute(st, LECTURE.length, Date.now()))}>
+      {!v.over && (
+        <button type="button" className="link" disabled={pending} onClick={() => send({ type: 'clock', code, action: 'end' })}>
           End class
         </button>
       )}
-      {s.day < 21 && (
-        <button
-          type="button"
-          className="link"
-          onClick={() => update((st) => setDay(setMinute(st, LECTURE.length, Date.now()), 21))}
-        >
+      {v.day < 21 && (
+        <button type="button" className="link" disabled={pending} onClick={() => send({ type: 'day', code, day: 21 })}>
           Jump 3 weeks
         </button>
       )}
-      <button
-        type="button"
-        className="link"
-        onClick={() => {
-          sessionStorage.removeItem('huh:me')
-          resetDemo()
-        }}
-      >
+      <button type="button" className="link" disabled={pending} onClick={() => send({ type: 'restart', code })}>
         Restart
       </button>
+      {note && <span className="muted" role="status">{note}</span>}
     </div>
   )
 }
@@ -57,18 +72,22 @@ export function DemoControls({ full = false }: { full?: boolean }) {
 /** A thin bar on every app screen: this is a demo with a simulated class. */
 export default function DemoBar() {
   const [open, setOpen] = useState(false)
+  const code = myCode()
+  const v = useTeacherView(code)
   return (
     <div className="demobar">
       <div className="demobar-row">
-        <span>Demo class, 31 simulated students</span>
-        <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span aria-live="polite">
+          Demo{v && <span className="demobar-detail"> class, {v.simulated} simulated students</span>}
+        </span>
+        <button type="button" className="link" aria-expanded={open} aria-pressed={open} onClick={() => setOpen(!open)}>
           {open ? 'Hide controls' : 'Controls'}
         </button>
-        <a className="link" href="#/demo">
+        <a className="link" href={`#/demo?code=${encodeURIComponent(code)}`}>
           Side by side
         </a>
       </div>
-      {open && <DemoControls />}
+      {open && <DemoControls key={code} />}
     </div>
   )
 }

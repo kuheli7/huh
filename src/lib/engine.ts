@@ -1,0 +1,514 @@
+// The Huh engine: every change is a plain command, applied by one reducer. The browser demo runs it
+// locally; server/ runs the same code behind a WebSocket. Views are built per role, so a teacher's
+// screen only ever receives counts, never who tapped.
+import {
+  PRIVACY_FLOOR,
+  REASONS,
+  WINDOW,
+  alertMinutes,
+  daysBetween,
+  explainPrompt,
+  explanationsFor,
+  isClear,
+  lostIn,
+  myMoments,
+  nextDue,
+  perMinute,
+  reasonsIn,
+  revisitList,
+  shownCount,
+  suggestion,
+  thresholdAt,
+  topicAt,
+  visibleTaps,
+  windowSeries,
+  type Explanation,
+  type Lecture,
+  type Reason,
+  type ReasonCount,
+  type Review,
+  type Tap,
+  type Topic,
+} from './lecture'
+import { SCENARIOS, customScenario, type CustomLecture, type Scenario } from './scenarios'
+
+// ---------- State ----------
+
+export interface Clock {
+  running: boolean
+  startedAt: number // ms, when the clock last started running
+  startMinute: number // lecture minute at startedAt
+  msPerMinute: number
+  holdAt: number | null // the demo waits here until a real student taps
+}
+
+export interface Room {
+  taps: Tap[] // real taps only; the simulated class comes from the scenario
+  explanations: Explanation[]
+  helped: { id: string; anonId: string }[]
+  checked: string[] // explanation ids the teacher ticked as correct
+  hidden: string[] // explanation ids the teacher hid
+  reviews: Review[]
+  joined: string[]
+  marks: string[] // topics marked for the recap
+  recapDay: number | null
+  acks: number[] // minutes at which the teacher said "going over it again"
+  topicStarts: Record<string, number> // when the teacher moved on early: topic name to its real start
+  clock: Clock
+  day: number // demo day: days after the lecture
+}
+
+export interface EngineState {
+  v: 2
+  rooms: Record<string, Room>
+  custom: Record<string, CustomLecture>
+}
+
+export function initialEngine(): EngineState {
+  return { v: 2, rooms: {}, custom: {} }
+}
+
+const customCache = new Map<string, { key: string; sc: Scenario }>()
+
+export function scenarioFor(state: EngineState, code: string): Scenario | undefined {
+  const c = code.toUpperCase()
+  if (SCENARIOS[c]) return SCENARIOS[c]
+  const custom = state.custom[c]
+  if (!custom) return undefined
+  const key = JSON.stringify(custom)
+  const hit = customCache.get(c)
+  if (hit && hit.key === key) return hit.sc
+  const sc = customScenario(custom)
+  customCache.set(c, { key, sc })
+  return sc
+}
+
+export function freshRoom(sc: Scenario): Room {
+  return {
+    taps: [],
+    explanations: [],
+    helped: [],
+    checked: [],
+    hidden: [],
+    reviews: [],
+    joined: [],
+    marks: [],
+    recapDay: null,
+    acks: [],
+    topicStarts: {},
+    clock: { running: false, startedAt: 0, startMinute: sc.startMinute, msPerMinute: sc.msPerMinute, holdAt: sc.holdAt ?? null },
+    day: 0,
+  }
+}
+
+export function roomOf(state: EngineState, code: string): Room | undefined {
+  const sc = scenarioFor(state, code)
+  if (!sc) return undefined
+  return state.rooms[sc.code] ?? freshRoom(sc)
+}
+
+/** The lecture with the teacher's "next topic" moves applied. */
+export function effectiveLecture(sc: Scenario, room: Room): Lecture {
+  const topics = sc.lecture.topics.map((t) => ({ ...t }))
+  for (let i = 1; i < topics.length; i++) {
+    const s = room.topicStarts[topics[i].name]
+    if (s === undefined) continue
+    topics[i].start = s
+    topics[i - 1].end = s
+    if (topics[i].end <= s) topics[i].end = Math.min(sc.lecture.length, s + 1)
+  }
+  for (let i = 1; i < topics.length; i++) if (topics[i].start < topics[i - 1].end) topics[i].start = topics[i - 1].end
+  return { ...sc.lecture, topics }
+}
+
+export function currentMinute(clock: Clock, now: number, length: number): number {
+  let m = clock.running ? clock.startMinute + Math.floor((now - clock.startedAt) / clock.msPerMinute) : clock.startMinute
+  if (clock.holdAt !== null) m = Math.min(m, clock.holdAt)
+  return Math.max(0, Math.min(m, length))
+}
+
+function allTaps(sc: Scenario, room: Room): Tap[] {
+  return [...sc.seedTaps, ...room.taps]
+}
+
+function allExplanations(sc: Scenario, room: Room): Explanation[] {
+  return [...sc.seedExplanations, ...room.explanations].map((e) => ({
+    ...e,
+    helped: [...e.helped, ...room.helped.filter((h) => h.id === e.id && !e.helped.includes(h.anonId)).map((h) => h.anonId)],
+  }))
+}
+
+function size(sc: Scenario, room: Room): number {
+  return sc.sim.length + room.joined.length
+}
+
+// ---------- Commands ----------
+
+export type Command =
+  | { type: 'join'; code: string; anonId: string }
+  | { type: 'tap'; code: string; anonId: string; id: string }
+  | { type: 'undo'; code: string; anonId: string; id: string }
+  | { type: 'reason'; code: string; anonId: string; id: string; reason: Reason }
+  | { type: 'explain'; code: string; anonId: string; id: string; topic: string; text: string }
+  | { type: 'helped'; code: string; anonId: string; id: string }
+  | { type: 'review'; code: string; anonId: string; topic: string; answer: 'yes' | 'fuzzy' }
+  | { type: 'clock'; code: string; action: 'play' | 'pause' | 'end' }
+  | { type: 'restart'; code: string }
+  | { type: 'day'; code: string; day: number }
+  | { type: 'mark'; code: string; topic: string }
+  | { type: 'hide'; code: string; id: string }
+  | { type: 'check'; code: string; id: string }
+  | { type: 'recap'; code: string }
+  | { type: 'ack'; code: string }
+  | { type: 'nextTopic'; code: string }
+  | { type: 'create'; code: string; lecture: Lecture; simulate: boolean; students: number }
+
+/** Commands only the teacher of a room may send. The server checks the teacher key; the demo trusts the tab. */
+export const TEACHER_COMMANDS = new Set<Command['type']>(['clock', 'restart', 'day', 'mark', 'hide', 'check', 'recap', 'ack', 'nextTopic'])
+
+export interface Result {
+  state: EngineState
+  ok: boolean
+  note: string // what happened, for the server log
+}
+
+const ok = (state: EngineState, note: string): Result => ({ state, ok: true, note })
+const no = (state: EngineState, note: string): Result => ({ state, ok: false, note })
+const ID = /^[a-z0-9-]{3,40}$/i
+
+export function reduce(state: EngineState, cmd: Command, now: number): Result {
+  if (cmd.type === 'create') {
+    const code = cmd.code.toUpperCase()
+    if (!/^[A-Z0-9]{4}$/.test(code)) return no(state, 'code must be 4 letters or digits')
+    if (SCENARIOS[code] || state.custom[code]) return no(state, 'code already in use')
+    const lecture = { ...cmd.lecture, code }
+    if (!lecture.topics.length || lecture.length < 5 || lecture.length > 240) return no(state, 'lecture needs topics and 5 to 240 minutes')
+    const custom = { lecture, simulate: cmd.simulate, students: Math.max(1, Math.min(400, Math.round(cmd.students))) }
+    return ok({ ...state, custom: { ...state.custom, [code]: custom } }, `created lecture ${code}`)
+  }
+
+  const sc = scenarioFor(state, cmd.code)
+  if (!sc) return no(state, `no lecture with code ${cmd.code}`)
+  const code = sc.code
+  const room = state.rooms[code] ?? freshRoom(sc)
+  const lecture = effectiveLecture(sc, room)
+  const minute = currentMinute(room.clock, now, lecture.length)
+  const over = minute >= lecture.length
+  const put = (r: Room, note: string) => ok({ ...state, rooms: { ...state.rooms, [code]: r } }, note)
+
+  if ('anonId' in cmd && !ID.test(cmd.anonId)) return no(state, 'bad student id')
+
+  switch (cmd.type) {
+    case 'join': {
+      if (room.joined.includes(cmd.anonId)) return ok(state, 'already joined')
+      let clock = room.clock
+      // The demo lecture starts when the first student joins.
+      if (sc.autoStart && !clock.running && clock.startedAt === 0 && !over) {
+        clock = { ...clock, running: true, startedAt: now }
+      }
+      return put({ ...room, joined: [...room.joined, cmd.anonId], clock }, 'student joined')
+    }
+
+    case 'tap': {
+      if (!room.joined.includes(cmd.anonId)) return no(state, 'join the class first')
+      if (over) return no(state, 'the lecture is over')
+      if (!ID.test(cmd.id) || room.taps.some((t) => t.id === cmd.id)) return no(state, 'bad tap id')
+      const recent = room.taps.find((t) => t.anonId === cmd.anonId && t.minute > minute - WINDOW)
+      if (recent) return no(state, 'already counted in this 2-minute window')
+      let clock = room.clock
+      if (clock.holdAt !== null && minute >= clock.holdAt) clock = { ...clock, holdAt: null, startMinute: minute, startedAt: now, running: true }
+      return put({ ...room, taps: [...room.taps, { id: cmd.id, anonId: cmd.anonId, minute }], clock }, `tap at minute ${minute}`)
+    }
+
+    case 'undo': {
+      const t = room.taps.find((x) => x.id === cmd.id && x.anonId === cmd.anonId)
+      if (!t) return no(state, 'no such tap')
+      if (minute - t.minute > 5) return no(state, 'too late to undo')
+      return put({ ...room, taps: room.taps.filter((x) => x !== t) }, 'tap undone')
+    }
+
+    case 'reason': {
+      if (!REASONS.includes(cmd.reason)) return no(state, 'unknown reason')
+      const t = room.taps.find((x) => x.id === cmd.id && x.anonId === cmd.anonId)
+      if (!t) return no(state, 'no such tap')
+      return put({ ...room, taps: room.taps.map((x) => (x === t ? { ...x, reason: cmd.reason } : x)) }, `reason: ${cmd.reason}`)
+    }
+
+    case 'explain': {
+      const text = cmd.text.trim().replace(/\s+/g, ' ')
+      if (!over) return no(state, 'explaining opens after class')
+      if (text.length < 4 || text.length > 160) return no(state, 'explanations are 4 to 160 characters')
+      const taps = allTaps(sc, room)
+      const prompt = explainPrompt(lecture, taps, allExplanations(sc, room), cmd.anonId, size(sc, room))
+      if (!prompt || prompt.topic.name !== cmd.topic) return no(state, 'not your moment to explain')
+      const e: Explanation = { id: cmd.id, anonId: cmd.anonId, topic: cmd.topic, text, helped: [] }
+      return put({ ...room, explanations: [...room.explanations, e] }, `explanation for ${cmd.topic}`)
+    }
+
+    case 'helped': {
+      const e = allExplanations(sc, room).find((x) => x.id === cmd.id)
+      if (!e) return no(state, 'no such explanation')
+      if (e.anonId === cmd.anonId) return no(state, 'cannot mark your own explanation')
+      const has = room.helped.some((h) => h.id === cmd.id && h.anonId === cmd.anonId) || e.helped.includes(cmd.anonId)
+      const helped = has
+        ? room.helped.filter((h) => !(h.id === cmd.id && h.anonId === cmd.anonId))
+        : [...room.helped, { id: cmd.id, anonId: cmd.anonId }]
+      return put({ ...room, helped }, has ? 'helped removed' : 'marked helpful')
+    }
+
+    case 'review': {
+      if (!lecture.topics.some((t) => t.name === cmd.topic)) return no(state, 'unknown topic')
+      const r: Review = { anonId: cmd.anonId, topic: cmd.topic, day: room.day, answer: cmd.answer }
+      return put({ ...room, reviews: [...room.reviews, r] }, `check: ${cmd.answer}`)
+    }
+
+    case 'clock': {
+      const c = room.clock
+      if (cmd.action === 'play') {
+        if (over) return no(state, 'the lecture is over')
+        return put({ ...room, clock: { ...c, running: true, startedAt: now, startMinute: minute, holdAt: null } }, 'clock running')
+      }
+      if (cmd.action === 'pause') return put({ ...room, clock: { ...c, running: false, startMinute: minute } }, 'clock paused')
+      return put({ ...room, clock: { ...c, running: false, startMinute: lecture.length, holdAt: null } }, 'lecture ended')
+    }
+
+    case 'restart':
+      return put(freshRoom(sc), 'room restarted')
+
+    case 'day': {
+      const exam = daysBetween(lecture.date, lecture.examDate)
+      const day = Math.max(0, Math.min(exam, Math.round(cmd.day)))
+      const clock = over ? room.clock : { ...room.clock, running: false, startMinute: lecture.length, holdAt: null }
+      return put({ ...room, day, clock }, `day ${day}`)
+    }
+
+    case 'mark': {
+      const marks = room.marks.includes(cmd.topic) ? room.marks.filter((t) => t !== cmd.topic) : [...room.marks, cmd.topic]
+      return put({ ...room, marks }, 'recap mark toggled')
+    }
+
+    case 'hide': {
+      const hidden = room.hidden.includes(cmd.id) ? room.hidden.filter((x) => x !== cmd.id) : [...room.hidden, cmd.id]
+      return put({ ...room, hidden }, 'explanation hidden toggled')
+    }
+
+    case 'check': {
+      const checked = room.checked.includes(cmd.id) ? room.checked.filter((x) => x !== cmd.id) : [...room.checked, cmd.id]
+      return put({ ...room, checked }, 'explanation check toggled')
+    }
+
+    case 'recap':
+      return put({ ...room, recapDay: room.day }, 'recap shared with the class')
+
+    case 'ack':
+      if (over) return no(state, 'the lecture is over')
+      return put({ ...room, acks: [...room.acks, minute] }, 'teacher is going over it again')
+
+    case 'nextTopic': {
+      const i = lecture.topics.findIndex((t) => minute >= t.start && minute < t.end)
+      const next = lecture.topics[i + 1]
+      if (!next) return no(state, 'already on the last topic')
+      if (minute <= lecture.topics[i].start) return no(state, 'this topic just started')
+      return put({ ...room, topicStarts: { ...room.topicStarts, [next.name]: minute } }, `moved on to ${next.name}`)
+    }
+  }
+}
+
+// ---------- Views ----------
+
+export interface ExplanationView {
+  id: string
+  topic: string
+  text: string
+  helped: number
+  helpedByMe: boolean
+  checked: boolean
+  hidden: boolean
+  mine: boolean
+}
+
+function explanationViews(sc: Scenario, room: Room, anonId?: string): ExplanationView[] {
+  return allExplanations(sc, room).map((e) => ({
+    id: e.id,
+    topic: e.topic,
+    text: e.text,
+    helped: e.helped.length,
+    helpedByMe: anonId ? e.helped.includes(anonId) : false,
+    checked: room.checked.includes(e.id),
+    hidden: room.hidden.includes(e.id),
+    mine: anonId ? e.anonId === anonId : false,
+  }))
+}
+
+export interface Base {
+  code: string
+  useCase: string
+  lecture: Lecture
+  minute: number
+  over: boolean
+  running: boolean
+  holding: boolean
+  size: number
+  joined: number
+  simulated: number
+  notStarted: boolean
+  day: number
+  topic: Topic
+}
+
+function base(sc: Scenario, room: Room, now: number): Base {
+  const lecture = effectiveLecture(sc, room)
+  const minute = currentMinute(room.clock, now, lecture.length)
+  return {
+    code: sc.code,
+    useCase: sc.useCase,
+    lecture,
+    minute,
+    over: minute >= lecture.length,
+    running: room.clock.running && minute < lecture.length,
+    holding: room.clock.holdAt !== null && minute >= room.clock.holdAt && room.clock.running,
+    size: size(sc, room),
+    joined: room.joined.length,
+    simulated: sc.sim.length,
+    notStarted: room.clock.startedAt === 0 && !room.clock.running && minute < lecture.length,
+    day: room.day,
+    topic: topicAt(lecture, minute),
+  }
+}
+
+export interface RevisitView {
+  topic: Topic
+  peakLabel: string
+  at: number
+  alerted: boolean
+  marked: boolean
+  explanations: ExplanationView[]
+  fuzzyLabel: string | null
+}
+
+export interface TeacherView extends Base {
+  lost: number
+  lostLabel: string
+  alert: boolean
+  threshold: number
+  reasons: ReasonCount | null
+  suggestion: string | null
+  acked: boolean
+  bars: { count: number | 'few'; hot: boolean }[]
+  marks: string[]
+  revisit: RevisitView[]
+  lostAnyLabel: string
+  shared: boolean
+}
+
+function fuzzyCount(room: Room, topic: string): number {
+  const ids = new Set(room.reviews.filter((r) => r.topic === topic).map((r) => r.anonId))
+  let n = 0
+  for (const id of ids) if (!isClear(room.reviews.filter((r) => r.anonId === id && r.topic === topic))) n++
+  return n
+}
+
+export function teacherView(state: EngineState, code: string, now: number): TeacherView | null {
+  const sc = scenarioFor(state, code)
+  if (!sc) return null
+  const room = state.rooms[sc.code] ?? freshRoom(sc)
+  const b = base(sc, room, now)
+  const taps = visibleTaps(allTaps(sc, room), b.minute)
+  const upTo = Math.min(b.minute, b.lecture.length - 1)
+  const lostNow = b.over ? 0 : lostIn(taps, b.minute).size
+  const series = windowSeries(taps, upTo)
+  const threshold = thresholdAt(series, upTo, b.size)
+  const alerts = alertMinutes(taps, upTo, b.size)
+  const counts = perMinute(taps, upTo)
+  const exps = explanationViews(sc, room)
+  return {
+    ...b,
+    lost: lostNow,
+    lostLabel: shownCount(lostNow),
+    alert: !b.over && alerts[upTo] === true,
+    threshold,
+    reasons: lostNow >= PRIVACY_FLOOR ? reasonsIn(taps, b.minute) : null,
+    suggestion: !b.over && alerts[upTo] ? suggestion(reasonsIn(taps, b.minute)) : null,
+    acked: room.acks.some((m) => b.minute - m <= 3),
+    bars: counts.map((n, m) => ({ count: n > 0 && n < PRIVACY_FLOOR ? 'few' : n, hot: alerts[m] || alerts[m + 1] === true })),
+    marks: room.marks,
+    revisit: revisitList(b.lecture, taps, b.size, b.minute, room.marks).map((m) => ({
+      topic: m.topic,
+      peakLabel: shownCount(m.peak),
+      at: m.at,
+      alerted: m.alerted,
+      marked: room.marks.includes(m.topic.name),
+      explanations: explanationsFor(
+        exps.filter((e) => e.topic === m.topic.name),
+        m.topic.name,
+      ),
+      fuzzyLabel: fuzzyCount(room, m.topic.name) ? shownCount(fuzzyCount(room, m.topic.name)) : null,
+    })),
+    lostAnyLabel: shownCount(new Set(taps.map((t) => t.anonId)).size),
+    shared: room.recapDay !== null,
+  }
+}
+
+export interface StudentMomentView {
+  topic: Topic
+  minute: number
+  explanations: ExplanationView[]
+  due: boolean
+  clear: boolean
+  checks: number
+  nextDue: number | null
+}
+
+export interface StudentView extends Base {
+  me: string
+  isJoined: boolean
+  lastTap: { id: string; minute: number; reason?: Reason; topic: string } | null
+  coolingDown: boolean
+  acked: boolean
+  moments: StudentMomentView[]
+  prompt: { topic: Topic; peakLabel: string; at: number } | null
+  recap: string[] | null
+  examDay: number
+  fuzzy: number
+}
+
+export function studentView(state: EngineState, code: string, anonId: string, now: number): StudentView | null {
+  const sc = scenarioFor(state, code)
+  if (!sc) return null
+  const room = state.rooms[sc.code] ?? freshRoom(sc)
+  const b = base(sc, room, now)
+  const taps = visibleTaps(allTaps(sc, room), b.minute)
+  const mine = room.taps.filter((t) => t.anonId === anonId).sort((a, c) => a.minute - c.minute)
+  const last = mine.at(-1)
+  const exps = explanationViews(sc, room, anonId).filter((e) => !e.hidden && !e.mine)
+  const prompt = b.over ? explainPrompt(b.lecture, taps, allExplanations(sc, room), anonId, b.size) : undefined
+  const moments = myMoments(b.lecture, taps, anonId).map((m) => {
+    const reviews = room.reviews.filter((r) => r.anonId === anonId && r.topic === m.topic.name)
+    const due = nextDue(b.lecture, reviews)
+    return {
+      topic: m.topic,
+      minute: m.minute,
+      explanations: b.over ? explanationsFor(exps.filter((e) => e.topic === m.topic.name), m.topic.name) : [],
+      due: due !== null && due <= room.day,
+      clear: isClear(reviews),
+      checks: reviews.length,
+      nextDue: due,
+    }
+  })
+  return {
+    ...b,
+    me: anonId,
+    isJoined: room.joined.includes(anonId),
+    lastTap: last ? { id: last.id, minute: last.minute, reason: last.reason, topic: topicAt(b.lecture, last.minute).name } : null,
+    coolingDown: !!last && !b.over && last.minute > b.minute - WINDOW,
+    acked: !!last && room.acks.some((m) => m >= last.minute && m - last.minute <= 5 && b.minute - m <= 3),
+    moments,
+    prompt: prompt ? { topic: prompt.topic, peakLabel: shownCount(prompt.peak), at: prompt.at } : null,
+    recap:
+      room.recapDay !== null
+        ? revisitList(b.lecture, taps, b.size, b.lecture.length, room.marks).map((m) => m.topic.name)
+        : null,
+    examDay: daysBetween(b.lecture.date, b.lecture.examDate),
+    fuzzy: moments.filter((m) => !m.clear).length,
+  }
+}

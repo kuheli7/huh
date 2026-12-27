@@ -27,6 +27,11 @@
   color: color-mix(in srgb, var(--sheet) 70%, transparent);
 }
 
+.demobar :focus-visible {
+  outline-color: var(--sheet);
+  outline-offset: 0;
+}
+
 .demobar-row {
   display: flex;
   flex-wrap: wrap;
@@ -57,6 +62,29 @@
   min-width: 5ch;
 }
 
+.demo-wait {
+  margin-left: 10px;
+  font-size: 0.9rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.demo-controls button:disabled {
+  cursor: wait;
+}
+
+@media (width < 420px) {
+  .demobar-detail {
+    display: none;
+  }
+
+  .demobar-row {
+    flex-wrap: nowrap;
+    gap: 10px;
+    white-space: nowrap;
+  }
+}
+
 /* ---------- Side by side ---------- */
 
 .demo {
@@ -81,10 +109,53 @@
   font-size: clamp(1.4rem, 2.6vw, 2.2rem);
 }
 
+.demo-top .icon-btn {
+  flex: none;
+}
+
+.demo-scenarios {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 1500px;
+  margin: 18px auto 14px;
+}
+
+.demo-scenarios button {
+  display: flex;
+  align-items: center;
+  align-content: flex-start;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  text-align: left;
+  padding: 12px 16px;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.demo-scenarios button:hover {
+  border-color: var(--ink-2);
+}
+
+.demo-scenarios [aria-pressed='true'] {
+  background: var(--sheet);
+  border-color: var(--accent);
+}
+
+.demo-scenarios .chip {
+  margin-left: auto;
+  min-height: 26px;
+  font-size: 0.85rem;
+}
+
+.demo-scenarios .demo-tag {
+  width: 100%;
+}
+
 .demo-controls.full {
   max-width: 1500px;
   padding: 6px 16px;
-  margin-bottom: 16px;
+  margin-bottom: 28px;
   border-radius: 999px;
   background: var(--sheet);
   width: fit-content;
@@ -94,7 +165,7 @@
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  gap: clamp(16px, 2.5vw, 36px);
+  gap: 36px;
   max-width: 1500px;
   margin: 0 auto;
 }
@@ -102,7 +173,7 @@
 .frame {
   margin: 0;
   display: grid;
-  gap: 10px;
+  gap: 18px;
   justify-items: center;
 }
 
@@ -117,27 +188,78 @@
   color: var(--ink-2);
 }
 
-.frame.phone iframe {
-  width: 390px;
-  height: 800px;
-  border-radius: 40px;
+.frame.phone iframe,
+.demo-screen {
   box-shadow:
     0 0 0 10px var(--ink),
-    0 30px 60px -30px rgb(0 0 0 / 0.5);
+    0 30px 60px -30px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+.frame.phone iframe {
+  width: min(390px, 100vw - 52px);
+  height: 800px;
+  border-radius: 40px;
 }
 
 .frame.laptop {
   flex: 1;
   min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.frame.laptop iframe {
+.demo-screen {
+  position: relative;
   width: 100%;
-  height: 800px;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
   border-radius: 18px;
-  box-shadow:
-    0 0 0 10px var(--ink),
-    0 30px 60px -30px rgb(0 0 0 / 0.5);
+}
+
+.demo-screen iframe {
+  position: absolute;
+  inset: 0;
+  transform-origin: top left;
+  transform: scale(var(--scale, 1));
+}
+
+.demo-log {
+  max-width: 1500px;
+  margin: 28px auto 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.demo-entries {
+  margin: 0;
+  list-style: none;
+  padding: 0;
+  max-height: 30em;
+  overflow-y: auto;
+  border-block: 1px solid var(--line);
+  font: 0.85rem/1.5 ui-monospace, monospace;
+}
+
+.demo-entries li {
+  padding: 0.5em;
+}
+
+.demo-entries li:has(time) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1em;
+  overflow-wrap: anywhere;
+}
+
+.demo-entries time,
+.demo-entries li > span:last-child {
+  color: var(--ink-2);
+}
+
+.demo-entries .refused {
+  color: var(--ink-2);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  box-shadow: inset 3px 0 var(--accent);
 }
 
 @media (max-width: 1100px) {
@@ -147,7 +269,8 @@
   }
 
   .frame.laptop {
-    width: 100%;
+    width: calc(100% - 20px);
+    flex: none;
   }
 
   .demo-top h1 {
@@ -155,8 +278,43 @@
   }
 }
 
-@media (max-width: 430px) {
-  .frame.phone iframe {
-    width: calc(100vw - 52px);
+@media (max-width: 760px) {
+  .demo-top {
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .demo-intro {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .demo-scenarios {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .demo-scenarios button {
+    padding: 8px 12px;
+  }
+
+  .demo-controls.full {
+    justify-content: center;
+    border-radius: var(--r-card);
+  }
+
+  .demo-log {
+    padding: 16px;
+  }
+
+  .demo-entries li:has(time) {
+    grid-template-columns: 1fr auto;
+    gap: 2px 8px;
+  }
+
+  .demo-entries li > span:first-of-type {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }

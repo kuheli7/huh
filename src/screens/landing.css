@@ -75,6 +75,7 @@ html[data-theme='dark'] .landing-art {
 .landing h1 {
   font-size: clamp(48px, 7vw, 96px);
   line-height: 0.98;
+  letter-spacing: -0.01em;
 }
 
 .landing-copy p {
@@ -105,7 +106,8 @@ html[data-theme='dark'] .landing-art {
   font-size: clamp(44px, 6vw, 82px);
 }
 
-.landing-how {
+.landing-how,
+.landing-classes {
   align-content: center;
   text-align: center;
   gap: clamp(56px, 6vw, 88px);
@@ -210,6 +212,28 @@ html[data-theme='dark'] .landing-art {
   pointer-events: none;
 }
 
+.landing-scenarios {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 28px);
+}
+
+.landing-scenarios .card {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 4;
+  justify-items: start;
+  text-align: left;
+  padding: clamp(20px, 2.3vw, 32px);
+  gap: 18px;
+  font-size: clamp(18px, 1.5vw, 21px);
+}
+
+.landing-scenarios h3 {
+  font-size: clamp(24px, 2.3vw, 32px);
+  overflow-wrap: anywhere;
+}
+
 .landing-teachers {
   grid-template-columns: 44% 54%;
   justify-content: space-between;
@@ -271,7 +295,6 @@ html[data-theme='dark'] .landing-art {
 
 .landing-times {
   display: grid;
-  grid-template-columns: repeat(25, minmax(0, 1fr));
   font-size: 3.7cqw;
 }
 
@@ -294,6 +317,7 @@ html[data-theme='dark'] .landing-art {
 
 .landing-footer {
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
   border-top: 1px solid var(--line);
   padding-block: 28px;
@@ -301,8 +325,14 @@ html[data-theme='dark'] .landing-art {
   font-size: 0.9rem;
 }
 
-.landing-footer p:last-child {
-  flex-shrink: 0;
+.landing-footer nav {
+  display: flex;
+  gap: 18px;
+}
+
+.landing-footer .link {
+  display: inline-flex;
+  align-items: center;
 }
 
 @media (max-width: 800px) {
@@ -349,9 +379,13 @@ html[data-theme='dark'] .landing-art {
     font-size: clamp(20px, 5.8vw, 29px);
   }
 
+  .landing-scenarios,
   .landing-steps {
     grid-template-columns: minmax(0, 400px);
     justify-content: center;
+  }
+
+  .landing-steps {
     gap: 60px;
   }
 

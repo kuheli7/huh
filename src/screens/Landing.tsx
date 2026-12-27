@@ -1,8 +1,24 @@
 import { Art, Logo, ThemeToggle } from '../components/ui'
-import { clockLabel, LECTURE, perMinute, SEED_TAPS } from '../lib/lecture'
+import { initialEngine, reduce, teacherView } from '../lib/engine'
+import { clockLabel, perMinute } from '../lib/lecture'
+import { SCENARIOS } from '../lib/scenarios'
 import './landing.css'
 
-const taps = perMinute(SEED_TAPS, 24)
+// Preview a tap at the busiest minute without joining or changing the visitor's room.
+function lecturePreview() {
+  const { code, lecture, seedTaps, startMinute, msPerMinute } = SCENARIOS.DB4K
+  const counts = perMinute(seedTaps, lecture.length - 1)
+  const minute = counts.indexOf(Math.max(...counts))
+  const now = (minute - startMinute) * msPerMinute
+  const anonId = 'preview'
+  const joined = reduce(initialEngine(), { type: 'join', code, anonId }, 0)
+  const tapped = reduce(joined.state, { type: 'tap', code, anonId, id: 'preview-tap' }, now)
+  return teacherView(tapped.state, code, now)!
+}
+
+const preview = lecturePreview()
+const explanation = preview.revisit[0].explanations[0]
+const taps = preview.bars.map(({ count }) => count === 'few' ? 1 : count)
 const peak = Math.max(...taps)
 
 function scrollToSection(id: 'how' | 'teachers') {
@@ -14,21 +30,21 @@ function LecturePreview() {
   return (
     <div className="landing-laptop">
       <div className="card landing-screen">
-        <strong>9 of 32 lost</strong>
-        <p>Partial dependency</p>
+        <strong>{preview.lostLabel} of {preview.size} lost</strong>
+        <p>{preview.topic.name}</p>
         <div className="landing-bars" aria-hidden="true">
           {taps.map((count, minute) => (
             <div
               key={minute}
-              className={minute >= 22 ? 'landing-spike' : undefined}
+              className={preview.bars[minute].hot ? 'landing-spike' : undefined}
               style={{ height: `${(count / peak) * 100}%` }}
             />
           ))}
         </div>
-        <div className="landing-times">
+        <div className="landing-times" style={{ gridTemplateColumns: `repeat(${taps.length}, minmax(0, 1fr))` }}>
           {[0, 10, 20].map((minute) => (
             <span key={minute} style={{ gridColumn: minute + 1 }}>
-              {clockLabel(LECTURE, minute)}
+              {clockLabel(preview.lecture, minute)}
             </span>
           ))}
         </div>
@@ -79,8 +95,8 @@ export default function Landing() {
             </div>
             <div>
               <div className="card landing-example">
-                <p>Half the key is enough, so it's a partial dependency.</p>
-                <span className="chip">Helped 5</span>
+                <p>{explanation.text}</p>
+                <span className="chip">Helped {explanation.helped}</span>
               </div>
               <h3>A classmate explains</h3>
             </div>
@@ -88,7 +104,7 @@ export default function Landing() {
               <div className="card landing-example">
                 <Art name="mascot-peek" width={640} height={400} />
                 <div>
-                  <strong>Partial dependency</strong>
+                  <strong>{explanation.topic}</strong>
                   <p>Makes sense now?</p>
                 </div>
                 <div className="landing-answers">
@@ -98,6 +114,22 @@ export default function Landing() {
               </div>
               <h3>It comes back before exams</h3>
             </div>
+          </div>
+        </section>
+
+        <section className="landing-classes">
+          <h2>One button, any size of class</h2>
+          <div className="landing-scenarios">
+            {Object.values(SCENARIOS).map(({ code, lecture, sim, useCase }) => (
+              <article key={code} className="card">
+                <h3>{lecture.course}: {lecture.title}</h3>
+                <span className="chip">{sim.length + 1} students</span>
+                <p className="muted">{useCase}</p>
+                <a className="link" href={`#/demo?code=${code}`}>
+                  Try it<span className="sr-only"> in the {lecture.course} demo</span>
+                </a>
+              </article>
+            ))}
           </div>
         </section>
 
@@ -112,7 +144,11 @@ export default function Landing() {
       </main>
 
       <footer className="landing-footer">
-        <p>A demo with a simulated class of 31 made-up students. The creature art was made with AI image tools.</p>
+        <p>Demo classes use simulated students. The creature art was made with AI image tools.</p>
+        <nav aria-label="About the demo">
+          <a className="link" href="#/how">How it's built</a>
+          <a className="link" href="#/evaluation">Evaluation</a>
+        </nav>
         <p>Built for ConstructEd 2026</p>
       </footer>
     </div>

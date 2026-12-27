@@ -208,6 +208,11 @@
   font-size: clamp(2.3rem, 11vw, 3.1rem);
 }
 
+.student-ack {
+  margin-top: 8px;
+  text-align: center;
+}
+
 .bell-wrap {
   position: relative;
   display: grid;
@@ -332,6 +337,12 @@
   font-weight: 650;
 }
 
+.student-counter {
+  align-self: flex-end;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .btn.small {
   min-height: 44px;
   padding: 0 16px;
@@ -349,6 +360,38 @@
 }
 
 /* ---------- Moments ---------- */
+
+.student-recap {
+  overflow-wrap: anywhere;
+}
+
+.student-recap ol {
+  margin: 12px 0 0;
+  padding-left: 1.5em;
+}
+
+.student-recap li + li {
+  margin-top: 6px;
+}
+
+.student-recap li::marker {
+  color: var(--accent-2);
+  font-weight: 650;
+}
+
+.student-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.student-checked {
+  justify-self: start;
+  gap: 6px;
+  font-size: 0.85rem;
+}
 
 .due {
   display: flex;
@@ -419,6 +462,14 @@
 .review {
   display: grid;
   gap: 12px;
+}
+
+.student-reveal {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
 }
 
 .expl-line {

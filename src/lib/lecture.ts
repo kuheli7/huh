@@ -1,5 +1,5 @@
-// The demo lecture, its simulated class, and every rule that turns taps into numbers.
-// All data here is synthetic: 31 made-up students in a made-up DBMS lecture.
+// The rules that turn anonymous taps into what a teacher and a student see.
+// Pure functions only: the same code runs in the browser demo and in the server.
 
 export type Reason = 'fast' | 'example' | 'word' | 'track'
 export const REASONS: Reason[] = ['fast', 'example', 'word', 'track']
@@ -23,6 +23,7 @@ export interface Lecture {
   title: string
   room: string
   startHour: number
+  startMin?: number
   length: number // minutes
   date: string // the lecture day, ISO
   examDate: string // ISO
@@ -51,130 +52,10 @@ export interface Review {
   answer: 'yes' | 'fuzzy'
 }
 
-export interface Note {
-  anonId: string
-  topic: string
-  text: string
-}
-
-export const LECTURE: Lecture = {
-  code: 'DB4K',
-  course: 'DBMS',
-  title: 'Normalisation',
-  room: 'Room 402',
-  startHour: 10,
-  length: 50,
-  date: '2026-12-28',
-  examDate: '2027-01-22',
-  topics: [
-    { name: 'Why normalise', start: 0, end: 8, slide: 'The same fact stored twice drifts out of sync.' },
-    { name: 'Functional dependencies', start: 8, end: 16, slide: 'If you know X, you always know Y.' },
-    { name: '1NF', start: 16, end: 20, slide: 'Every cell holds one value.' },
-    { name: 'Partial dependency', start: 20, end: 30, slide: 'A non-key column depends on only part of a composite key.' },
-    { name: 'Transitive dependency', start: 30, end: 42, slide: 'A non-key column depends on another non-key column.' },
-    { name: 'BCNF', start: 42, end: 48, slide: 'Every determinant must be a candidate key.' },
-    { name: 'Recap', start: 48, end: 50, slide: 'One fact, one place.' },
-  ],
-}
-
-// 31 simulated students. The real visitor who joins makes it 32.
-export const SIM_STUDENTS = Array.from({ length: 31 }, (_, i) => `s${String(i + 1).padStart(2, '0')}`)
-
-type SeedTap = [string, number, Reason?]
-const SEED: SeedTap[] = [
-  ['s05', 2],
-  ['s11', 6, 'word'],
-  ['s14', 9],
-  ['s02', 10, 'word'],
-  ['s19', 10],
-  ['s07', 11, 'fast'],
-  ['s21', 12, 'example'],
-  ['s03', 12],
-  ['s09', 13, 'word'],
-  ['s30', 14],
-  ['s12', 17],
-  ['s27', 19, 'fast'],
-  ['s04', 20],
-  ['s08', 21, 'fast'],
-  // The planted spike: partial dependency, 10:22 to 10:23.
-  ['s01', 22, 'example'],
-  ['s06', 22, 'fast'],
-  ['s13', 22, 'example'],
-  ['s15', 23, 'fast'],
-  ['s18', 23, 'word'],
-  ['s22', 23, 'example'],
-  ['s26', 23, 'fast'],
-  ['s29', 23, 'example'],
-  ['s10', 24, 'example'],
-  ['s20', 24],
-  ['s17', 26, 'fast'],
-  ['s24', 28],
-  // Transitive dependency, 10:33 to 10:34.
-  ['s02', 33, 'example'],
-  ['s28', 33, 'word'],
-  ['s05', 34, 'example'],
-  ['s23', 34],
-  ['s31', 37],
-  // BCNF, 10:44 to 10:45.
-  ['s07', 44, 'word'],
-  ['s11', 44, 'example'],
-  ['s14', 44],
-  ['s19', 45, 'word'],
-  ['s25', 45, 'fast'],
-  ['s30', 45, 'example'],
-  ['s21', 47],
-]
-export const SEED_TAPS: Tap[] = SEED.map(([anonId, minute, reason], i) => ({ id: `seed-${i}`, anonId, minute, reason }))
-
-export const SEED_EXPLANATIONS: Explanation[] = [
-  {
-    id: 'x1',
-    anonId: 's03',
-    topic: 'Partial dependency',
-    text: "Half the key is enough, so it's a partial dependency.",
-    helped: ['s01', 's06', 's13', 's15', 's18'],
-  },
-  {
-    id: 'x2',
-    anonId: 's16',
-    topic: 'Partial dependency',
-    text: 'If the key is (roll no, subject), student name only needs roll no.',
-    helped: ['s22', 's26'],
-  },
-  {
-    id: 'x3',
-    anonId: 's27',
-    topic: 'Partial dependency',
-    text: 'Split the table until every column needs the whole key.',
-    helped: [],
-  },
-  {
-    id: 'x4',
-    anonId: 's09',
-    topic: 'Transitive dependency',
-    text: 'Roll no gives dept, dept gives HOD. HOD hangs on dept, not on the key.',
-    helped: ['s05'],
-  },
-  {
-    id: 'x5',
-    anonId: 's04',
-    topic: 'BCNF',
-    text: 'Anything that decides another column must itself be a key.',
-    helped: ['s07', 's19'],
-  },
-  {
-    id: 'x6',
-    anonId: 's12',
-    topic: 'BCNF',
-    text: 'It is 3NF with no exceptions: every left side of a dependency is a key.',
-    helped: [],
-  },
-]
-
 // ---------- Time ----------
 
 export function clockLabel(lecture: Lecture, minute: number): string {
-  const total = lecture.startHour * 60 + minute
+  const total = lecture.startHour * 60 + (lecture.startMin ?? 0) + minute
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
@@ -203,34 +84,13 @@ export function agoLabel(daysAgo: number): string {
 
 // ---------- Counting ----------
 
-export const WINDOW = 2 // minutes: "lost in the last 2 min"
+export const WINDOW = 2 // minutes: "lost in the last 2 minutes"
 
-/** Below this, the teacher sees "a few" instead of an exact count, so no one tap stands out. */
+/** Below this, people see "a few" instead of an exact count, so no single tap stands out. */
 export const PRIVACY_FLOOR = 3
 
 export function shownCount(n: number): string {
   return n > 0 && n < PRIVACY_FLOOR ? 'A few' : String(n)
-}
-
-/** What the teacher could do next, from the most common reason. */
-export function suggestion(reasons: ReasonCount): string {
-  const ranked = (Object.entries(reasons) as [Reason | 'none', number][]).filter(([k]) => k !== 'none').sort((a, b) => b[1] - a[1])
-  const [top, n] = ranked[0] ?? ['none', 0]
-  if (!n) return 'Ask the room which part lost them.'
-  return {
-    example: 'Try a different example.',
-    fast: 'Slow down and go back one slide.',
-    word: 'Define the new word in plain terms.',
-    track: 'Recap the last two minutes.',
-  }[top as Reason]
-}
-
-export function alertThreshold(size: number): number {
-  return Math.max(3, Math.ceil(size * 0.2))
-}
-
-export function revisitThreshold(size: number): number {
-  return Math.max(2, Math.ceil(size * 0.1))
 }
 
 /** Distinct students with a tap in the window that ends at `minute`. */
@@ -246,7 +106,56 @@ export function visibleTaps(taps: Tap[], minute: number): Tap[] {
 
 /** Distinct students who tapped in each minute, from 0 up to `upTo`. */
 export function perMinute(taps: Tap[], upTo: number): number[] {
-  return Array.from({ length: upTo + 1 }, (_, m) => new Set(taps.filter((t) => t.minute === m).map((t) => t.anonId)).size)
+  const sets = Array.from({ length: Math.max(0, upTo + 1) }, () => new Set<string>())
+  for (const t of taps) if (t.minute >= 0 && t.minute <= upTo) sets[t.minute].add(t.anonId)
+  return sets.map((s) => s.size)
+}
+
+/** The 2-minute window count at every minute up to `upTo`. */
+export function windowSeries(taps: Tap[], upTo: number): number[] {
+  const byMinute = Array.from({ length: Math.max(0, upTo + 1) }, () => [] as string[])
+  for (const t of taps) if (t.minute >= 0 && t.minute <= upTo) byMinute[t.minute].push(t.anonId)
+  return byMinute.map((_, m) => new Set([...(byMinute[m - 1] ?? []), ...byMinute[m]]).size)
+}
+
+// ---------- The detector ----------
+
+/**
+ * Alert when the 2-minute count is at least
+ *  - 4 students,
+ *  - 5% of the class, and
+ *  - 4 times the class's usual level so far: the median 2-minute count, which one earlier spike cannot drag up.
+ * The usual level never drops below 1% of the class, so a quiet start does not alert on noise.
+ * A fixed share of the class would miss big halls, where only some lost students ever tap.
+ */
+export const DETECTOR = { floor: 4, minShare: 0.05, lift: 4, prior: 0.01 }
+export type DetectorConfig = typeof DETECTOR
+
+function median(xs: number[]): number {
+  if (xs.length === 0) return 0
+  const s = [...xs].sort((a, b) => a - b)
+  const mid = Math.floor(s.length / 2)
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
+}
+
+export function usualLevel(series: number[], minute: number, size: number, d: DetectorConfig = DETECTOR): number {
+  const past = series.slice(1, Math.max(1, minute - 1)) // windows that end before this one starts
+  return Math.max(d.prior * size, median(past))
+}
+
+export function thresholdAt(series: number[], minute: number, size: number, d: DetectorConfig = DETECTOR): number {
+  return Math.max(d.floor, Math.ceil(d.minShare * size), Math.ceil(d.lift * usualLevel(series, minute, size, d)))
+}
+
+/** For each minute up to `upTo`: is the alert on? */
+export function alertMinutes(taps: Tap[], upTo: number, size: number, d: DetectorConfig = DETECTOR): boolean[] {
+  const series = windowSeries(taps, upTo)
+  return series.map((n, m) => n >= thresholdAt(series, m, size, d))
+}
+
+/** The simple rule the detector is compared with: alert at 20% of the class. */
+export function fixedAlertMinutes(taps: Tap[], upTo: number, size: number, share = 0.2): boolean[] {
+  return windowSeries(taps, upTo).map((n) => n >= Math.max(PRIVACY_FLOOR, Math.ceil(share * size)))
 }
 
 export type ReasonCount = Record<Reason | 'none', number>
@@ -265,36 +174,64 @@ export function reasonsIn(taps: Tap[], minute: number, window = WINDOW): ReasonC
   return out
 }
 
+/** What the teacher could do next, from the most common reason. */
+export function suggestion(reasons: ReasonCount): string {
+  const ranked = (Object.entries(reasons) as [Reason | 'none', number][])
+    .filter(([k]) => k !== 'none')
+    .sort((a, b) => b[1] - a[1])
+  const [top, n] = ranked[0] ?? ['none', 0]
+  if (!n) return 'Ask the room which part lost them.'
+  return {
+    example: 'Try a different example.',
+    fast: 'Slow down and go back one slide.',
+    word: 'Define the new word in plain terms.',
+    track: 'Recap the last two minutes.',
+  }[top as Reason]
+}
+
+// ---------- Moments ----------
+
 export interface Moment {
   topic: Topic
   peak: number // most distinct students lost in any 2-minute window of the topic
   at: number // the minute the peak was reached
+  alerted: boolean // the detector fired during this topic
   lost: Set<string> // everyone who tapped during the topic
 }
 
-/** For each topic so far: its worst 2-minute window. */
-export function topicMoments(lecture: Lecture, taps: Tap[], upTo = lecture.length): Moment[] {
+/** For each topic so far: its worst 2-minute window, and whether the alert fired. */
+export function topicMoments(lecture: Lecture, taps: Tap[], size: number, upTo = lecture.length): Moment[] {
+  const last = Math.min(upTo, lecture.length - 1)
+  const alerts = alertMinutes(taps, last, size)
   return lecture.topics
-    .filter((t) => t.start <= upTo)
+    .filter((t) => t.start <= last)
     .map((topic) => {
-      const inTopic = taps.filter((t) => t.minute >= topic.start && t.minute < topic.end && t.minute <= upTo)
+      const inTopic = taps.filter((t) => t.minute >= topic.start && t.minute < topic.end && t.minute <= last)
       let peak = 0
       let at = topic.start
-      for (let m = topic.start; m < Math.min(topic.end, upTo + 1); m++) {
+      let alerted = false
+      for (let m = topic.start; m < Math.min(topic.end, last + 1); m++) {
         const n = lostIn(inTopic, m).size
         if (n > peak) {
           peak = n
           at = m
         }
+        if (alerts[m]) alerted = true
       }
-      return { topic, peak, at, lost: new Set(inTopic.map((t) => t.anonId)) }
+      return { topic, peak, at, alerted, lost: new Set(inTopic.map((t) => t.anonId)) }
     })
 }
 
-/** The moments worth revisiting next class, worst first: the top three, plus any the teacher marked. */
-export function revisitList(lecture: Lecture, taps: Tap[], size: number, upTo = lecture.length, marked: string[] = []): Moment[] {
-  const ranked = topicMoments(lecture, taps, upTo).sort((a, b) => b.peak - a.peak || a.at - b.at)
-  const top = ranked.filter((m) => m.peak >= revisitThreshold(size)).slice(0, 3)
+/** The moments to revisit next class: topics that set off the alert (worst first, at most three), plus any the teacher marked. */
+export function revisitList(
+  lecture: Lecture,
+  taps: Tap[],
+  size: number,
+  upTo = lecture.length,
+  marked: string[] = [],
+): Moment[] {
+  const ranked = topicMoments(lecture, taps, size, upTo).sort((a, b) => b.peak - a.peak || a.at - b.at)
+  const top = ranked.filter((m) => m.alerted).slice(0, 3)
   const extra = ranked.filter((m) => marked.includes(m.topic.name) && !top.includes(m))
   return [...top, ...extra]
 }
@@ -316,8 +253,8 @@ export function myMoments(lecture: Lecture, taps: Tap[], anonId: string): MyMome
   return [...out.values()]
 }
 
-export function explanationsFor(explanations: Explanation[], topic: string): Explanation[] {
-  return explanations.filter((e) => e.topic === topic).sort((a, b) => b.helped.length - a.helped.length)
+export function explanationsFor<E extends { topic: string; helped: number }>(explanations: E[], topic: string): E[] {
+  return explanations.filter((e) => e.topic === topic).sort((a, b) => b.helped - a.helped)
 }
 
 /** Ask a student to explain the worst moment they were not lost in and have not explained yet. */
@@ -336,18 +273,25 @@ export function explainPrompt(
 
 // ---------- Coming back before the exam ----------
 
+/** Check-in days: 3 days after, 3 weeks after, and 2 days before the exam, all before the exam. */
 export function reviewDays(lecture: Lecture): number[] {
   const exam = daysBetween(lecture.date, lecture.examDate)
   return [...new Set([3, 21, exam - 2])].filter((d) => d > 0 && d < exam).sort((a, b) => a - b)
 }
 
-/** The day this moment should come back next, or null once it is settled. */
+/** The day this moment should come back next, or null once it is settled. Never on or after the exam day. */
 export function nextDue(lecture: Lecture, reviews: Review[]): number | null {
+  const exam = daysBetween(lecture.date, lecture.examDate)
   const last = [...reviews].sort((a, b) => a.day - b.day).at(-1)
   const days = reviewDays(lecture)
-  if (!last) return days[0] ?? null
-  if (last.answer === 'fuzzy') return last.day + 2
-  return days.find((d) => d > last.day) ?? null
+  let next: number | null
+  if (!last) next = days[0] ?? null
+  else if (last.answer === 'fuzzy') next = last.day + 2
+  else next = days.find((d) => d > last.day) ?? null
+  if (next === null) return null
+  if (next < exam) return next
+  // A fuzzy moment still gets one last look the day before the exam.
+  return last?.answer === 'fuzzy' && last.day < exam - 1 ? exam - 1 : null
 }
 
 export function isClear(reviews: Review[]): boolean {

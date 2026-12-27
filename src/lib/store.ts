@@ -1,43 +1,135 @@
-// One shared state for every open tab of the demo, in this browser only:
-// saved in localStorage, with other tabs told about changes over a BroadcastChannel.
+// The client side of Huh. Screens send commands and render views.
+// Local mode (the default, and the one on GitHub Pages): the engine runs inside the browser as a
+// simulated server. Every tab of this browser shares it through localStorage, and a BroadcastChannel
+// tells the other tabs when something changed. Commands wait a short, random network delay, and
+// each one is written to a server log the demo page shows.
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { initialState, type State } from './state'
+import {
+  initialEngine,
+  reduce,
+  scenarioFor,
+  studentView,
+  teacherView,
+  type Command,
+  type EngineState,
+  type Result,
+  type StudentView,
+  type TeacherView,
+} from './engine'
+import { remote } from './remote'
+import { DEFAULT_CODE } from './scenarios'
 
-const KEY = 'huh:v1'
+const KEY = 'huh:v2'
 const ME_KEY = 'huh:me'
+const CODE_KEY = 'huh:code'
 
-function load(): State {
+function load(): EngineState {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
-      const s = JSON.parse(raw) as State
-      if (s && s.v === 1) return s
+      const s = JSON.parse(raw) as EngineState
+      if (s && s.v === 2 && s.rooms && s.custom) return s
     }
   } catch {
     // fall through to a fresh state
   }
-  return initialState()
+  return initialEngine()
 }
 
-let state: State = load()
+try {
+  localStorage.removeItem('huh:v1') // the first prototype's state
+} catch {
+  // private mode: nothing to clean
+}
+
+let state: EngineState = load()
 const listeners = new Set<() => void>()
-const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('huh')
+const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('huh-v2')
 
 function emit() {
   for (const fn of listeners) fn()
 }
 
-function reload() {
-  state = load()
-  emit()
+// ---------- The server log ----------
+
+export interface LogEntry {
+  id: number
+  t: number
+  line: string
+  ok: boolean
+  ms: number
 }
 
-channel?.addEventListener('message', reload)
-window.addEventListener('storage', (e) => {
-  if (e.key === KEY) reload()
+let log: LogEntry[] = []
+let logSeq = 0
+const logListeners = new Set<() => void>()
+
+function pushLog(e: LogEntry) {
+  if (log.some((x) => x.id === e.id && x.t === e.t)) return
+  log = [...log, e].slice(-60)
+  for (const fn of logListeners) fn()
+}
+
+export function useServerLog(): LogEntry[] {
+  return useSyncExternalStore(
+    (fn) => {
+      logListeners.add(fn)
+      return () => logListeners.delete(fn)
+    },
+    () => log,
+  )
+}
+
+/** A short, stable tag for an anonymous id, so the log never shows the id itself. */
+function tag(anonId: string): string {
+  let h = 0
+  for (const c of anonId) h = (h * 33 + c.charCodeAt(0)) >>> 0
+  return `#${h.toString(36).slice(-4)}`
+}
+
+function describe(cmd: Command, r: Result): string {
+  const who = 'anonId' in cmd ? `student ${tag(cmd.anonId)}` : 'teacher'
+  const path: Record<Command['type'], string> = {
+    join: 'POST /join',
+    tap: 'POST /tap',
+    undo: 'DELETE /tap',
+    reason: 'PATCH /tap',
+    explain: 'POST /explanation',
+    helped: 'POST /helped',
+    review: 'POST /check',
+    clock: 'POST /clock',
+    restart: 'POST /restart',
+    day: 'POST /day',
+    mark: 'POST /mark',
+    hide: 'POST /hide',
+    check: 'POST /tick',
+    recap: 'POST /recap',
+    ack: 'POST /ack',
+    nextTopic: 'POST /next-topic',
+    create: 'POST /lecture',
+  }
+  return `${path[cmd.type]} ${cmd.code ?? ''} from ${who}: ${r.ok ? r.note : `refused, ${r.note}`}`
+}
+
+// ---------- Sync between tabs ----------
+
+type Msg = { kind: 'state' } | { kind: 'log'; entry: LogEntry }
+
+channel?.addEventListener('message', (e: MessageEvent<Msg>) => {
+  if (e.data?.kind === 'state') {
+    state = load()
+    emit()
+  } else if (e.data?.kind === 'log') pushLog(e.data.entry)
 })
 
-export function getState(): State {
+window.addEventListener('storage', (e) => {
+  if (e.key === KEY) {
+    state = load()
+    emit()
+  }
+})
+
+export function getState(): EngineState {
   return state
 }
 
@@ -46,22 +138,36 @@ export function subscribe(fn: () => void): () => void {
   return () => listeners.delete(fn)
 }
 
-/** Read the latest saved state, apply the change, save it and tell the other tabs. */
-export function update(fn: (s: State) => State): void {
-  const next = fn(load())
-  localStorage.setItem(KEY, JSON.stringify(next))
-  state = next
+/** Send a command to the server. Resolves with what the server said. */
+export function dispatch(cmd: Command): Promise<Result> {
+  if (remote.enabled) return remote.send(cmd)
+  const ms = 25 + Math.round(Math.random() * 95)
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const now = Date.now()
+      const r = reduce(load(), cmd, now)
+      if (r.ok && r.state !== state) {
+        localStorage.setItem(KEY, JSON.stringify(r.state))
+        state = r.state
+        emit()
+        channel?.postMessage({ kind: 'state' } satisfies Msg)
+      }
+      const entry: LogEntry = { id: ++logSeq + Math.random(), t: now, line: describe(cmd, r), ok: r.ok, ms }
+      pushLog(entry)
+      channel?.postMessage({ kind: 'log', entry } satisfies Msg)
+      resolve(r)
+    }, ms)
+  })
+}
+
+export function resetAll(): void {
+  localStorage.removeItem(KEY)
+  state = initialEngine()
   emit()
-  channel?.postMessage('changed')
+  channel?.postMessage({ kind: 'state' } satisfies Msg)
 }
 
-export function resetDemo(): void {
-  update(() => initialState())
-}
-
-export function useAppState(): State {
-  return useSyncExternalStore(subscribe, getState)
-}
+// ---------- Views ----------
 
 /** Re-render every `ms` so the lecture clock moves. */
 export function useNow(ms = 500): number {
@@ -73,24 +179,63 @@ export function useNow(ms = 500): number {
   return now
 }
 
-/** This tab's anonymous student id. Each tab is its own student. */
+export function useEngine(): EngineState {
+  return useSyncExternalStore(subscribe, getState)
+}
+
+export function useTeacherView(code: string): TeacherView | null {
+  const s = useEngine()
+  const now = useNow()
+  const r = remote.useTeacher(code)
+  return remote.enabled ? r : teacherView(s, code, now)
+}
+
+export function useStudentView(code: string): StudentView | null {
+  const s = useEngine()
+  const now = useNow()
+  const me = myId()
+  const r = remote.useStudent(code, me)
+  return remote.enabled ? r : studentView(s, code, me, now)
+}
+
+export function codeExists(code: string): boolean {
+  return remote.enabled ? true : !!scenarioFor(state, code)
+}
+
+// ---------- Identity ----------
+
+/** This tab's anonymous student id. Each tab is its own student, and the id never carries a name. */
 export function myId(): string {
   let id = sessionStorage.getItem(ME_KEY)
   if (!id) {
-    id = `v-${Math.random().toString(36).slice(2, 8)}`
+    id = `v-${crypto.getRandomValues(new Uint32Array(2)).reduce((s, n) => s + n.toString(36), '')}`.slice(0, 14)
     sessionStorage.setItem(ME_KEY, id)
   }
   return id
 }
 
 export function newId(prefix: string): string {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+}
+
+/** The class code this tab is in. */
+export function myCode(): string {
+  return routeCode() ?? sessionStorage.getItem(CODE_KEY) ?? DEFAULT_CODE
+}
+
+export function setMyCode(code: string): void {
+  sessionStorage.setItem(CODE_KEY, code.toUpperCase())
 }
 
 // ---------- Routing ----------
 
 function readRoute(): string {
   return window.location.hash.replace(/^#/, '') || '/'
+}
+
+export function routeCode(): string | null {
+  const q = readRoute().split('?')[1] ?? ''
+  return new URLSearchParams(q).get('code')?.toUpperCase() ?? null
 }
 
 export function useRoute(): string {
