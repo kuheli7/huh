@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huh: four font options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,800,100&family=Figtree:wght@400;600&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Young+Serif&family=Instrument+Sans:wght@400;600&family=Gabarito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --blue: #b9d6ec; --navy: #0e1a3a; --red: #d6272e; }
+  body { margin: 0; background: #e9eaec; color: var(--navy); font: 16px/1.4 system-ui, sans-serif; }
+  .opt { background: var(--blue); margin: 24px; border-radius: 16px; padding: 48px 56px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 48px; align-items: center; }
+  .tag { grid-column: 1 / -1; font: 600 15px/1 system-ui, sans-serif; opacity: .75; margin: 0 0 -24px; }
+  h1 { margin: 0 0 16px; font-size: 76px; line-height: 1; letter-spacing: -0.02em; }
+  p { margin: 0 0 24px; font-size: 22px; max-width: 30ch; }
+  .btn { display: inline-block; background: var(--red); color: #fff; font-size: 20px; padding: 14px 28px; border-radius: 12px; }
+  .link { margin-left: 20px; font-size: 18px; text-decoration: underline; text-underline-offset: 4px; }
+  .ui { display: grid; gap: 14px; }
+  .card { background: #fff; border-radius: 14px; padding: 18px 22px; }
+  .card b { display: block; font-size: 30px; line-height: 1.1; margin-bottom: 4px; }
+  .card span { font-size: 16px; opacity: .8; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chips i { font-style: normal; background: #e3eef7; border-radius: 10px; padding: 8px 12px; font-size: 15px; }
+  .o1 h1, .o1 .card b { font-family: "Fraunces", serif; font-weight: 800; font-variation-settings: "SOFT" 100; }
+  .o1 { font-family: "Figtree", sans-serif; }
+  .o2 h1, .o2 .card b { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; }
+  .o2 { font-family: "Bricolage Grotesque", sans-serif; }
+  .o3 h1, .o3 .card b { font-family: "Young Serif", serif; font-weight: 400; }
+  .o3 { font-family: "Instrument Sans", sans-serif; }
+  .o4 h1, .o4 .card b { font-family: "Gabarito", sans-serif; font-weight: 800; }
+  .o4 { font-family: "Gabarito", sans-serif; }
+</style>
+</head>
+<body>
+  <section class="opt o1">
+    <div class="tag">1 · Fraunces (soft, heavy serif) with Figtree: closest to the reference, a little more refined</div>
+    <div><h1>Wait, what was that?</h1><p>Tap once when you're lost. Your name stays private.</p><span class="btn">Join a class</span><span class="link">Start a lecture</span></div>
+    <div class="ui"><div class="card"><b>9 of 32 lost</b><span>Partial dependency, last 2 min</span></div><div class="card"><b>Marked at 10:23</b><span>What lost you?</span><div class="chips"><i>Too fast</i><i>The example</i><i>New word</i><i>Lost track</i></div></div></div>
+  </section>
+  <section class="opt o2">
+    <div class="tag">2 · Bricolage Grotesque: modern and friendly, no serif</div>
+    <div><h1>Wait, what was that?</h1><p>Tap once when you're lost. Your name stays private.</p><span class="btn">Join a class</span><span class="link">Start a lecture</span></div>
+    <div class="ui"><div class="card"><b>9 of 32 lost</b><span>Partial dependency, last 2 min</span></div><div class="card"><b>Marked at 10:23</b><span>What lost you?</span><div class="chips"><i>Too fast</i><i>The example</i><i>New word</i><i>Lost track</i></div></div></div>
+  </section>
+  <section class="opt o3">
+    <div class="tag">3 · Young Serif with Instrument Sans: calmer, a bit bookish</div>
+    <div><h1>Wait, what was that?</h1><p>Tap once when you're lost. Your name stays private.</p><span class="btn">Join a class</span><span class="link">Start a lecture</span></div>
+    <div class="ui"><div class="card"><b>9 of 32 lost</b><span>Partial dependency, last 2 min</span></div><div class="card"><b>Marked at 10:23</b><span>What lost you?</span><div class="chips"><i>Too fast</i><i>The example</i><i>New word</i><i>Lost track</i></div></div></div>
+  </section>
+  <section class="opt o4">
+    <div class="tag">4 · Gabarito: rounded and clean, the most app-like</div>
+    <div><h1>Wait, what was that?</h1><p>Tap once when you're lost. Your name stays private.</p><span class="btn">Join a class</span><span class="link">Start a lecture</span></div>
+    <div class="ui"><div class="card"><b>9 of 32 lost</b><span>Partial dependency, last 2 min</span></div><div class="card"><b>Marked at 10:23</b><span>What lost you?</span><div class="chips"><i>Too fast</i><i>The example</i><i>New word</i><i>Lost track</i></div></div></div>
+  </section>
+</body>
+</html>
