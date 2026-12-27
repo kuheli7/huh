@@ -44,6 +44,8 @@ I overestimated the hall result. With 180 students and a 35% chance of tapping w
 
 Looking back at all the misses, I found that 84% never reached four students tapping within two minutes. A quiet screen is a poor reason to assume everyone understands.
 
+I tested a minimum of three students on 11,520 new simulated lectures. In classes of twelve, recall rose from 1.88% to 9.05%. False alerts stayed below my limit and larger classes saw no change. I kept the original rule because the gain of 7.18 percentage points fell short of the 10 I’d set before the test.
+
 ## What's next for Huh
 
 I want to test a different alert threshold for small classes, add teacher sign-in and run a pilot in one course. I’d measure time to a teacher’s response and the share of saved moments still marked fuzzy before the exam. The simulation can’t tell me whether students learn more.

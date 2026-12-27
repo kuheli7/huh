@@ -13935,5 +13935,102 @@
         "falsePerLecture": 0
       }
     }
-  ]
+  ],
+  "amendment1": {
+    "firstSeed": 2000000,
+    "seedsPerCondition": 20,
+    "floorShare": 0.25,
+    "lectures": 11520,
+    "planted": 17280,
+    "bySize": [
+      {
+        "students": 12,
+        "lectures": 2880,
+        "planted": 4320,
+        "floor": 3,
+        "v1": {
+          "caught": 81,
+          "falseAlerts": 0,
+          "recall": 0.01875,
+          "falsePerLecture": 0
+        },
+        "v2": {
+          "caught": 391,
+          "falseAlerts": 19,
+          "recall": 0.09050925925925926,
+          "falsePerLecture": 0.006597222222222222
+        },
+        "gainPoints": 7.175925925925926
+      },
+      {
+        "students": 32,
+        "lectures": 2880,
+        "planted": 4320,
+        "floor": 4,
+        "v1": {
+          "caught": 1136,
+          "falseAlerts": 22,
+          "recall": 0.26296296296296295,
+          "falsePerLecture": 0.007638888888888889
+        },
+        "v2": {
+          "caught": 1136,
+          "falseAlerts": 22,
+          "recall": 0.26296296296296295,
+          "falsePerLecture": 0.007638888888888889
+        },
+        "gainPoints": 0
+      },
+      {
+        "students": 60,
+        "lectures": 2880,
+        "planted": 4320,
+        "floor": 4,
+        "v1": {
+          "caught": 2625,
+          "falseAlerts": 247,
+          "recall": 0.6076388888888888,
+          "falsePerLecture": 0.08576388888888889
+        },
+        "v2": {
+          "caught": 2625,
+          "falseAlerts": 247,
+          "recall": 0.6076388888888888,
+          "falsePerLecture": 0.08576388888888889
+        },
+        "gainPoints": 0
+      },
+      {
+        "students": 180,
+        "lectures": 2880,
+        "planted": 4320,
+        "floor": 4,
+        "v1": {
+          "caught": 2540,
+          "falseAlerts": 8,
+          "recall": 0.5879629629629629,
+          "falsePerLecture": 0.002777777777777778
+        },
+        "v2": {
+          "caught": 2540,
+          "falseAlerts": 8,
+          "recall": 0.5879629629629629,
+          "falsePerLecture": 0.002777777777777778
+        },
+        "gainPoints": 0
+      }
+    ],
+    "limits": {
+      "smallSize": 12,
+      "minGainPoints": 10,
+      "maxFalsePerLecture": 0.1,
+      "maxDropPoints": 2
+    },
+    "checks": {
+      "smallRecall": false,
+      "smallFalseAlerts": true,
+      "otherRecall": true
+    },
+    "adopted": false
+  }
 }

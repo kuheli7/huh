@@ -42,3 +42,20 @@ In the hall at 35% participation, 99.5% of topics met the floor. The detector’
 ## Limits
 
 These students were simulated. The next step is a pilot in one real course to see how often students tap and whether alerts help.
+
+## Amendment 1
+
+**We rejected v2 and kept v1.** In classes of 12, v2 caught 391 of 4,320 planted topics, up from 81 for v1. The gain was **7.18 percentage points**, short of the required **10 points**. We had predicted a 7-point gain.
+
+V2 lowered the alert minimum from 4 students to 3 in classes of up to 12. Both versions used the same taps from 11,520 new simulated lectures across 576 conditions, with 20 new seeds per condition. Each row covers 2,880 lectures and 4,320 planted topics.
+
+| Students | v1 recall | v2 recall | v1 false alerts per lecture | v2 false alerts per lecture |
+| ---: | ---: | ---: | ---: | ---: |
+| 12 | 1.88% | 9.05% | 0.0000 | 0.0066 |
+| 32 | 26.30% | 26.30% | 0.0076 | 0.0076 |
+| 60 | 60.76% | 60.76% | 0.0858 | 0.0858 |
+| 180 | 58.80% | 58.80% | 0.0028 | 0.0028 |
+
+The other two checks passed. At size 12, v2 produced 19 false alerts in 2,880 lectures, below the limit of 0.1 per lecture. Recall was unchanged at every larger size, within the allowed drop of 2 percentage points. We applied all three checks before rounding.
+
+Run `npx tsx scripts/evaluate.ts --holdout` to reproduce the original results and the paired holdout.

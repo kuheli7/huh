@@ -71,7 +71,9 @@ A follow-up analysis found that **84% of Huh’s misses** never reached four dis
 
 Any alert during a planted topic counted, including 14 Huh alerts before simulated confusion began. The denominator includes 110 topics where nobody got lost. This tests the alert rules under assumed behaviour. Learning outcomes remain untested.
 
-Read the [evaluation plan](docs/evaluation-plan.md) and [results](src/data/evaluation.json). Run `npx tsx scripts/evaluate.ts` to regenerate the results.
+**Amendment 1.** On 11,520 new simulated lectures, lowering the minimum to three taps in classes of 12 raised recall from 1.88% to 9.05%. False alerts stayed below the cap and recall held steady in larger classes. We kept v1 because the 7.18-point gain fell short of the required 10 points.
+
+Read the [evaluation plan](docs/evaluation-plan.md), [results](docs/evaluation-results.md) and [data](src/data/evaluation.json). Run `npx tsx scripts/evaluate.ts` for the original comparison or add `--holdout` to reproduce both runs.
 
 ## Run locally
 
