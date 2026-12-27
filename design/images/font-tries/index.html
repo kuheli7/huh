@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huh: font tries side by side</title>
+<style>
+  body { margin: 0; background: #e9eaec; color: #0e1a3a; font: 16px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 24px 24px 4px; }
+  p.note { margin: 0 24px 16px; opacity: .75; }
+  h2 { font-size: 18px; margin: 28px 24px 10px; }
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 0 24px; }
+  figure { margin: 0; background: #fff; border-radius: 10px; padding: 8px; }
+  figure img { width: 100%; display: block; border-radius: 6px; cursor: zoom-in; }
+  figcaption { font-weight: 600; padding: 8px 4px 2px; }
+  .wait { aspect-ratio: 3 / 2; display: grid; place-items: center; background: #f3f4f6; border-radius: 6px; color: #667; }
+  dialog { padding: 0; border: 0; max-width: 96vw; background: transparent; }
+  dialog img { max-width: 96vw; max-height: 94vh; display: block; }
+  dialog::backdrop { background: rgba(10,15,30,.85); }
+</style>
+</head>
+<body>
+<h1>Same screens, four fonts</h1>
+<p class="note">Click any picture to see it big. A box saying "Still being made" fills in when you reload.</p>
+<div id="rows"></div>
+<dialog id="big" onclick="this.close()"><img alt=""></dialog>
+<script>
+  const versions = [["fuzzy-v2", "A · Soft serif (current)"], ["fonts-rounded", "B · Rounded"], ["fonts-grotesque", "C · Grotesque"], ["fonts-handmade", "D · Hand-lettered"]];
+  const screens = [["landing-hero.png", "Landing page"], ["student-flow.png", "Student phone"], ["teacher-live.png", "Teacher live view"]];
+  const rows = document.getElementById("rows");
+  for (const [file, name] of screens) {
+    const h = document.createElement("h2"); h.textContent = name; rows.append(h);
+    const row = document.createElement("div"); row.className = "row";
+    for (const [dir, label] of versions) {
+      const f = document.createElement("figure");
+      const img = new Image(); img.alt = label + ", " + name; img.src = "../" + dir + "/" + file + "?t=" + Date.now();
+      img.onerror = () => { const w = document.createElement("div"); w.className = "wait"; w.textContent = "Still being made"; img.replaceWith(w); };
+      img.onclick = () => { const d = document.getElementById("big"); d.querySelector("img").src = img.src; d.showModal(); };
+      const c = document.createElement("figcaption"); c.textContent = label;
+      f.append(img, c); row.append(f);
+    }
+    rows.append(row);
+  }
+</script>
+</body>
+</html>
