@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { DEFAULT_CODE as code, SCENARIOS } from '../src/lib/scenarios'
+import { SCENARIOS } from '../src/lib/scenarios'
+
+// The lab starts at zero lost, so one tap moves the teacher's count from 0 to "a few".
+const code = 'LAB7'
 import { startServer } from './index'
 
 // Read the actual client snapshots without mounting a React tree in Node.

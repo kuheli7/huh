@@ -423,13 +423,16 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
   const alerts = alertMinutes(taps, upTo, b.size)
   const counts = perMinute(taps, upTo)
   const exps = explanationViews(sc, room)
+  // Counts under the privacy floor leave the server as 1, meaning "a few": a teacher can never tell 1 from 2.
+  const few = (n: number) => (n > 0 && n < PRIVACY_FLOOR ? 1 : n)
+  const rawReasons = lostNow >= PRIVACY_FLOOR ? reasonsIn(taps, b.minute) : null
   return {
     ...b,
-    lost: lostNow,
+    lost: few(lostNow),
     lostLabel: shownCount(lostNow),
     alert: !b.over && alerts[upTo] === true,
     threshold,
-    reasons: lostNow >= PRIVACY_FLOOR ? reasonsIn(taps, b.minute) : null,
+    reasons: rawReasons && (Object.fromEntries(Object.entries(rawReasons).map(([k, n]) => [k, few(n)])) as ReasonCount),
     suggestion: !b.over && alerts[upTo] ? suggestion(reasonsIn(taps, b.minute)) : null,
     acked: room.acks.some((m) => b.minute - m <= 3),
     bars: counts.map((n, m) => ({ count: n > 0 && n < PRIVACY_FLOOR ? 'few' : n, hot: alerts[m] || alerts[m + 1] === true })),
