@@ -2,9 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>huh</title>
+    <title>huh? One quiet tap when you're lost in class</title>
+    <meta name="description" content="Students tap once when they get lost in a lecture. The teacher sees the count live, classmates explain it, and it comes back before the exam." />
+    <meta name="theme-color" content="#bcdaf0" />
+    <script>
+      try {
+        var t = localStorage.getItem('huh:theme')
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

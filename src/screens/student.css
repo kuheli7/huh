@@ -1,0 +1,445 @@
+/* The student phone app. Phone-first; centred column on wide screens. */
+
+.student {
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.s-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  min-height: 72px;
+}
+
+.s-top-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.live-tag {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 650;
+}
+
+.s-band {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 0 20px;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+}
+
+.peek {
+  display: block;
+  width: 62%;
+  max-width: 250px;
+  height: auto;
+  margin-bottom: -6px;
+  position: relative;
+  z-index: 1;
+}
+
+.band-art {
+  display: block;
+  width: 44%;
+  max-width: 190px;
+  height: auto;
+  margin-bottom: -26px;
+  position: relative;
+  z-index: 1;
+}
+
+.sheet {
+  flex: 1;
+  background: var(--sheet);
+  border-radius: 28px 28px 0 0;
+  padding: 30px 22px calc(100px + env(safe-area-inset-bottom));
+}
+
+:root[data-theme='dark'] .sheet {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+
+.sheet h1 {
+  font-size: clamp(2rem, 8.5vw, 2.6rem);
+}
+
+.sheet h2 {
+  font-size: 1.6rem;
+}
+
+.sheet .h3 {
+  font-size: 1.3rem;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.center {
+  align-self: center;
+}
+
+.error {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+:root[data-theme='light'] .error {
+  color: var(--accent-2);
+}
+
+/* ---------- Tabs ---------- */
+
+.tabs {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(480px, 100%);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--sheet);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 64px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.tab[aria-current='page'] {
+  color: var(--ink);
+}
+
+.tab-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 3px 16px;
+  border-radius: 999px;
+}
+
+.tab[aria-current='page'] .tab-icon {
+  background: var(--chip);
+}
+
+.tab-dot {
+  position: absolute;
+  top: 1px;
+  right: 10px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--sheet);
+}
+
+/* ---------- Join ---------- */
+
+.code {
+  position: relative;
+  display: block;
+}
+
+.code input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: text;
+}
+
+.code-boxes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.code-boxes span {
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.code:focus-within .code-boxes span.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* ---------- In class ---------- */
+
+.in-class {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.sheet .topic {
+  font-size: clamp(2.3rem, 11vw, 3.1rem);
+}
+
+.bell-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 96px 0 30px;
+}
+
+.bell-peek {
+  position: absolute;
+  top: -86px;
+  left: 50%;
+  width: 150px;
+  height: auto;
+  transform: translateX(-50%);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* ---------- Saved ---------- */
+
+.saved-band {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 4px 0 26px;
+}
+
+.saved-band h1 {
+  font-size: clamp(1.8rem, 7.4vw, 2.3rem);
+}
+
+.badge {
+  width: 84px;
+  height: auto;
+  flex: none;
+}
+
+:root[data-theme='dark'] .badge {
+  filter: drop-shadow(0 0 1px rgb(246 236 214 / 0.7)) drop-shadow(0 0 16px rgb(246 196 43 / 0.25));
+}
+
+.reasons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.reason {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 118px;
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    transform 0.1s ease;
+}
+
+.reason:hover {
+  border-color: var(--ink-2);
+}
+
+.reason:active {
+  transform: scale(0.98);
+}
+
+.reason[aria-pressed='true'] {
+  background: var(--chip);
+  border-color: var(--ink);
+}
+
+.tick {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  box-sizing: content-box;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+/* ---------- Forms ---------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 650;
+}
+
+.field textarea,
+.field input {
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  font-weight: 450;
+  resize: vertical;
+}
+
+.field textarea:focus,
+.field input:focus {
+  border-color: var(--ink);
+  outline: none;
+}
+
+.toast {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--chip);
+  font-weight: 650;
+}
+
+.btn.small {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 0.95rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.row.two > * {
+  flex: 1;
+}
+
+/* ---------- Moments ---------- */
+
+.due {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--chip);
+}
+
+.moment {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.expl {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.expl p {
+  font-size: 1.08rem;
+  font-weight: 550;
+}
+
+.expl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+}
+
+.note p {
+  flex: 1;
+}
+
+.note-form {
+  display: grid;
+  gap: 10px;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 0;
+  text-align: center;
+}
+
+.empty-art {
+  width: 150px;
+  height: auto;
+}
+
+/* ---------- Makes sense now? ---------- */
+
+.review {
+  display: grid;
+  gap: 12px;
+}
+
+.expl-line {
+  font-size: 1.02rem;
+}
+
+.foot {
+  text-align: center;
+  color: var(--ink-2);
+  font-weight: 650;
+}
+
+@media (min-width: 560px) {
+  .student {
+    padding-top: 8px;
+  }
+
+  .sheet {
+    flex: 0 0 auto;
+    min-height: 600px;
+    border-radius: 28px;
+    margin-bottom: 96px;
+  }
+}

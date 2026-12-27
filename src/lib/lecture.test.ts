@@ -29,6 +29,7 @@ import {
   play,
   setReason,
   toggleHelped,
+  toggleMark,
   undoTap,
 } from './state'
 
@@ -84,6 +85,13 @@ describe('after class', () => {
       ['BCNF', 6, '10:45'],
       ['Transitive dependency', 4, '10:34'],
     ])
+  })
+
+  it('adds a moment the teacher marked for the recap, even a small one', () => {
+    const s = toggleMark(withMyTap(), '1NF')
+    const list = revisitList(LECTURE, allTaps(s), classSize(s), LECTURE.length, s.marks)
+    expect(list.map((m) => m.topic.name)).toEqual(['Partial dependency', 'BCNF', 'Transitive dependency', '1NF'])
+    expect(toggleMark(s, '1NF').marks).toEqual([])
   })
 
   it('never asks a lost student to explain the moment they were lost in', () => {

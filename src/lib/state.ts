@@ -26,6 +26,9 @@ export interface State {
   reviews: Review[]
   notes: Note[]
   joined: string[]
+  marks: string[] // topics the teacher marked for the recap
+  hidden: string[] // explanation ids the teacher hid
+  recapDay: number | null // the day the teacher shared the recap with the class
   clock: Clock
   day: number // demo day: days after the lecture
 }
@@ -42,6 +45,9 @@ export function initialState(): State {
     reviews: [],
     notes: [],
     joined: [],
+    marks: [],
+    hidden: [],
+    recapDay: null,
     clock: { running: false, startedAt: 0, startMinute: DEMO_START_MINUTE, msPerMinute: DEMO_MS_PER_MINUTE },
     day: 0,
   }
@@ -140,4 +146,21 @@ export function noteFor(s: State, anonId: string, topic: string): string {
 
 export function setDay(s: State, day: number): State {
   return { ...s, day: Math.max(0, day) }
+}
+
+export function toggleMark(s: State, topic: string): State {
+  return { ...s, marks: s.marks.includes(topic) ? s.marks.filter((t) => t !== topic) : [...s.marks, topic] }
+}
+
+export function toggleHidden(s: State, id: string): State {
+  return { ...s, hidden: s.hidden.includes(id) ? s.hidden.filter((x) => x !== id) : [...s.hidden, id] }
+}
+
+export function shareRecap(s: State): State {
+  return { ...s, recapDay: s.day }
+}
+
+/** Explanations a student can see: everything the teacher has not hidden. */
+export function shownExplanations(s: State): Explanation[] {
+  return allExplanations(s).filter((e) => !s.hidden.includes(e.id))
 }

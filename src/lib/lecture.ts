@@ -205,6 +205,26 @@ export function agoLabel(daysAgo: number): string {
 
 export const WINDOW = 2 // minutes: "lost in the last 2 min"
 
+/** Below this, the teacher sees "a few" instead of an exact count, so no one tap stands out. */
+export const PRIVACY_FLOOR = 3
+
+export function shownCount(n: number): string {
+  return n > 0 && n < PRIVACY_FLOOR ? 'A few' : String(n)
+}
+
+/** What the teacher could do next, from the most common reason. */
+export function suggestion(reasons: ReasonCount): string {
+  const ranked = (Object.entries(reasons) as [Reason | 'none', number][]).filter(([k]) => k !== 'none').sort((a, b) => b[1] - a[1])
+  const [top, n] = ranked[0] ?? ['none', 0]
+  if (!n) return 'Ask the room which part lost them.'
+  return {
+    example: 'Try a different example.',
+    fast: 'Slow down and go back one slide.',
+    word: 'Define the new word in plain terms.',
+    track: 'Recap the last two minutes.',
+  }[top as Reason]
+}
+
 export function alertThreshold(size: number): number {
   return Math.max(3, Math.ceil(size * 0.2))
 }
@@ -271,12 +291,12 @@ export function topicMoments(lecture: Lecture, taps: Tap[], upTo = lecture.lengt
     })
 }
 
-/** The moments worth revisiting next class, worst first, at most three. */
-export function revisitList(lecture: Lecture, taps: Tap[], size: number, upTo = lecture.length): Moment[] {
-  return topicMoments(lecture, taps, upTo)
-    .filter((m) => m.peak >= revisitThreshold(size))
-    .sort((a, b) => b.peak - a.peak || a.at - b.at)
-    .slice(0, 3)
+/** The moments worth revisiting next class, worst first: the top three, plus any the teacher marked. */
+export function revisitList(lecture: Lecture, taps: Tap[], size: number, upTo = lecture.length, marked: string[] = []): Moment[] {
+  const ranked = topicMoments(lecture, taps, upTo).sort((a, b) => b.peak - a.peak || a.at - b.at)
+  const top = ranked.filter((m) => m.peak >= revisitThreshold(size)).slice(0, 3)
+  const extra = ranked.filter((m) => marked.includes(m.topic.name) && !top.includes(m))
+  return [...top, ...extra]
 }
 
 // ---------- One student's view ----------
