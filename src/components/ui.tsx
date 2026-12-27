@@ -1,5 +1,6 @@
 import { Moon, Sun } from 'lucide-react'
-import { useSyncExternalStore, type ButtonHTMLAttributes } from 'react'
+import { useState, useSyncExternalStore, type ButtonHTMLAttributes } from 'react'
+import { pressBell, reducedMotion, watchArt } from '../lib/motion'
 
 const THEME_KEY = 'huh:theme'
 type Theme = 'light' | 'dark'
@@ -63,6 +64,7 @@ export type ArtName =
 export function Art({ name, className, width, height }: { name: ArtName; className?: string; width: number; height: number }) {
   return (
     <img
+      ref={watchArt}
       className={className}
       src={`${import.meta.env.BASE_URL}art/${name}.webp`}
       alt=""
@@ -75,10 +77,52 @@ export function Art({ name, className, width, height }: { name: ArtName; classNa
 
 type BellProps = ButtonHTMLAttributes<HTMLButtonElement> & { small?: boolean; label?: string }
 
-/** The red (or, in dark mode, yellow) desk-bell dome. */
-export function Bell({ small, label = "I'm lost", className = '', ...rest }: BellProps) {
+// Only the current, already privacy-filtered label is text. The outgoing
+// digits are decorative, so screen readers announce the new total once.
+export function RollingCount({ label }: { label: string }) {
+  const [roll, setRoll] = useState({ from: label, to: label })
+  if (roll.to !== label) setRoll({ from: roll.to, to: label })
+  if (!/^\d+$/.test(label)) return label
+  const previous = /^\d+$/.test(roll.from) ? roll.from : ''
   return (
-    <button type="button" className={`bell ${small ? 'small' : ''} ${className}`} {...rest}>
+    <span className="odometer" aria-label={label} role="img">
+      {Array.from(label, (digit, i) => {
+        const place = label.length - i - 1
+        const old = previous.at(-1 - place)
+        return (
+          <span className="reel" key={place} aria-hidden>
+            <span
+              key={digit}
+              data-old={old !== digit ? old ?? '' : undefined}
+              style={{ animationDelay: `calc(var(--roll-delay, 0ms) + ${Math.min(place, 3) * 36}ms)` }}
+            >
+              {digit}
+            </span>
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
+/** The red (or, in dark mode, yellow) desk-bell dome. */
+export function Bell({ small, label = "I'm lost", className = '', onClick, onPointerDown, ...rest }: BellProps) {
+  return (
+    <button
+      type="button"
+      className={`bell ${small ? 'small' : ''} ${className}`}
+      onPointerDown={(e) => {
+        if (e.button === 0 && e.isPrimary) pressBell(e.currentTarget)
+        onPointerDown?.(e)
+      }}
+      onClick={(e) => {
+        if (!e.detail) pressBell(e.currentTarget)
+        if (!reducedMotion()) navigator.vibrate?.(10)
+        onClick?.(e)
+      }}
+      {...rest}
+    >
+      <span className="bell-ripple" aria-hidden />
       <span>{label}</span>
     </button>
   )

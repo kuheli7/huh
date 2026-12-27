@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Logo, ThemeToggle } from '../components/ui'
 import type { TeacherView } from '../lib/engine'
+import { ease, reducedMotion } from '../lib/motion'
 import { SCENARIOS } from '../lib/scenarios'
 import { go, myCode, myId, routeCode, setMyCode, useNow, useServerLog, useTeacherView, type LogEntry } from '../lib/store'
 import { DemoControls } from './DemoBar'
@@ -48,21 +49,71 @@ function useSimulatedLog(code: string, view: TeacherView | null) {
   return rows
 }
 
-function ServerLog({ code }: { code: string }) {
+const flightTime = 600
+
+function flyTap(frames: HTMLDivElement) {
+  const origin = frames.getBoundingClientRect()
+  const phone = frames.querySelector('iframe')!
+  const student = phone.getBoundingClientRect()
+  const bell = phone.contentDocument?.querySelector('.bell-wrap .bell')?.getBoundingClientRect()
+  const laptop = frames.querySelector('.demo-screen')!.getBoundingClientRect()
+  const sideBySide = laptop.left > student.right
+  const x = student.left - origin.left + (bell ? bell.x + bell.width / 2 : student.width / 2)
+  const y = student.top - origin.top + (bell ? bell.y + bell.height / 2 : student.height * .55)
+  const dx = laptop.left - origin.left + (sideBySide ? -5 : laptop.width * .3) - x
+  const dy = laptop.top - origin.top + (sideBySide ? laptop.height * .39 : -5) - y
+  const point = (t: number) => {
+    const arc = 4 * t * (1 - t)
+    const left = x + dx * t + (sideBySide ? 0 : arc * 100)
+    const top = y + dy * t - (sideBySide ? arc * 104 : 0)
+    return `translate(${left}px, ${top}px) translate(-50%, -50%)`
+  }
+
+  const dot = frames.querySelector('.message-dot')!
+  const ring = frames.querySelector('.message-ring')!
+  const path = Array.from({ length: 31 }, (_, i) => ({
+    transform: point(i / 30),
+    opacity: Math.min(1, i / 3, (30 - i) / 2),
+  }))
+  dot.animate(path, { duration: flightTime, easing: 'cubic-bezier(.28,.04,.42,.96)' })
+  ring.animate([
+    { transform: point(1) + ' scale(.18)', opacity: .9 },
+    { transform: point(1) + ' scale(.7)', opacity: .7, offset: .45 },
+    { transform: point(1) + ' scale(1.2)', opacity: 0 },
+  ], { duration: 440, delay: flightTime - 40, easing: 'ease-out' })
+}
+
+function ServerLog({ code, frames }: { code: string; frames: React.RefObject<HTMLDivElement | null> }) {
   const entries = useServerLog()
+  const previous = useRef(entries)
+  const list = useRef<HTMLOListElement>(null)
   const v = useTeacherView(code)
   const simulated = useSimulatedLog(code, v)
   const rows = [...entries, ...simulated].sort((a, b) => a.t - b.t).reverse().slice(0, 60)
   const payload = v && JSON.stringify(v)
 
+  useLayoutEffect(() => {
+    const fresh = entries.filter((entry) => !previous.current.includes(entry))
+    previous.current = entries
+    if (reducedMotion()) return
+    for (const { id, ok, line } of fresh) {
+      const tap = ok && line.startsWith(`POST /tap ${code} `)
+      if (tap && frames.current) flyTap(frames.current)
+      list.current?.querySelector(`[data-entry="${id}"]`)?.animate([
+        { transform: 'translateY(-12px)', opacity: 0 },
+        { transform: 'translateY(0)', opacity: 1 },
+      ], { duration: 300, delay: tap ? flightTime - 40 : 0, fill: 'backwards', easing: ease })
+    }
+  }, [entries, code, frames])
+
   return (
     <section className="card demo-log" aria-labelledby="server-log">
       <h2 id="server-log">Server log</h2>
       <p className="muted">Every action is a message to the server. The teacher's screen only receives counts.</p>
-      <ol className="demo-entries" aria-label="Latest messages" aria-live="polite" tabIndex={0}>
+      <ol ref={list} className="demo-entries" aria-label="Latest messages" aria-live="polite" tabIndex={0}>
         {!rows.length && <li className="muted">Waiting for a message</li>}
         {rows.map(({ id, t, line, ok, ms }) => (
-          <li key={`${t}-${id}`} className={ok ? undefined : 'refused'}>
+          <li key={`${t}-${id}`} data-entry={id} className={ok ? undefined : 'refused'}>
             <time>{new Date(t).toTimeString().slice(0, 8)}</time>
             <span>{line}</span>
             <span>{ms} ms</span>
@@ -80,6 +131,7 @@ function ServerLog({ code }: { code: string }) {
 
 /** The student's phone and the teacher's screen side by side, sharing one simulated class. */
 export default function Demo() {
+  const frames = useRef<HTMLDivElement>(null)
   const code = routeCode() ?? myCode()
   const frameCode = encodeURIComponent(code)
 
@@ -112,7 +164,7 @@ export default function Demo() {
         ))}
       </div>
       <DemoControls key={code} full />
-      <div className="frames">
+      <div className="frames" ref={frames}>
         <figure className="frame phone">
           <iframe key={code} src={`${base}?frame=phone#/join?code=${frameCode}`} title="Student's phone" />
           <figcaption>Student</figcaption>
@@ -121,8 +173,10 @@ export default function Demo() {
           <TeacherScreen key={code} code={frameCode} />
           <figcaption>Teacher</figcaption>
         </figure>
+        <span className="message-dot" aria-hidden />
+        <span className="message-ring" aria-hidden />
       </div>
-      <ServerLog code={code} />
+      <ServerLog code={code} frames={frames} />
     </div>
   )
 }

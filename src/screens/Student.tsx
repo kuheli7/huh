@@ -15,6 +15,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Art, Bell, Logo, ThemeToggle } from '../components/ui'
 import type { Command, ExplanationView, StudentMomentView, StudentView } from '../lib/engine'
 import { REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, type Reason } from '../lib/lecture'
+import { changeView } from '../lib/motion'
 import { setNote, useNote } from '../lib/notes'
 import { DEFAULT_CODE } from '../lib/scenarios'
 import {
@@ -236,17 +237,26 @@ export function InClass() {
   const code = myCode()
   const v = useStudentView(code)
   const [savedId, setSavedId] = useState<string | null>(null)
+  const [tapping, setTapping] = useState(false)
   const { send, sending, error } = useCommand()
 
   if (!v?.isJoined) return <Join />
   if (v.lastTap?.id === savedId) {
-    return <Saved key={savedId} v={v} tap={v.lastTap} onClose={() => setSavedId(null)} />
+    return <Saved key={savedId} v={v} tap={v.lastTap} onClose={() => changeView(() => setSavedId(null), true)} />
   }
   if (v.over) return <ClassOver v={v} error={error} />
 
   const tap = async () => {
     const id = newId('t')
-    if (await send({ type: 'tap', code, anonId: v.me, id })) setSavedId(id)
+    // The updated view can arrive before the response. Keep the original bell
+    // in the snapshot until Saved takes over, even if cooldown has begun.
+    setTapping(true)
+    if (await send({ type: 'tap', code, anonId: v.me, id })) {
+      changeView(() => {
+        setSavedId(id)
+        setTapping(false)
+      })
+    } else setTapping(false)
   }
 
   return (
@@ -260,12 +270,12 @@ export function InClass() {
         </h1>
         <div className="bell-wrap">
           <Art name="mascot-peek" className="bell-peek" width={640} height={400} />
-          <Bell onClick={tap} disabled={sending || v.coolingDown} />
+          <Bell onClick={tap} disabled={sending || tapping || v.coolingDown} aria-busy={tapping} />
         </div>
         <p className="lock-line">
           <Lock size={16} aria-hidden /> Only the count is shared.
         </p>
-        {v.coolingDown && v.lastTap && (
+        {!tapping && v.coolingDown && v.lastTap && (
           <p role="status">Counted. Tap again after {clockLabel(v.lecture, v.lastTap.minute + WINDOW)}</p>
         )}
         {v.holding && <p className="demo-tag">Demo paused here until you tap.</p>}
@@ -511,7 +521,8 @@ export function Moments() {
   const code = myCode()
   const v = useStudentView(code)
   if (!v?.isJoined) return <Join />
-  const due = v.moments.filter((m) => m.due).length
+  const checks = v.moments.filter((m) => m.due)
+  const due = checks.length
 
   return (
     <Shell v={v} tab="moments">
@@ -537,19 +548,19 @@ export function Moments() {
             <p className="muted">Tap I'm lost in class when something doesn't click.</p>
           </div>
         ) : (
-          v.moments.map((m) => <MomentCard key={`${code}:${m.topic.name}`} v={v} m={m} />)
+          v.moments.map((m) => <MomentCard key={`${code}:${m.topic.name}`} v={v} m={m} next={checks[0] === m} />)
         )}
       </div>
     </Shell>
   )
 }
 
-function MomentCard({ v, m }: { v: StudentView; m: StudentMomentView }) {
+function MomentCard({ v, m, next }: { v: StudentView; m: StudentMomentView; next: boolean }) {
   const [more, setMore] = useState(false)
   const list = m.explanations
 
   return (
-    <article className="card moment">
+    <article className={`card moment ${next ? 'next-check' : ''}`}>
       <h2 className="h3">{m.topic.name}</h2>
       <div className="student-meta">
         <p className="muted">
@@ -740,7 +751,7 @@ function ReviewCard({
       <h2 className="h3">{current.topic.name}</h2>
       <p className="muted">{agoLabel(v.day)}</p>
       {current.topic.slide && <blockquote className="quote">{current.topic.slide}</blockquote>}
-      <div className="student-reveal" aria-live="polite">
+      <div className={`student-reveal ${revealed ? 'revealed' : ''}`} aria-live="polite">
         {!revealed ? (
           <>
             <p>Explain it to yourself first.</p>

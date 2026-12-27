@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>huh? Motion review</title>
+  <link rel="stylesheet" href="../../src/index.css">
+  <style>
+    @font-face {
+      font-family: "Bricolage Grotesque Variable";
+      src: url("../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2");
+      font-weight: 200 800;
+    }
+    body { padding: clamp(16px, 3vw, 48px); max-width: 1580px; margin: auto; }
+    header { display: flex; align-items: center; gap: 20px; margin-bottom: 24px; }
+    h1 { font-size: clamp(2rem, 5vw, 4rem); }
+    header button { margin-left: auto; flex: none; }
+    main { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 20px; }
+    figure { display: grid; align-content: start; gap: 12px; margin: 0; grid-column: span 2; }
+    .phone { grid-column: span 1; grid-row: span 2; }
+    .wide { grid-column: 1 / -1; }
+    video { display: block; width: 100%; border-radius: var(--r-btn); }
+    figcaption { font-weight: 650; }
+    @media (max-width: 900px) {
+      main { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      figure.card { padding: 12px; }
+    }
+    @media (max-width: 540px) {
+      main { display: flex; flex-direction: column; }
+      header .chip { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>huh? in motion</h1>
+    <span class="chip">Demo data</span>
+    <button type="button" class="btn ghost small">Pause all</button>
+  </header>
+  <main>
+    <figure class="card wide">
+      <video autoplay loop muted playsinline controls src="demo.mp4" aria-label="Side by side demo"></video>
+      <figcaption>A student joins and taps. The message flies to the teacher as the count rolls up.</figcaption>
+    </figure>
+    <figure class="card phone">
+      <video autoplay loop muted playsinline controls src="phone.mp4" aria-label="Saving a tap"></video>
+      <figcaption>The bell becomes a Saved badge and returns after Done.</figcaption>
+    </figure>
+    <figure class="card phone">
+      <video autoplay loop muted playsinline controls src="review.mp4" aria-label="Reviewing a moment"></video>
+      <figcaption>Check now opens a moment for review and reveals a classmate’s explanation.</figcaption>
+    </figure>
+    <figure class="card">
+      <video autoplay loop muted playsinline controls src="landing.mp4" aria-label="Landing page bell"></video>
+      <figcaption>The hero bell adds a tap to the demo count and timeline.</figcaption>
+    </figure>
+    <figure class="card">
+      <video autoplay loop muted playsinline controls src="projector.mp4" aria-label="Projector code"></video>
+      <figcaption>The join code grows from the teacher’s toolbar to fill the projector.</figcaption>
+    </figure>
+  </main>
+  <script>
+    if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark'
+    const button = document.querySelector('button')
+    const clips = Array.from(document.querySelectorAll('video'))
+    function toggle(paused) {
+      clips.forEach(clip => {
+        clip.autoplay = !paused
+        if (paused) clip.pause()
+        else clip.play()
+      })
+      button.textContent = paused ? 'Play all' : 'Pause all'
+    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) toggle(true)
+    button.onclick = () => toggle(clips.some(clip => !clip.paused))
+  </script>
+</body>
+</html>

@@ -1,7 +1,8 @@
 import { Bookmark, BookmarkCheck, Check, ChevronDown, Copy, Eye, EyeOff, Lightbulb, Lock, Maximize2, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { Art, Logo, ThemeToggle } from '../components/ui'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Art, Logo, RollingCount, ThemeToggle } from '../components/ui'
 import type { Command, RevisitView, TeacherView } from '../lib/engine'
+import { ease, reducedMotion } from '../lib/motion'
 import {
   DETECTOR,
   PRIVACY_FLOOR,
@@ -17,6 +18,8 @@ import {
 } from '../lib/lecture'
 import { dispatch, go, myCode, useTeacherView } from '../lib/store'
 import './teacher.css'
+
+const inDemo = new URLSearchParams(window.location.search).get('frame') === 'teacher'
 
 function useTeacherCommand() {
   const [note, setNote] = useState('')
@@ -61,6 +64,20 @@ function Timeline({ v }: { v: TeacherView }) {
   const ticks = Array.from({ length: Math.ceil(lecture.length / 10) }, (_, i) => i * 10)
   ticks.push(lecture.length)
   const scroll = useRef<HTMLDivElement>(null)
+  const heights = useRef<number[]>([])
+
+  useLayoutEffect(() => {
+    const bars = scroll.current!.querySelectorAll<HTMLElement>('.bar:not(.future)')
+    const next = Array.from(bars, (bar) => bar.offsetHeight)
+    const previous = heights.current
+    heights.current = next
+    if (!previous.length || reducedMotion()) return
+    bars.forEach((bar, minute) => {
+      if (next[minute] === previous[minute]) return
+      const scale = (previous[minute] ?? 0) / next[minute]
+      bar.animate([{ transform: `scaleY(${scale})` }, { transform: 'scaleY(1)' }], { duration: 400, easing: ease })
+    })
+  }, [upTo, max, v.lost])
 
   useEffect(() => {
     const chart = scroll.current
@@ -132,7 +149,7 @@ function ReasonBars({ reasons, total }: { reasons: ReasonCount; total: number })
           <span className="track">
             <span
               className={`fill ${n === top && n >= PRIVACY_FLOOR && r !== 'none' ? 'top' : ''}`}
-              style={{ width: n > 0 && n < PRIVACY_FLOOR ? '12px' : `${total ? (n / total) * 100 : 0}%` }}
+              style={{ translate: n > 0 && n < PRIVACY_FLOOR ? 'calc(12px - 100%)' : `${(total ? n / total : 0) * 100 - 100}%` }}
             />
           </span>
           <strong>{shownCount(n)}</strong>
@@ -144,12 +161,26 @@ function ReasonBars({ reasons, total }: { reasons: ReasonCount; total: number })
 
 function JoinCode({ code }: { code: string }) {
   const projector = useRef<HTMLDialogElement>(null)
+  function project(chip: HTMLButtonElement) {
+    const dialog = projector.current!
+    const start = chip.querySelector('strong')!.getBoundingClientRect()
+    dialog.showModal()
+    if (reducedMotion()) return
+    const text = dialog.querySelector('.pj-code')!
+    const end = text.getBoundingClientRect()
+    const x = start.x + start.width / 2 - end.x - end.width / 2
+    const y = start.y + start.height / 2 - end.y - end.height / 2
+    text.animate([
+      { transform: `translate(${x}px, ${y}px) scale(${start.width / end.width})` },
+      { transform: 'translate(0, 0) scale(1)' },
+    ], { duration: 440, easing: ease })
+  }
   return (
     <>
       <button
         type="button"
         className="code-chip"
-        onClick={() => projector.current?.showModal()}
+        onClick={(e) => project(e.currentTarget)}
         aria-label={`Join code ${code}. Show it big for the projector`}
         aria-haspopup="dialog"
       >
@@ -213,8 +244,8 @@ export function TeacherLive() {
               Next topic
             </button>
           )}
-          <p className="big-count" aria-live="polite" aria-atomic="true">
-            <span className={v.alert ? 'hot' : ''}>{v.lostLabel}</span>
+          <p className={inDemo ? 'big-count framed' : 'big-count'} aria-live="polite" aria-atomic="true">
+            <span className={v.alert ? 'hot' : ''}><RollingCount label={v.lostLabel} /></span>
             {showSize && <> of {shownCount(v.size).toLowerCase()}</>}
           </p>
           <p className="count-line">

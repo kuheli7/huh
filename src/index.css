@@ -23,6 +23,7 @@
   --font-body: 'Bricolage Grotesque Variable', system-ui, sans-serif;
 
   --r-card: 20px;
+  --settle: cubic-bezier(.22, .78, .22, 1);
   --r-btn: 12px;
   --shadow: 0 1px 0 rgb(13 24 56 / 0.05), 0 14px 34px -20px rgb(13 24 56 / 0.4);
 
@@ -142,9 +143,7 @@ textarea {
   font-size: 1.05rem;
   text-decoration: none;
   cursor: pointer;
-  transition:
-    transform 0.12s ease,
-    background-color 0.15s ease;
+  transition: transform 0.12s ease;
 }
 
 .btn:hover {
@@ -243,6 +242,35 @@ textarea {
   }
 }
 
+.odometer {
+  display: inline-flex;
+  vertical-align: bottom;
+}
+
+.reel {
+  overflow: clip;
+  overflow-clip-margin: .04em;
+}
+
+.reel > span {
+  display: block;
+  position: relative;
+}
+
+.reel [data-old] {
+  animation: roll-in 420ms cubic-bezier(.33, .02, .19, 1) backwards;
+}
+
+.reel [data-old]::before {
+  content: attr(data-old);
+  position: absolute;
+  bottom: 100%;
+}
+
+@keyframes roll-in {
+  from { transform: translateY(100%); }
+}
+
 /* ---------- The bell: the "I'm lost" button ---------- */
 
 .bell {
@@ -271,9 +299,6 @@ textarea {
     0 0 0 calc(var(--size) * 0.045) #b8895a,
     0 calc(var(--size) * 0.07) 0 calc(var(--size) * 0.03) #1c120e,
     0 calc(var(--size) * 0.12) calc(var(--size) * 0.12) rgb(13 24 56 / 0.35);
-  transition:
-    transform 0.1s ease,
-    box-shadow 0.1s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -281,14 +306,13 @@ textarea {
   filter: brightness(1.04);
 }
 
-.bell:active,
-.bell.pressed {
-  transform: translateY(calc(var(--size) * 0.04)) scale(0.985);
-  box-shadow:
-    0 0 0 calc(var(--size) * 0.03) #2a1a14,
-    0 0 0 calc(var(--size) * 0.045) #b8895a,
-    0 calc(var(--size) * 0.03) 0 calc(var(--size) * 0.03) #1c120e,
-    0 calc(var(--size) * 0.05) calc(var(--size) * 0.06) rgb(13 24 56 / 0.3);
+.bell-ripple {
+  position: absolute;
+  inset: -5%;
+  pointer-events: none;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+  opacity: 0;
 }
 
 .bell.small {
@@ -296,18 +320,149 @@ textarea {
   cursor: default;
 }
 
-.bell:disabled {
+.bell:disabled:not([aria-busy='true']) {
   filter: grayscale(0.8) opacity(0.85);
   cursor: not-allowed;
+}
+
+/* Only the main illustration of each screen breathes. */
+@media (prefers-reduced-motion: no-preference) {
+  img[data-breathe]:not(.landing-example img) {
+    animation: breathe 5s ease-in-out infinite;
+    transform-origin: center bottom;
+  }
+}
+
+@keyframes breathe {
+  50% { scale: 1.015; }
+}
+
+/* Same-document navigation. Keep the chrome still and let input through. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*) {
+  animation-name: none;
+  transform-origin: top left;
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(.38,.03,.15,1);
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(.38,.03,.15,1);
+}
+
+.demobar { view-transition-name: demo-bar; }
+.s-top { view-transition-name: student-header; }
+.tabs { view-transition-name: student-tabs; }
+.student { view-transition-name: student-sheet; }
+.bell-wrap .bell, .saved-band .badge { view-transition-name: signal; }
+.in-class .topic, .saved-band .muted { view-transition-name: topic; }
+.moment.next-check, .card.review { view-transition-name: moment; }
+.moment.next-check .h3, .review .h3 { view-transition-name: heading; }
+
+::view-transition-group(student-header),
+::view-transition-group(student-tabs),
+::view-transition-group(demo-bar) { z-index: 3; }
+
+::view-transition-group(signal),
+::view-transition-group(heading) { z-index: 2; }
+::view-transition-group(topic),
+::view-transition-group(moment) { z-index: 1; }
+
+:root[data-move-signal]::view-transition-group(signal) {
+  --start: var(--from-signal);
+  animation-name: morph;
+}
+
+:root[data-move-topic]::view-transition-group(topic) {
+  --start: var(--from-topic);
+  animation-name: morph;
+}
+
+:root[data-move-moment]::view-transition-group(moment) {
+  --start: var(--from-moment);
+  animation-name: morph;
+  background: var(--surface);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+}
+
+:root[data-move-heading]::view-transition-group(heading) {
+  --start: var(--from-heading);
+  animation-name: morph;
+}
+
+@keyframes morph {
+  from { transform: var(--start); }
+}
+
+::view-transition-old(signal),
+::view-transition-old(topic),
+::view-transition-old(moment) {
+  height: 100%;
+  object-fit: fill;
+}
+
+/* The topic changes line breaks and the card changes its contents. Hand
+   off the text halfway through the move so two copies never stack up. */
+:root[data-move-topic]::view-transition-old(topic),
+:root[data-move-moment]::view-transition-old(moment) {
+  animation: text-out 360ms ease both;
+}
+
+:root[data-move-topic]::view-transition-new(topic),
+:root[data-move-moment]::view-transition-new(moment) {
+  animation: text-in 360ms ease both;
+}
+
+@keyframes text-out {
+  45%, 100% { opacity: 0; }
+}
+
+@keyframes text-in {
+  0%, 40% { opacity: 0; }
+}
+
+:root[data-direction] {
+  --step: 26px;
+}
+
+:root[data-direction='back'] {
+  --step: -26px;
+}
+
+::view-transition-old(student-sheet) {
+  animation: leave-sheet 260ms var(--settle) both;
+}
+
+::view-transition-new(student-sheet) {
+  animation: enter-sheet 360ms var(--settle) both;
+}
+
+@keyframes leave-sheet {
+  to { transform: translateY(calc(-1 * var(--step))); opacity: 0; }
+}
+
+@keyframes enter-sheet {
+  from { transform: translateY(var(--step)); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none !important;
     transition: none !important;
   }
+
+  .btn:active, .reason:active { transform: none !important; }
 }
 
 /* ---------- Small shared pieces ---------- */

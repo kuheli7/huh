@@ -162,12 +162,36 @@
 }
 
 .frames {
+  position: relative;
   display: flex;
   justify-content: center;
   align-items: flex-start;
   gap: 36px;
   max-width: 1500px;
   margin: 0 auto;
+}
+
+.message-dot, .message-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.message-dot {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--on-accent);
+  background: var(--accent);
+}
+
+.message-ring {
+  width: 84px;
+  height: 84px;
+  border: 4px solid var(--accent);
 }
 
 .frame {

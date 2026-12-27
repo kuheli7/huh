@@ -241,9 +241,13 @@ export function routeCode(): string | null {
 export function useRoute(): string {
   const [route, setRoute] = useState(readRoute)
   useEffect(() => {
-    const on = () => {
-      setRoute(readRoute())
-      window.scrollTo(0, 0)
+    const on = async (event: HashChangeEvent) => {
+      const next = readRoute()
+      const { changeView, goesBack } = await import('./motion')
+      changeView(() => {
+        setRoute(next)
+        window.scrollTo(0, 0)
+      }, goesBack(new URL(event.oldURL).hash.slice(1) || '/', next))
     }
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)

@@ -228,6 +228,13 @@
   transform: translateX(-50%);
   z-index: 1;
   pointer-events: none;
+  transition: transform 260ms var(--settle);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bell-wrap:has(.bell:enabled:hover) .bell-peek {
+    transform: translate(-50%, -5px);
+  }
 }
 
 /* ---------- Saved ---------- */
@@ -274,9 +281,7 @@
   background: var(--surface);
   font-weight: 650;
   cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    transform 0.1s ease;
+  transition: transform 0.1s ease;
 }
 
 .reason:hover {
@@ -475,6 +480,14 @@
 
 .expl-line {
   font-size: 1.02rem;
+}
+
+.student-reveal.revealed > * {
+  animation: uncover 300ms var(--settle);
+}
+
+@keyframes uncover {
+  from { opacity: 0; transform: translateY(10px); }
 }
 
 .foot {

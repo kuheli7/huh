@@ -1,4 +1,5 @@
-import { Art, Logo, ThemeToggle } from '../components/ui'
+import { useState } from 'react'
+import { Art, Bell, Logo, RollingCount, ThemeToggle } from '../components/ui'
 import { initialEngine, reduce, teacherView } from '../lib/engine'
 import { clockLabel, perMinute } from '../lib/lecture'
 import { SCENARIOS } from '../lib/scenarios'
@@ -13,10 +14,10 @@ function lecturePreview() {
   const anonId = 'preview'
   const joined = reduce(initialEngine(), { type: 'join', code, anonId }, 0)
   const tapped = reduce(joined.state, { type: 'tap', code, anonId, id: 'preview-tap' }, now)
-  return teacherView(tapped.state, code, now)!
+  return { before: teacherView(joined.state, code, now)!, preview: teacherView(tapped.state, code, now)! }
 }
 
-const preview = lecturePreview()
+const { before, preview } = lecturePreview()
 const explanation = preview.revisit[0].explanations[0]
 const taps = preview.bars.map(({ count }) => count === 'few' ? 1 : count)
 const peak = Math.max(...taps)
@@ -54,6 +55,8 @@ function LecturePreview() {
 }
 
 export default function Landing() {
+  const [pressed, setPressed] = useState(false)
+  const sample = pressed ? preview : before
   return (
     <div className="landing">
       <header className="landing-header">
@@ -75,12 +78,27 @@ export default function Landing() {
             <h1>Wait, what was that?</h1>
             <p>Tap once when you're lost. Your name stays private.</p>
             <div className="landing-actions">
-              <a className="btn" href="#/demo">Try the demo</a>
+              <a className="btn" href="#/demo">Try the full demo</a>
               <a className="link" href="#/join">Join a class</a>
+            </div>
+            <div className="hero-count">
+              <div>
+                <span className="demo-tag">Demo data</span>
+                <strong aria-live="polite" aria-atomic="true">
+                  <RollingCount label={sample.lostLabel} /> of {sample.size} lost
+                </strong>
+              </div>
+              <div className="hero-graph" aria-hidden>
+                {sample.bars.map(({ count, hot }, minute) => (
+                  <span key={minute} className={hot ? 'hot' : undefined}
+                    style={{ transform: `scaleY(${(count === 'few' ? 1 : count) / peak})` }} />
+                ))}
+              </div>
             </div>
           </div>
           <div className="landing-art">
             <Art name="hero" width={1400} height={933} />
+            <Bell className="hero-bell" aria-pressed={pressed} onClick={() => setPressed(!pressed)} />
           </div>
         </section>
 

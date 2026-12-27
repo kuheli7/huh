@@ -78,7 +78,19 @@
 }
 
 .big-count .hot {
+  display: inline-block;
   color: var(--accent);
+  animation: alert-once 450ms var(--settle);
+}
+
+/* In the side-by-side view, finish the roll as the message reaches the frame. */
+.big-count.framed .reel [data-old]:not([data-old=""]) {
+  --roll-delay: 260ms;
+  animation-duration: 340ms;
+}
+
+@keyframes alert-once {
+  40% { transform: scale(1.12); }
 }
 
 .count-line {
@@ -188,10 +200,11 @@
 
 .bar {
   flex: 1;
+  position: relative;
+  transform-origin: bottom;
   min-height: 2px;
   border-radius: 4px 4px 0 0;
   background: var(--bar);
-  transition: height 0.35s ease;
 }
 
 .bar.future {
@@ -201,6 +214,20 @@
 
 .bar.hot {
   background: var(--accent);
+}
+
+.bar.hot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 16px 4px var(--accent);
+  opacity: 0;
+  animation: light-bar 550ms ease-out;
+}
+
+@keyframes light-bar {
+  40% { opacity: .55; }
 }
 
 .bar.now {
@@ -309,7 +336,11 @@
   height: 100%;
   border-radius: 999px;
   background: var(--bar);
-  transition: width 0.35s ease;
+  transition: translate 380ms var(--settle);
+}
+
+@starting-style {
+  .fill { translate: -100% !important; }
 }
 
 .fill.top {
@@ -372,6 +403,15 @@
 
 .projector[open] {
   display: grid;
+  animation: project 250ms var(--settle);
+}
+
+.projector[open] > :not(.pj-code) {
+  animation: project 260ms 130ms var(--settle) backwards;
+}
+
+@keyframes project {
+  from { opacity: 0; }
 }
 
 .projector .close {
