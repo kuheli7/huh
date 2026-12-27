@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Margin</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Kalam:wght@400;700&amp;display=swap">
+  <style>
+    :root {
+      --paper: #FCFCF8;
+      --rule: #CFDDF0;
+      --red: #D9363E;
+      --blue: #1C3FAA;
+      --ink: #2B2F36;
+      --pencil: #6E7580;
+      --line: 28px;
+      font: 16px/var(--line) "Instrument Sans", Arial, sans-serif;
+      color: var(--ink);
+      background: #ebeff3;
+      font-variant-numeric: tabular-nums;
+    }
+
+    * { box-sizing: border-box }
+    body, h1, h2, h3, p, blockquote, dl, dd { margin: 0 }
+    h1, h2, h3 { letter-spacing: -.035em }
+    svg { display: block }
+    button, textarea {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      padding: 0;
+      border: 0;
+    }
+    button { color: var(--blue); font-weight: 600; cursor: pointer }
+    :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px }
+    button:active { transform: translateY(1px) }
+    .definitions { position: absolute; width: 0; height: 0 }
+    .mark {
+      display: inline-block;
+      font-family: Kalam, "Comic Sans MS", cursive;
+      font-weight: 700;
+      color: var(--red);
+    }
+    .loop, .underline {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      inset: 0;
+      overflow: visible;
+      pointer-events: none;
+    }
+    .underlined { position: relative; white-space: nowrap }
+    .underline { top: auto; bottom: -6px; height: 11px; color: var(--red) }
+    .privacy {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 16px;
+    }
+    .lock { width: 18px; height: 21px; color: var(--blue); flex: none }
+
+    .board {
+      width: max-content;
+      min-width: 100%;
+      padding: 42px 0 28px;
+      display: grid;
+      justify-items: center;
+      gap: 36px;
+    }
+    .intro {
+      width: 1280px;
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+    .intro h1 { font-size: 46px; line-height: 56px; letter-spacing: -.055em }
+    .idea { padding-left: 28px; border-left: 3px solid var(--red) }
+    .idea strong { font-size: 21px; letter-spacing: -.02em }
+    .idea p { font-size: 17px }
+    .sample { font-size: 16px }
+    .page {
+      position: relative;
+      isolation: isolate;
+      background-color: var(--paper);
+      background-image: repeating-linear-gradient(to bottom, transparent 0 21px, var(--rule) 21px 22px, transparent 22px var(--line));
+      outline: 1px solid #2b2f362b;
+      box-shadow: 0 3px 0 #fcfcf8, 0 4px 0 #2b2f3626;
+    }
+    .page::before, .column::before {
+      content: "";
+      position: absolute;
+      left: var(--margin);
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--red);
+      z-index: -1;
+    }
+
+    .teacher { --margin: 174px; width: 1280px; height: 812px }
+    .overview {
+      height: 252px;
+      display: grid;
+      grid-template-columns: 1fr 390px;
+      padding-left: calc(var(--margin) + 24px);
+    }
+    .lecture { padding-top: 9px }
+    .lecture h2 { font-size: 32px; line-height: 56px }
+    .lecture > p { margin-top: -8px; font-size: 17px }
+    .alert { margin-top: 21px; font-size: 19px; line-height: 28px }
+    .alert h3 {
+      color: var(--red);
+      font-size: 42px;
+      line-height: 56px;
+      letter-spacing: -.047em;
+      margin-bottom: 6px;
+    }
+    .alert .mark {
+      position: absolute;
+      left: 34px;
+      top: 91px;
+      width: 106px;
+      height: 106px;
+      font-size: 99px;
+      text-align: center;
+      line-height: 121px;
+      transform: rotate(-10deg);
+    }
+    .alert strong { font-weight: 600; color: var(--blue) }
+    .reasons {
+      margin: 27px 0 29px;
+      padding: 0 32px 0 28px;
+      border-left: 1px solid var(--rule);
+    }
+    .reasons h3 { font-size: 23px; margin-bottom: 28px }
+    .reasons dl { display: grid; grid-auto-rows: var(--line) }
+    .reasons dl div {
+      display: grid;
+      grid-template-columns: 168px 1fr;
+      font-size: 16px;
+      font-weight: 500;
+    }
+    .reasons dd {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--blue);
+      font-size: 19px;
+      font-weight: 700;
+    }
+    .reasons svg { height: 12px; width: calc(32px * var(--count)) }
+    .minutes {
+      display: grid;
+      grid-template-columns: 420px 440px 420px;
+      position: relative;
+    }
+    .minutes::before, .minutes::after {
+      content: "";
+      position: absolute;
+      inset: -6px 0 auto;
+      height: 1px;
+      background: var(--pencil);
+    }
+    .minutes::after { top: auto; bottom: -8px }
+    .column { position: relative }
+    .column:first-child::before { display: none }
+    .column + .column { box-shadow: -1px 0 var(--rule) }
+    .column:last-child { --margin: 121px }
+    .minute {
+      display: grid;
+      height: var(--line);
+      grid-template-columns: 60px calc(var(--margin) - 60px) 1fr;
+      font-size: 15px;
+      font-weight: 500;
+    }
+    .minute time { text-align: right; color: var(--pencil) }
+    .start time { font-weight: 700; color: var(--ink) }
+    .tally {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding-right: 9px;
+    }
+    .tally .mark { font-size: 25px; width: 14px; text-align: center; transform: rotate(-8deg) translateY(2px) }
+    .tally .mark:nth-child(2n) { transform: rotate(6deg) translateY(1px) }
+    .tally .mark:nth-child(3n) { transform: rotate(-4deg) translateY(3px); font-size: 27px }
+    .band {
+      position: relative;
+      margin-left: 12px;
+      padding-left: 10px;
+      color: var(--blue);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -.018em;
+    }
+    .band::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      border-left: 2px solid currentColor;
+      width: 5px;
+    }
+    .start .band::before { top: 5px; border-top: 2px solid currentColor }
+    .end .band::before { bottom: 1px; border-bottom: 2px solid currentColor }
+    .future .band { color: var(--ink) }
+    .future .band::before { color: var(--pencil) }
+    .now time { color: var(--red); font-size: 19px; font-weight: 700 }
+    .now strong { color: var(--red); font-size: 19px }
+    .now .band::after {
+      content: "";
+      position: absolute;
+      top: 15px;
+      left: 56px;
+      right: 14px;
+      border-top: 2px dashed var(--red);
+    }
+    .teacher .privacy {
+      height: 84px;
+      padding-left: calc(var(--margin) + 24px);
+    }
+
+    .phones { display: grid; grid-template-columns: repeat(4, 390px); gap: 24px }
+    .phone {
+      --margin: 43px;
+      width: 390px;
+      height: 844px;
+      padding: 28px 22px 0 62px;
+      font-size: 17px;
+    }
+    .phone h2 { font-size: 26px; line-height: 28px }
+    .phone h3 { font-size: 21px; line-height: 28px }
+    .gutter {
+      position: absolute;
+      left: 0;
+      width: var(--margin);
+      text-align: center;
+      font-size: 34px;
+      transform: rotate(-8deg) translateY(3px);
+    }
+    .action {
+      min-height: 46px;
+      padding: 8px 17px;
+      border-radius: 5px;
+      background: var(--blue);
+      color: var(--paper);
+    }
+    .outline {
+      border: 1.5px solid var(--blue);
+      border-radius: 5px;
+      min-height: 44px;
+      padding: 6px 12px;
+      background: var(--paper);
+    }
+    .link {
+      min-height: 44px;
+      min-width: 60px;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    .classroom { padding-top: 56px }
+    .classroom > p { margin-top: 0; color: var(--blue); font-weight: 500 }
+    .question { text-align: center }
+    .question time {
+      display: block;
+      width: 90px;
+      margin: 140px auto 28px;
+      font-weight: 600;
+      font-size: 21px;
+    }
+    .lost {
+      height: 266px;
+      width: 266px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: auto;
+      font-size: 30px;
+      letter-spacing: -.04em;
+      font-weight: 700;
+      color: var(--ink);
+      border-radius: 50%;
+    }
+    .lost .loop { color: var(--red); transform: rotate(8deg) }
+    .lost .mark { font-size: 164px; line-height: 143px; transform: rotate(-6deg) translateY(16px) }
+    .question .privacy {
+      margin: 42px auto 0;
+      width: 250px;
+      text-align: left;
+      align-items: flex-start;
+    }
+    .question .lock { margin-top: 3px }
+    .marked { padding-top: 140px }
+    .marked h3 { font-size: 26px; color: var(--blue) }
+    .marked .gutter { font-size: 40px }
+    .marked p { margin-top: 0 }
+    .choices { margin-top: 54px; display: grid; gap: 10px }
+    .choices button { min-height: 46px; text-align: left; padding-left: 18px }
+    .marked .link { display: block; margin: 20px auto }
+
+    .explain { padding-top: 56px }
+    .explain h2 { font-size: 24px; text-wrap: pretty }
+    .explain > p:first-of-type { margin-top: 28px }
+    .explain blockquote {
+      color: var(--blue);
+      border-left: 3px solid;
+      padding-left: 16px;
+      margin: 56px 0;
+      font-size: 19px;
+      font-weight: 500;
+      font-style: italic;
+    }
+    .explain textarea {
+      display: block;
+      width: 100%;
+      resize: none;
+      height: 168px;
+      padding: 13px 14px;
+      border-radius: 5px;
+      border: 1px solid var(--blue);
+      color: var(--blue);
+      font: 19px/28px Kalam, "Comic Sans MS", cursive;
+    }
+    .explain .action { display: block; width: 100%; margin: 28px 0 10px }
+    .explain .privacy { justify-content: center; font-size: 15px }
+    .explain .link { display: block; margin: 6px auto }
+
+    .moments {
+      display: flex;
+      flex-direction: column;
+      font-size: 16px;
+      padding-bottom: 32px;
+      overflow: auto;
+      scrollbar-width: thin;
+    }
+    .moments h2 { margin-bottom: 28px }
+    .moments h3 { font-size: 20px }
+    .date { font-size: 14px; color: var(--pencil); font-weight: 500 }
+    .responses { font-weight: 600 }
+    .answer {
+      color: var(--blue);
+      font: 17px/28px Kalam, "Comic Sans MS", cursive;
+      letter-spacing: -.015em;
+    }
+    .helped { text-align: right; font-size: 14px; font-weight: 600; color: var(--blue) }
+    .moments .action { vertical-align: middle; margin: 5px 0; height: 46px; font-size: 16px }
+    .review, .waiting { position: relative; margin-top: 28px }
+    .review::before, .waiting::before {
+      content: "";
+      position: absolute;
+      top: -7px;
+      left: 0;
+      right: 0;
+      border-top: 1px solid var(--pencil);
+    }
+    .moments .gutter { left: -62px }
+    .entry { position: relative }
+    .check { display: flex; gap: 10px; padding: 6px 0 }
+    .check button { flex: 1 }
+    .exam { margin-top: auto; font-size: 14px; font-weight: 600; color: var(--blue) }
+
+    @media (max-width: 1648px) {
+      .phones { grid-template-columns: repeat(2, 390px); gap: 36px }
+    }
+    @media (max-width: 850px) {
+      .intro {
+        justify-self: start;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        width: max(390px, 100vw);
+        padding: 0 20px;
+      }
+      .idea { max-width: 570px; padding-left: 16px }
+      .phones, .sample { justify-self: start; margin-left: max(0px, (100vw - 390px) / 2) }
+      .phones { grid-template-columns: 390px }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important }
+      button:active { transform: none }
+    }
+  </style>
+</head>
+<body>
+  <svg class="definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="circle" viewBox="0 0 260 260" fill="none" stroke="currentColor" stroke-linecap="round">
+        <path stroke-width="4.3" d="M166 9C102-6 34 30 13 96C-11 173 41 247 113 254C191 263 253 209 254 132C256 58 193-5 111 8"/>
+        <path stroke-width="1.8" d="M224 46C182 2 105-8 51 36C-6 82-7 161 29 210C57 248 120 266 173 247C210 234 236 204 248 172"/>
+      </symbol>
+      <symbol id="stroke" viewBox="0 0 130 12" preserveAspectRatio="none">
+        <path fill="currentColor" d="M0 7Q58 -3 129 3L126 5Q56 2 0 9ZM6 11Q70 4 116 7L118 9Q71 7 6 11Z"/>
+      </symbol>
+      <symbol id="bar" viewBox="0 0 128 12" preserveAspectRatio="none">
+        <path d="M2 4L126 2L3 9L125 7L13 10" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3"/>
+      </symbol>
+      <symbol id="lock" viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <rect x="2" y="10" width="16" height="12" rx="3"/>
+        <path d="M5 10V7a5 5 0 0 1 10 0v3M10 15v2"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <main class="board">
+    <header class="intro">
+      <h1>Margin</h1>
+      <div class="idea">
+        <strong>A "?" in the margin of your notes.</strong>
+        <p>Students already scribble a question mark next to the line they didn't get. Huh is that mark, made silently and counted.</p>
+      </div>
+    </header>
+
+    <section class="teacher page" aria-labelledby="lecture">
+      <div class="overview">
+        <div class="lecture">
+          <h2 id="lecture">DBMS: Normalisation</h2>
+          <p>Room 402, 10:00 to 10:50. 32 students joined.</p>
+          <div class="alert">
+            <span class="mark" aria-hidden="true">?<svg class="loop"><use href="#circle"/></svg></span>
+            <h3><span class="underlined">9 of 32<svg class="underline" aria-hidden="true"><use href="#stroke"/></svg></span> lost in the last 2 minutes</h3>
+            <p>Topic on screen: <strong>Partial dependency</strong></p>
+            <p>Try another example before moving on.</p>
+          </div>
+        </div>
+        <aside class="reasons">
+          <h3>Reasons given</h3>
+          <dl>
+            <div><dt>The example</dt><dd><svg style="--count:4" aria-hidden="true"><use href="#bar"/></svg>4</dd></div>
+            <div><dt>Too fast</dt><dd><svg style="--count:3" aria-hidden="true"><use href="#bar"/></svg>3</dd></div>
+            <div><dt>A word I didn't know</dt><dd><svg style="--count:1" aria-hidden="true"><use href="#bar"/></svg>1</dd></div>
+            <div><dt>No reason</dt><dd><svg style="--count:1" aria-hidden="true"><use href="#bar"/></svg>1</dd></div>
+          </dl>
+        </aside>
+      </div>
+
+      <div class="minutes" role="group" aria-label="Lost students per minute">
+        <div class="column">
+          <div class="minute start"><time>10:00</time><span class="tally" role="img" aria-label="0"></span><span class="band" role="group" aria-label="Why normalise 10:00–10:08">Why normalise</span></div>
+          <div class="minute"><time>10:01</time><span class="tally" role="img" aria-label="0"></span><span class="band"></span></div>
+          <div class="minute"><time>10:02</time><span class="tally" role="img" aria-label="1"><span class="mark" aria-hidden="true">?</span></span><span class="band"></span></div>
+          <div class="minute"><time>10:03</time><span class="tally" role="img" aria-label="0"></span><span class="band"></span></div>
+          <div class="minute"><time>10:04</time><span class="tally" role="img" aria-label="0"></span><span class="band"></span></div>
+          <div class="minute"><time>10:05</time><span class="tally" role="img" aria-label="0"></span><span class="band"></span></div>
+          <div class="minute"><time>10:06</time><span class="tally" role="img" aria-label="1"><span class="mark" aria-hidden="true">?</span></span><span class="band"></span></div>
+          <div class="minute end"><time>10:07</time><span class="tally" role="img" aria-label="0"></span><span class="band"></span></div>
+          <div class="minute start"><time>10:08</time><span class="tally" role="img" aria-label="0"></span><span class="band" role="group" aria-label="Functional dependencies 10:08–10:16">Functional dependencies</span></div>
+          <div class="minute"><time>10:09</time><span class="tally" role="img" aria-label="1"><span class="mark" aria-hidden="true">?</span></span><span class="band"></span></div>
+          <div class="minute"><time>10:10</time><span class="tally" role="img" aria-label="2"><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span></span><span class="band"></span></div>
+          <div class="minute"><time>10:11</time><span class="tally" role="img" aria-label="1"><span class="mark" aria-hidden="true">?</span></span><span class="band"></span></div>
+          <div class="minute"><time>10:12</time><span class="tally" role="img" aria-label="3"><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span></span><span class="band"></span></div>
+          <div class="minute"><time>10:13</time><span class="tally" role="img" aria-label="2"><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span></span><span class="band"></span></div>
+          <div class="minute"><time>10:14</time><span class="tally" role="img" aria-label="1"><span class="mark" aria-hidden="true">?</span></span><span class="band"></span></div>
+          <div class="minute end"><time>10:15</time><span class="tally" role="img" aria-label="0"></span><span class="band"></span></div>
+          <div class="minute start"><time>10:16</time><span class="tally" role="img" aria-label="0"></span><span class="band" role="group" aria-label="1NF 10:16–10:20">1NF</span></div>
+        </div>
+        <div class="column">
+          <div class="minute"><time>10:17</time><span class="tally" role="img" aria-label="1"><span class="mark" aria-hidden="true">?</span></span><span class="band"></span></div>
+          <div class="minute"><time>10:18</time><span class="tally" role="img" aria-label="0"></span><span class="band"></span></div>
+          <div class="minute end"><time>10:19</time><span class="tally" role="img" aria-label="1"><span class="mark" aria-hidden="true">?</span></span><span class="band"></span></div>
+          <div class="minute start"><time>10:20</time><span class="tally" role="img" aria-label="1"><span class="mark" aria-hidden="true">?</span></span><span class="band" role="group" aria-label="Partial dependency and 2NF 10:20–10:30">Partial dependency and 2NF</span></div>
+          <div class="minute"><time>10:21</time><span class="tally" role="img" aria-label="3"><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span></span><span class="band"></span></div>
+          <div class="minute"><time>10:22</time><span class="tally" role="img" aria-label="5"><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span></span><span class="band"></span></div>
+          <div class="minute"><time>10:23</time><span class="tally" role="img" aria-label="7"><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span></span><span class="band"></span></div>
+          <div class="minute now"><time>10:24</time><span class="tally" role="img" aria-label="4"><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span><span class="mark" aria-hidden="true">?</span></span><span class="band"><strong>now</strong></span></div>
+          <div class="minute"><time>10:25</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute"><time>10:26</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute"><time>10:27</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute"><time>10:28</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute end"><time>10:29</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute start future"><time>10:30</time><span class="tally"></span><span class="band" role="group" aria-label="Transitive dependency and 3NF 10:30–10:42">Transitive dependency and 3NF</span></div>
+          <div class="minute future"><time>10:31</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute future"><time>10:32</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute future"><time>10:33</time><span class="tally"></span><span class="band"></span></div>
+        </div>
+        <div class="column">
+          <div class="minute future"><time>10:34</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute future"><time>10:35</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute future"><time>10:36</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute future"><time>10:37</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute future"><time>10:38</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute future"><time>10:39</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute future"><time>10:40</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute end future"><time>10:41</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute start future"><time>10:42</time><span class="tally"></span><span class="band" role="group" aria-label="BCNF 10:42–10:48">BCNF</span></div>
+          <div class="minute future"><time>10:43</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute future"><time>10:44</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute future"><time>10:45</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute future"><time>10:46</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute end future"><time>10:47</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute start future"><time>10:48</time><span class="tally"></span><span class="band" role="group" aria-label="Recap 10:48–10:50">Recap</span></div>
+          <div class="minute end future"><time>10:49</time><span class="tally"></span><span class="band"></span></div>
+          <div class="minute future"><time>10:50</time><span class="tally"></span></div>
+        </div>
+      </div>
+      <p class="privacy"><svg class="lock" aria-hidden="true"><use href="#lock"/></svg>Counts only. Huh never shows who tapped.</p>
+    </section>
+
+    <div class="phones">
+      <section class="classroom phone page">
+        <h2>DBMS, Room 402</h2>
+        <p>Now: Partial dependency</p>
+        <div class="question">
+          <time>10:23</time>
+          <button class="lost">
+            <svg class="loop" aria-hidden="true"><use href="#circle"/></svg>
+            <span class="mark" aria-hidden="true">?</span>
+            I'm lost
+          </button>
+          <p class="privacy"><svg class="lock" aria-hidden="true"><use href="#lock"/></svg>No one sees it's you, not even your teacher.</p>
+        </div>
+      </section>
+
+      <section class="classroom phone page">
+        <h2>DBMS, Room 402</h2>
+        <p>Now: Partial dependency</p>
+        <div class="marked">
+          <h3><span class="gutter mark" aria-hidden="true">?</span>Marked at <span class="underlined">10:23<svg class="underline" aria-hidden="true"><use href="#stroke"/></svg></span></h3>
+          <p>We'll bring this back after class.</p>
+          <div class="choices">
+            <button>Too fast</button>
+            <button>The example</button>
+            <button>A word I didn't know</button>
+            <button>Lost the thread</button>
+          </div>
+          <button class="link undo">Undo</button>
+        </div>
+      </section>
+
+      <section class="explain phone page">
+        <h2><span class="gutter mark" aria-hidden="true">?</span>9 classmates got lost at <span class="underlined">10:23<svg class="underline" aria-hidden="true"><use href="#stroke"/></svg></span>, during Partial dependency.</h2>
+        <p>You weren't. Can you explain it in one or two lines, your own way?</p>
+        <blockquote>A non-key column depends on only part of a composite key.</blockquote>
+        <textarea aria-label="Explanation" spellcheck="false">If the key is (roll no, subject), student name only needs roll no. That's</textarea>
+        <button class="action">Send explanation</button>
+        <p class="privacy"><svg class="lock" aria-hidden="true"><use href="#lock"/></svg>Shared without your name.</p>
+        <button class="link">Skip</button>
+      </section>
+
+      <section class="moments phone page">
+        <h2>My lost moments</h2>
+        <section class="entry">
+          <h3><span class="gutter mark" aria-hidden="true">?</span>Partial dependency</h3>
+          <p class="date">Today, 10:23, DBMS</p>
+          <p class="responses">3 classmate explanations</p>
+          <blockquote class="answer">If the key is (roll no, subject), student name only needs roll no. Half the key is enough, so it's a partial dependency. 2NF moves it to its own table.</blockquote>
+          <p class="helped">Helped 12</p>
+          <blockquote class="answer">Think of a two-person key. If a column belongs to only one of them, it doesn't belong in the shared table.</blockquote>
+          <p class="helped">Helped 7</p>
+          <button class="action">This helped</button>
+        </section>
+        <section class="review">
+          <h3><span class="gutter mark" aria-hidden="true">?</span>Deadlock conditions</h3>
+          <p class="date">3 weeks ago, Operating Systems</p>
+          <p>Does it make sense now?</p>
+          <div class="check">
+            <button class="outline">Yes, I get it</button>
+            <button class="outline">Still fuzzy</button>
+          </div>
+        </section>
+        <section class="waiting">
+          <h3><span class="gutter mark" aria-hidden="true">?</span>Transitive dependency</h3>
+          <p class="date">Today, 10:34, DBMS</p>
+          <p>Waiting for explanations</p>
+        </section>
+        <p class="exam">DBMS exam on 14 Jan. 2 moments still fuzzy.</p>
+      </section>
+    </div>
+    <footer class="sample">Sample class, made-up data.</footer>
+  </main>
+  <script>
+    const states = ['.question', '.marked'].map(selector => document.querySelector(selector));
+    for (const phone of document.querySelectorAll('.classroom')) {
+      phone.onclick = event => {
+        const button = event.target.closest('.lost, .undo');
+        if (!button) return;
+        const marked = button.matches('.lost');
+        phone.lastElementChild.replaceWith(states[Number(marked)].cloneNode(true));
+        phone.querySelector(marked ? '.undo' : '.lost').focus({ preventScroll: true });
+      };
+    }
+  </script>
+</body>
+</html>

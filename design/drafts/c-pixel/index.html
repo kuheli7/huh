@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huh — Pixel classroom</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #1A1C2C;
+  --white: #F4F4F4;
+  --blue: #29366F;
+  --sky: #41A6F6;
+  --yellow: #FFCD75;
+  --green: #38B764;
+  --red: #B13E53;
+  --line: 4px solid var(--ink);
+  --pixel: "Pixelify Sans", "Trebuchet MS", sans-serif;
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--ink);
+  font: 18px/1.3 "Atkinson Hyperlegible", Arial, sans-serif;
+  min-width: 1280px;
+}
+svg { display: block; image-rendering: pixelated; shape-rendering: crispEdges; flex: none }
+.defs { position: absolute; width: 0; height: 0 }
+.wall { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1 }
+main { position: relative; isolation: isolate; padding: 0 0 32px }
+h1, h2, h3, h4, p, figure, blockquote, dl, dd { margin: 0 }
+h1, h2, h3, h4, button { font: 700 26px/1.1 var(--pixel) }
+.intro, .credits {
+  width: 1280px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--white);
+}
+.intro { padding: 32px 8px 28px }
+.intro h1 { font-size: 54px; color: var(--yellow); text-shadow: 4px 4px var(--blue) }
+.intro strong { font-size: 22px }
+.intro p { font-size: 18px }
+.credits { padding: 28px 8px 0; font-size: 17px }
+.credits span { display: flex; gap: 12px; align-items: center }
+.teacher, .phone {
+  border: var(--line);
+  background: var(--white);
+  box-shadow: 4px 4px var(--sky);
+  position: relative;
+}
+.teacher { width: 1280px; height: 800px; margin: auto }
+.course {
+  display: flex;
+  align-items: center;
+  background: var(--blue);
+  color: var(--white);
+  border-bottom: var(--line);
+}
+.teacher .course { height: 88px; gap: 20px; padding: 0 28px }
+.teacher h2 { font-size: 34px }
+.time { margin-left: auto; display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 24px }
+.room { height: 352px; position: relative; background: var(--sky); border-bottom: var(--line) }
+.scene { position: absolute; inset: 0; width: 100%; height: 100% }
+.alert {
+  position: absolute;
+  top: 8px;
+  left: 212px;
+  width: 848px;
+  height: 132px;
+  background: var(--blue);
+  color: var(--white);
+  text-align: center;
+  border: var(--line);
+  box-shadow: 4px 4px var(--ink);
+  padding-top: 6px;
+}
+.alert h3 { font-size: 44px; line-height: 54px; display: flex; align-items: center; justify-content: center; gap: 16px }
+.alert h3 span span { color: var(--yellow) }
+.alert p { font-size: 20px; line-height: 27px }
+.alert p:first-of-type { font-weight: bold; margin-top: 2px }
+.ledge { position: absolute; bottom: -12px; left: -16px }
+.notice, .counts, .exam, .privacy { display: flex; justify-content: center; align-items: center; gap: 12px }
+.notice { height: 40px; font-size: 17px; border-bottom: var(--line) }
+.analysis { height: 268px; display: grid; grid-template-columns: 964px 1fr }
+.chart { padding: 16px 0 0 24px; position: relative }
+.plot { position: absolute; left: 40px; top: 56px; width: 900px; height: 128px }
+.tick { position: absolute; left: -26px; bottom: calc(var(--n) * 16px - 10px); font-size: 16px }
+.now {
+  position: absolute;
+  bottom: 128px;
+  left: 410px;
+  width: 62px;
+  line-height: 28px;
+  font-weight: bold;
+  color: var(--white);
+  background: var(--red);
+  text-align: center;
+  font-size: 16px;
+}
+.topics { display: flex; margin: 0; padding: 0; list-style: none }
+.topics li {
+  width: calc(var(--minutes) * 18px);
+  text-align: center;
+  position: relative;
+  padding-top: 31px;
+  font-size: 16px;
+  line-height: 18px;
+  border-top: 8px solid var(--blue);
+}
+.topics li::before { content: ""; position: absolute; height: 8px; top: -8px; left: 0; border-left: var(--line) }
+.topics li:nth-child(even) { border-color: var(--sky) }
+.topics li.current { border-color: var(--yellow); font-weight: 700 }
+.topics li:last-child { font-size: 14px }
+.topics time { position: absolute; top: 6px; left: 0; transform: translateX(-50%); font-size: 14px; font-weight: 400 }
+.topics li:last-child time:first-child { transform: translateX(-65%) }
+.topics time.end { left: 100%; transform: translateX(-35%) }
+.reasons { padding: 16px 24px; border-left: var(--line) }
+.reasons dl { margin-top: 14px }
+.reasons dl div { display: flex; align-items: center; height: 50px; gap: 12px }
+.reasons dl div::before { content: ""; order: 1; flex: 1; border-top: 2px dotted var(--blue) }
+.reasons dd { order: 2; font-size: 22px; font-weight: bold }
+.counts { border-top: var(--line); height: 44px; color: var(--white); background: var(--blue); font-size: 17px }
+
+.phones { margin: 40px auto 0; display: flex; flex-wrap: wrap; width: 828px; gap: 40px 48px }
+@media (min-width: 1680px) { .phones { width: 1656px; column-gap: 32px } }
+.phone { height: 844px; width: 390px; display: flex; flex-direction: column; flex: none }
+.phone .course { padding: 20px; gap: 12px }
+.phone .course h2 { font-size: 26px }
+.phone .course p { margin-top: 4px }
+.phone .time { font-size: 17px; gap: 6px }
+button {
+  color: var(--ink);
+  background: var(--white);
+  font-size: 21px;
+  border: var(--line);
+  box-shadow: 4px 4px var(--ink);
+  padding: 10px 12px;
+}
+button:focus-visible, textarea:focus-visible { outline: 4px solid var(--white); outline-offset: 2px; box-shadow: 0 0 0 10px var(--ink) }
+button:active { transform: translate(4px, 4px) }
+button:active:not(:focus-visible) { box-shadow: none }
+.text { background: none; border: none; box-shadow: none; text-decoration: underline; text-underline-offset: 4px; padding: 10px 16px }
+.live { background: var(--sky) }
+.live .course p { font-size: 17px }
+.live .course { height: 108px; flex-shrink: 0 }
+.skyline { position: absolute; width: 100%; height: 728px; bottom: 0; pointer-events: none }
+.before, .after { position: relative; text-align: center; padding: 0 24px }
+.before { padding-top: 140px }
+.lost {
+  width: 276px;
+  height: 224px;
+  background: var(--yellow);
+  font-size: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: auto;
+  cursor: pointer;
+  position: relative;
+}
+.lost::before, .send::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: 4px solid var(--white) }
+.lost::after { content: ""; position: absolute; inset: 8px -4px -12px; z-index: -1; background: var(--red); border: var(--line) }
+.before { isolation: isolate }
+.privacy { margin: 40px auto 0; padding: 12px 16px; font-size: 18px; text-align: left; border: var(--line); background: var(--white) }
+.after { padding-top: 28px }
+.bubble { margin: auto auto 12px }
+.mark { background: var(--yellow); border: var(--line); padding: 14px 0; margin-bottom: 24px }
+.mark h3 { font-size: 30px; margin-bottom: 4px }
+.choices { display: grid; gap: 12px; margin: 0 14px 16px }
+.choices button { min-height: 52px }
+@media (prefers-reduced-motion: no-preference) {
+  .after:not([hidden]) .bubble { animation: pop 300ms steps(5) }
+  @keyframes pop { from { transform: translateY(32px) scale(.7) } 75% { transform: translateY(-8px) } }
+}
+@media (prefers-reduced-motion: reduce) { button:active { transform: none } }
+
+.explain .course { padding: 24px; display: block }
+.explain .course h2 { font-size: 30px; line-height: 1.13 }
+.explain h2 span { color: var(--yellow) }
+.explain .course p { margin-top: 16px; font-size: 19px }
+.response { padding: 24px; text-align: center; display: flex; flex-direction: column; flex: 1; align-items: center }
+.response blockquote { display: flex; gap: 12px; color: var(--blue); text-align: left; font-size: 21px; font-weight: bold }
+textarea {
+  resize: none;
+  display: block;
+  color: var(--ink);
+  border: var(--line);
+  background: var(--white);
+  padding: 16px;
+  width: 100%;
+  font: 20px/1.4 "Atkinson Hyperlegible", Arial, sans-serif;
+  flex: 1;
+  margin: 24px 0;
+  caret-color: var(--blue);
+}
+.send { position: relative; width: 100%; background: var(--green); height: 60px; font-size: 24px }
+.response p { font-size: 17px; margin: 20px 0 8px; display: flex; align-items: center; gap: 8px }
+.moments { font-size: 16px; line-height: 1.2 }
+.moments .course { min-height: 72px; padding: 14px 20px }
+.moments .course h2 { font-size: 29px }
+.moments section { padding: 14px 20px; border-bottom: var(--line) }
+.moments h3 { font-size: 23px; display: flex; align-items: center; justify-content: space-between }
+.moments h3 + p { color: var(--blue); margin-top: 2px }
+.moments h4 { font-size: 19px; margin: 12px 0 6px }
+.answer { border-left: 4px solid var(--blue); padding-left: 12px; margin-top: 10px }
+.helped { display: flex; gap: 6px; align-items: center; font-weight: 700; margin-top: 4px }
+.moments button { font-size: 18px; padding: 7px 8px; min-height: 44px }
+.moments .useful { margin: 12px 0 4px; width: 100%; background: var(--green) }
+.check strong { display: block; margin: 12px 0 8px; font-size: 17px }
+.check div { display: flex; gap: 12px; padding-bottom: 4px }
+.check button { flex: 1 }
+.check button:last-child { background: var(--yellow) }
+.moments .waiting { border: 0; flex: 1; display: flex; flex-direction: column; justify-content: center }
+.waiting p:last-child { display: flex; align-items: center; gap: 8px; margin-top: 8px }
+.exam { background: var(--blue); padding: 12px 16px; border-top: var(--line); color: var(--white); font-size: 16px; min-height: 60px }
+</style>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+  <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+    <rect width="2" height="2" fill="var(--blue)"/>
+  </pattern>
+  <g id="question" fill="var(--ink)">
+    <path d="M2 0h5v1h1v1h1v3H8v1H7v1H6v1H5v1H3V6h1V5h2V4h1V2H2v2H0V2h1V1h1zM3 10h2v2H3z"/>
+  </g>
+  <g id="bubble">
+    <path fill="var(--ink)" d="M2 0h11v1h1v1h1v10h-1v1h-1v1H9v1H8v1H7v1H5v-3H2v-1H1v-1H0V2h1V1h1z"/>
+    <path fill="var(--yellow)" d="M2 1h11v1h1v10h-1v1H8v1H7v1H6v-2H2v-1H1V2h1z"/>
+    <path fill="var(--white)" d="M2 2h3v1H3v2H2z"/>
+    <use href="#question" transform="translate(4.5 2.5) scale(.7)"/>
+  </g>
+  <g id="books">
+    <path fill="var(--ink)" d="M3 0h11v5h2v6h-2v5H0v-6h1V5h2z"/>
+    <path fill="var(--yellow)" d="M4 1h9v1H5v2h8v1H4zM1 11h12v1H2v2h11v1H1z"/>
+    <path fill="var(--red)" d="M2 6h13v4H2z"/>
+    <path fill="var(--white)" d="M5 2h8v2H5zM2 7h12v2H2zM2 12h11v2H2z"/>
+    <path fill="var(--sky)" d="M9 12h2v4H9zM5 7h2v3H5z"/>
+  </g>
+  <g id="clock">
+    <path fill="var(--ink)" d="M3 0h6v1h2v2h1v6h-1v2H9v1H3v-1H1V9H0V3h1V1h2z"/>
+    <path fill="var(--yellow)" d="M3 1h6v1h1v1h1v6h-1v1H9v1H3v-1H2V9H1V3h1V2h1z"/>
+    <path fill="var(--ink)" d="M5 3h1v3h3v1H5z"/>
+  </g>
+  <g id="lock">
+    <path fill="var(--ink)" d="M3 0h5v1h1v1h1v3h1v8H0V5h1V2h1V1h1z"/>
+    <path fill="var(--white)" d="M3 2h5v3H3z"/>
+    <path fill="var(--yellow)" d="M1 6h9v6H1z"/>
+    <path fill="var(--ink)" d="M5 7h2v2H6v2H5z"/>
+  </g>
+  <g id="siren">
+    <path fill="var(--white)" d="M7 0h2v3H7zM1 2h2v1h1v2H2V4H1zM13 2h2v2h-1v1h-2V3h1zM0 7h2v2H0zM14 7h2v2h-2z"/>
+    <path fill="var(--ink)" d="M6 4h4v1h2v2h1v5h2v4H1v-4h2V7h1V5h2z"/>
+    <path fill="var(--red)" d="M6 5h4v1h1v1h1v5H4V7h1V6h1z"/>
+    <path fill="var(--white)" d="M6 6h2v1H7v1H6v2H5V7h1zM2 13h12v2H2z"/>
+  </g>
+  <g id="heart">
+    <path fill="var(--ink)" d="M1 0h3v1h2V0h3v1h1v4H9v1H8v1H7v1H6v1H4V8H3V7H2V6H1V5H0V1h1z"/>
+    <path fill="var(--green)" d="M1 1h3v1h2V1h3v4H8v1H7v1H6v1H4V7H3V6H2V5H1z"/>
+  </g>
+  <g id="calendar">
+    <path fill="var(--ink)" d="M0 1h12v11H0z"/>
+    <path fill="var(--white)" d="M1 2h10v9H1z"/>
+    <path fill="var(--red)" d="M1 2h10v3H1z"/>
+    <path fill="var(--ink)" d="M3 0h1v3H3zM8 0h1v3H8zM3 6h2v1H3zM6 6h3v1H6zM3 8h2v1H3z"/>
+  </g>
+  <g id="cloud" fill="var(--white)">
+    <path d="M0 7h2V5h4V3h2V1h3V0h5v1h3v2h2v2h4v1h2v2H0zM29 7h3v1h-3zM-4 5h3v1h-3z"/>
+  </g>
+  <g id="trees">
+    <path fill="var(--blue)" d="M0 12h4V8h3V5h5V3h6v2h2v4h3V6h4V2h4V0h6v2h3v3h2v3h5v12H0z"/>
+    <path fill="var(--green)" d="M0 13h5V9h3V6h5V4h4v2h2v4h5V7h4V3h4V1h4v2h3v3h2v3h6v10H0z"/>
+    <path fill="var(--blue)" d="M7 13h3v-2h2v3H7zM30 9h2V7h3v1h-2v2h-3zM16 12h2v2h-2zM37 13h4v-2h2v4h-6z"/>
+  </g>
+  <g id="head">
+    <path fill="var(--ink)" d="M0 22v-4h1v-1h2v-1h2v-2H4v-1H3v-1H2V9h1V5h1V3h2V2h2V1h6v1h2v1h1v2h1v4h1v3h-1v1h-1v1h-2v2h2v1h2v1h1v4z"/>
+    <path fill="var(--yellow)" d="M3 10h1v2H3zM17 10h1v2h-1zM8 14h5v2H8z"/>
+    <path fill="var(--blue)" d="M4 6h1V4h2V3h2V2h4v1h2v1h1v2h1v3h-2V8h-2v1h-3V8H8v2H6V9H5v2H4zM6 11h2v1H6zM13 10h2v1h-2z"/>
+    <path fill="var(--sky)" d="M5 5h2V4h4v1H8v1H5zM4 6h1v2H4zM1 22v-3h1v-1h3v1h2v1h7v-1h2v-1h2v1h1v3z"/>
+    <path fill="var(--white)" d="M6 15h2v1h5v-1h2v2h-2v1H8v-1H6z"/>
+    <path fill="var(--blue)" d="M2 20h2v2H2zM16 20h2v2h-2z"/>
+  </g>
+  <g id="window">
+    <use href="#cloud" transform="translate(4 9)"/>
+    <use href="#cloud" transform="translate(28 19) scale(.7)"/>
+    <use href="#trees" y="31"/>
+    <path fill="var(--ink)" d="M0 0h3v48h17V0h2v48h20V0h3v48h2v4H0zM0 23h44v2H0z"/>
+    <path fill="var(--white)" d="M1 0h1v48H1zM20 0h1v48h-1zM42 0h1v48h-1zM0 23h43v1H0zM0 49h46v2H0zM5 6h1V5h1V4h1V3h1v2H8v1H7v1H6v1H5zM24 14h1v-1h1v-1h1v2h-1v1h-2z"/>
+  </g>
+  <g id="campus">
+    <use href="#cloud" x="2" y="10"/>
+    <use href="#cloud" transform="translate(76 2) scale(.8)"/>
+    <use href="#cloud" transform="translate(73 73) scale(1.2)"/>
+    <use href="#cloud" transform="translate(-12 84) scale(1.3)"/>
+    <use href="#cloud" transform="translate(9 138) scale(.8)"/>
+    <use href="#cloud" transform="translate(66 134) scale(.6)"/>
+    <path fill="var(--blue)" d="M34 17h2v1h2v-1h2v1h-2v1h-2v-1h-2zM62 142h2v1h2v-1h2v1h-2v1h-2v-1h-2zM70 139h2v1h1v-1h2v1h-2v1h-1v-1h-2z"/>
+    <path fill="var(--ink)" d="M10 182v-26h18v-4h10v-3h3v-2h4v-2h5v2h4v2h3v3h10v4h18v26z"/>
+    <path fill="var(--white)" d="M11 182v-25h18v-4h10v-3h3v-2h4v-2h3v2h4v2h3v3h10v4h18v25z"/>
+    <path fill="var(--blue)" d="M11 158h17v1H11zM67 158h17v1H67zM14 161h4v6h-4zM21 161h4v6h-4zM70 161h4v6h-4zM77 161h4v6h-4zM30 155h35v2H30zM31 159h4v13h-4zM38 159h4v13h-4zM53 159h4v13h-4zM60 159h4v13h-4z"/>
+    <use href="#clock" transform="translate(44 148) scale(.58)"/>
+    <use href="#trees" transform="translate(-6 154) scale(1.2 1.5)"/>
+    <use href="#trees" transform="translate(101 154) scale(-1.2 1.5)"/>
+    <use href="#head" transform="translate(32 152) scale(1.5)"/>
+  </g>
+</defs>
+</svg>
+
+<main>
+<svg class="wall" aria-hidden="true"><rect width="100%" height="100%" fill="url(#dots)"/></svg>
+<header class="intro">
+  <h1>Pixel classroom</h1>
+  <div>
+    <strong>Little question marks over a little room.</strong>
+    <p>A pixel-art classroom where a "?" bubble pops up each time someone gets lost.</p>
+  </div>
+</header>
+
+<article class="teacher" aria-labelledby="lecture">
+  <header class="course">
+    <svg width="48" height="48" viewBox="0 0 16 16" aria-hidden="true"><use href="#books"/></svg>
+    <div>
+      <h2 id="lecture">DBMS: Normalisation</h2>
+      <p>Room 402, 10:00 to 10:50. 32 students joined.</p>
+    </div>
+    <time class="time"><svg width="28" height="28" viewBox="0 0 12 12" aria-hidden="true"><use href="#clock"/></svg>10:24</time>
+  </header>
+  <div class="room">
+    <svg class="scene" viewBox="0 0 318 87" aria-hidden="true">
+      <path fill="var(--white)" d="M0 0h318v83H0z"/>
+      <path fill="var(--sky)" d="M0 0h44v50H0zM274 0h44v50h-44zM0 44h318v39H0z"/>
+      <path fill="var(--blue)" d="M0 44h318v2H0zM0 54h318v1H0zM0 67h318v20H0z"/>
+      <use href="#window" x="-1"/>
+      <use href="#window" transform="translate(319 0) scale(-1 1)"/>
+      <path fill="var(--ink)" d="M0 0h318v1H0zM46 0h2v39h-2zM270 0h2v39h-2z"/>
+      <path fill="var(--yellow)" d="M45 0h2v38h-2zM271 0h2v38h-2z"/>
+      <use href="#head" x="8" y="48"/>
+      <use href="#head" x="32" y="51"/>
+      <use href="#head" x="54" y="56"/>
+      <use href="#head" x="75" y="59"/>
+      <use href="#head" x="98" y="54"/>
+      <use href="#head" x="119" y="56"/>
+      <use href="#head" x="139" y="53"/>
+      <use href="#head" x="158" y="57"/>
+      <use href="#head" x="177" y="59"/>
+      <use href="#head" x="196" y="54"/>
+      <use href="#head" x="215" y="55"/>
+      <use href="#head" x="234" y="58"/>
+      <use href="#head" x="254" y="53"/>
+      <use href="#head" x="274" y="51"/>
+      <use href="#head" x="294" y="47"/>
+      <use href="#head" x="-4" y="66"/>
+      <use href="#head" x="15" y="64"/>
+      <use href="#head" x="34" y="67"/>
+      <use href="#head" x="53" y="66"/>
+      <use href="#head" x="72" y="68"/>
+      <use href="#head" x="92" y="65"/>
+      <use href="#head" x="111" y="64"/>
+      <use href="#head" x="130" y="67"/>
+      <use href="#head" x="149" y="66"/>
+      <use href="#head" x="168" y="68"/>
+      <use href="#head" x="187" y="65"/>
+      <use href="#head" x="206" y="66"/>
+      <use href="#head" x="225" y="67"/>
+      <use href="#head" x="244" y="64"/>
+      <use href="#head" x="263" y="66"/>
+      <use href="#head" x="283" y="65"/>
+      <use href="#head" x="302" y="67"/>
+      <use href="#bubble" x="11" y="30"/>
+      <use href="#bubble" x="57" y="38"/>
+      <use href="#bubble" x="78" y="41"/>
+      <use href="#bubble" x="122" y="38"/>
+      <use href="#bubble" x="161" y="39"/>
+      <use href="#bubble" x="180" y="41"/>
+      <use href="#bubble" x="237" y="40"/>
+      <use href="#bubble" x="277" y="33"/>
+      <use href="#bubble" x="297" y="29"/>
+    </svg>
+    <section class="alert">
+      <h3>
+        <svg width="44" height="44" viewBox="0 0 16 16" aria-hidden="true"><use href="#siren"/></svg>
+        <span><span>9 of 32</span> lost in the last 2 minutes</span>
+      </h3>
+      <p>Topic on screen: Partial dependency</p>
+      <p>Try another example before moving on.</p>
+      <svg class="ledge" width="872" height="24" aria-hidden="true">
+        <path fill="var(--ink)" d="M0 12h872v12H0zM764 0h48v12h-48z"/>
+        <path fill="var(--white)" d="M4 16h864v4H4zM64 8h28v4H64zM768 4h40v4h-40z"/>
+        <path fill="var(--yellow)" d="M100 8h16v4h-16zM768 8h40v4h-40z"/>
+      </svg>
+    </section>
+  </div>
+  <p class="notice">The heads don't match seats or people. They only show how many.</p>
+  <div class="analysis">
+    <figure class="chart">
+      <h3>Lost students per minute</h3>
+      <div class="plot">
+        <span class="tick" style="--n:8">8</span>
+        <span class="tick" style="--n:6">6</span>
+        <span class="tick" style="--n:4">4</span>
+        <span class="tick" style="--n:2">2</span>
+        <span class="tick" style="--n:0">0</span>
+        <time class="now" aria-current="time">10:24</time>
+        <svg width="900" height="128" role="img" aria-label="Lost students per minute, 10:00 to 10:24: 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 2, 1, 3, 2, 1, 0, 0, 1, 0, 1, 1, 3, 5, 7, 4">
+          <path stroke="var(--blue)" stroke-opacity=".28" stroke-dasharray="4 4" d="M0 1H900M0 32H900M0 64H900M0 96H900"/>
+          <path fill="var(--red)" d="M439 0h4v128h-4z"/>
+          <g fill="var(--ink)">
+            <rect x="37" y="112" width="16" height="16"/>
+            <rect x="109" y="112" width="16" height="16"/>
+            <rect x="163" y="112" width="16" height="16"/>
+            <rect x="181" y="96" width="16" height="32"/>
+            <rect x="199" y="112" width="16" height="16"/>
+            <rect x="217" y="80" width="16" height="48"/>
+            <rect x="235" y="96" width="16" height="32"/>
+            <rect x="253" y="112" width="16" height="16"/>
+            <rect x="307" y="112" width="16" height="16"/>
+            <rect x="343" y="112" width="16" height="16"/>
+            <rect x="361" y="112" width="16" height="16"/>
+            <rect x="379" y="80" width="16" height="48"/>
+            <rect x="397" y="48" width="16" height="80"/>
+            <rect x="415" y="16" width="16" height="112"/>
+            <rect x="433" y="64" width="16" height="64"/>
+          </g>
+          <g fill="var(--yellow)">
+            <rect x="41" y="116" width="8" height="12"/>
+            <rect x="113" y="116" width="8" height="12"/>
+            <rect x="167" y="116" width="8" height="12"/>
+            <rect x="185" y="100" width="8" height="28"/>
+            <rect x="203" y="116" width="8" height="12"/>
+            <rect x="221" y="84" width="8" height="44"/>
+            <rect x="239" y="100" width="8" height="28"/>
+            <rect x="257" y="116" width="8" height="12"/>
+            <rect x="311" y="116" width="8" height="12"/>
+            <rect x="347" y="116" width="8" height="12"/>
+            <rect x="365" y="116" width="8" height="12"/>
+            <rect x="383" y="84" width="8" height="44"/>
+            <rect x="401" y="52" width="8" height="76"/>
+            <rect x="419" y="20" width="8" height="108"/>
+            <rect x="437" y="68" width="8" height="60"/>
+          </g>
+        </svg>
+        <ol class="topics">
+          <li style="--minutes:8"><time>10:00</time>Why normalise</li>
+          <li style="--minutes:8"><time>10:08</time>Functional dependencies</li>
+          <li style="--minutes:4"><time>10:16</time>1NF</li>
+          <li style="--minutes:10" class="current"><time>10:20</time>Partial dependency<br> and 2NF</li>
+          <li style="--minutes:12"><time>10:30</time>Transitive dependency<br> and 3NF</li>
+          <li style="--minutes:6"><time>10:42</time>BCNF</li>
+          <li style="--minutes:2"><time>10:48</time>Recap<time class="end">10:50</time></li>
+        </ol>
+      </div>
+    </figure>
+    <aside class="reasons">
+      <h3>Reasons given</h3>
+      <dl>
+        <div><dt>The example</dt><dd>4</dd></div>
+        <div><dt>Too fast</dt><dd>3</dd></div>
+        <div><dt>A word I didn't know</dt><dd>1</dd></div>
+        <div><dt>No reason</dt><dd>1</dd></div>
+      </dl>
+    </aside>
+  </div>
+  <p class="counts">
+    <svg width="22" height="26" viewBox="0 0 11 13" aria-hidden="true"><use href="#lock"/></svg>
+    Counts only. Huh never shows who tapped.
+  </p>
+</article>
+
+<div class="phones">
+<article class="phone live">
+  <header class="course">
+    <svg width="40" height="40" viewBox="0 0 16 16" aria-hidden="true"><use href="#books"/></svg>
+    <div>
+      <h2>DBMS, Room 402</h2>
+      <p>Now: Partial dependency</p>
+    </div>
+    <time class="time"><svg width="24" height="24" viewBox="0 0 12 12" aria-hidden="true"><use href="#clock"/></svg>10:23</time>
+  </header>
+  <svg class="skyline" viewBox="0 0 95 182" preserveAspectRatio="none" aria-hidden="true"><use href="#campus"/></svg>
+  <div class="before">
+    <button class="lost">
+      <svg width="72" height="96" viewBox="0 0 9 12" aria-hidden="true"><use href="#question"/></svg>
+      I'm lost
+    </button>
+    <p class="privacy">
+      <svg width="33" height="39" viewBox="0 0 11 13" aria-hidden="true"><use href="#lock"/></svg>
+      No one sees it's you, not even your teacher.
+    </p>
+  </div>
+  <div class="after" hidden>
+    <svg class="bubble" width="90" height="102" viewBox="0 0 15 17" aria-hidden="true"><use href="#bubble"/></svg>
+    <div class="mark">
+      <h3>Marked at 10:23</h3>
+      <p>We'll bring this back after class.</p>
+    </div>
+    <div class="choices">
+      <button>Too fast</button>
+      <button>The example</button>
+      <button>A word I didn't know</button>
+      <button>Lost the thread</button>
+    </div>
+    <button class="text" id="undo">Undo</button>
+  </div>
+</article>
+
+<article class="phone live">
+  <header class="course">
+    <svg width="40" height="40" viewBox="0 0 16 16" aria-hidden="true"><use href="#books"/></svg>
+    <div>
+      <h2>DBMS, Room 402</h2>
+      <p>Now: Partial dependency</p>
+    </div>
+  </header>
+  <svg class="skyline" viewBox="0 0 95 182" preserveAspectRatio="none" aria-hidden="true"><use href="#campus"/></svg>
+  <div class="after">
+    <svg class="bubble" width="90" height="102" viewBox="0 0 15 17" aria-hidden="true"><use href="#bubble"/></svg>
+    <div class="mark">
+      <h3>Marked at 10:23</h3>
+      <p>We'll bring this back after class.</p>
+    </div>
+    <div class="choices">
+      <button>Too fast</button>
+      <button>The example</button>
+      <button>A word I didn't know</button>
+      <button>Lost the thread</button>
+    </div>
+    <button class="text">Undo</button>
+  </div>
+</article>
+
+<article class="phone explain">
+  <header class="course">
+    <h2><span>9 classmates</span> got lost at 10:23, during Partial dependency.</h2>
+    <p id="prompt">You weren't. Can you explain it in one or two lines, your own way?</p>
+  </header>
+  <div class="response">
+    <blockquote>
+      <svg width="36" height="28" viewBox="0 0 9 7" aria-hidden="true">
+        <path fill="var(--blue)" d="M0 2h1V1h1V0h2v1H3v1H2v1h2v4H0zM5 2h1V1h1V0h2v1H8v1H7v1h2v4H5z"/>
+      </svg>
+      A non-key column depends on only part of a composite key.
+    </blockquote>
+    <textarea aria-labelledby="prompt" spellcheck="false">If the key is (roll no, subject), student name only needs roll no. That's</textarea>
+    <button class="send">Send explanation</button>
+    <p>
+      <svg width="22" height="26" viewBox="0 0 11 13" aria-hidden="true"><use href="#lock"/></svg>
+      Shared without your name.
+    </p>
+    <button class="text">Skip</button>
+  </div>
+</article>
+
+<article class="phone moments">
+  <header class="course">
+    <svg width="36" height="36" viewBox="0 0 16 16" aria-hidden="true"><use href="#books"/></svg>
+    <h2>My lost moments</h2>
+  </header>
+  <section>
+    <h3>Partial dependency
+      <svg width="20" height="12" aria-hidden="true"><path fill="var(--ink)" d="M0 0h4v4h4v4h4V4h4V0h4v4h-4v4h-4v4H8V8H4V4H0z"/></svg>
+    </h3>
+    <p>Today, 10:23, DBMS</p>
+    <h4>3 classmate explanations</h4>
+    <div class="answer">
+      <p>"If the key is (roll no, subject), student name only needs roll no. Half the key is enough, so it's a partial dependency. 2NF moves it to its own table."</p>
+      <p class="helped"><svg width="20" height="18" viewBox="0 0 10 9" aria-hidden="true"><use href="#heart"/></svg>Helped 12</p>
+    </div>
+    <div class="answer">
+      <p>"Think of a two-person key. If a column belongs to only one of them, it doesn't belong in the shared table."</p>
+      <p class="helped"><svg width="20" height="18" viewBox="0 0 10 9" aria-hidden="true"><use href="#heart"/></svg>Helped 7</p>
+    </div>
+    <button class="useful">This helped</button>
+  </section>
+  <section class="check">
+    <h3>Deadlock conditions</h3>
+    <p>3 weeks ago, Operating Systems</p>
+    <strong>Does it make sense now?</strong>
+    <div><button>Yes, I get it</button><button>Still fuzzy</button></div>
+  </section>
+  <section class="waiting">
+    <h3>Transitive dependency
+      <svg width="12" height="20" aria-hidden="true"><path fill="var(--ink)" d="M0 0h4v4h4v4h4v4H8v4H4v4H0v-4h4v-4h4V8H4V4H0z"/></svg>
+    </h3>
+    <p>Today, 10:34, DBMS</p>
+    <p><svg width="20" height="20" viewBox="0 0 12 12" aria-hidden="true"><use href="#clock"/></svg>Waiting for explanations</p>
+  </section>
+  <p class="exam">
+    <svg width="28" height="28" viewBox="0 0 12 12" aria-hidden="true"><use href="#calendar"/></svg>
+    DBMS exam on 14 Jan. 2 moments still fuzzy.
+  </p>
+</article>
+</div>
+
+<footer class="credits">
+  <p>Sample class, made-up data.</p>
+  <span>
+    <svg width="112" height="16" aria-hidden="true">
+      <rect x="1" y="1" width="14" height="14" stroke="var(--white)" fill="var(--ink)"/>
+      <rect x="16" width="16" height="16" fill="var(--white)"/>
+      <rect x="32" width="16" height="16" fill="var(--blue)"/>
+      <rect x="48" width="16" height="16" fill="var(--sky)"/>
+      <rect x="64" width="16" height="16" fill="var(--yellow)"/>
+      <rect x="80" width="16" height="16" fill="var(--green)"/>
+      <rect x="96" width="16" height="16" fill="var(--red)"/>
+    </svg>
+    Sweetie 16 palette by GrafxKid
+  </span>
+</footer>
+</main>
+<script>
+const before = document.querySelector('.before'), after = before.nextElementSibling;
+function mark(tapped) {
+  before.hidden = tapped;
+  after.hidden = !tapped;
+  (tapped ? after : before).querySelector('button').focus({preventScroll:true});
+}
+before.querySelector('button').onclick = () => mark(true);
+document.getElementById('undo').onclick = () => mark(false);
+</script>
+</body>
+</html>

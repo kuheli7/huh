@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Huh — Blackboard</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap">
+  <style>
+    :root {
+      --board: #233B30;
+      --panel: #2E4A3D;
+      --white: #EEEDE6;
+      --dust: #A9BAAF;
+      --yellow: #F2D06B;
+      --pink: #F2A6B3;
+      --rule: rgb(169 186 175 / 38%);
+      background: var(--white);
+      color: var(--board);
+      font: 18px/1.35 "Atkinson Hyperlegible", Arial, sans-serif;
+    }
+    * { box-sizing: border-box }
+    body, h1, h2, h3, p, figure, blockquote, dl, dd { margin: 0 }
+    svg { display: block; flex: none; overflow: visible }
+    .defs { position: absolute; width: 0; height: 0; overflow: hidden }
+    .chalk { fill: none; stroke: currentColor; stroke-linejoin: round; stroke-linecap: round }
+    .rough { filter: url(#rough) }
+    .fine { filter: url(#fine) }
+    .underline { filter: url(#underline) }
+    .yellow { color: var(--yellow) }
+    .pink { color: var(--pink) }
+    .dust { color: var(--dust) }
+    .intro, .caption { width: min(1280px, calc(100% - 48px)); margin-inline: auto }
+    .intro { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 36px; padding: 28px 0 }
+    h1 { font-size: 44px; line-height: 1.1; letter-spacing: -1.6px }
+    .idea { border-left: 1px solid var(--dust); padding-left: 36px }
+    .idea strong { display: block; font-size: 21px }
+    .caption { text-align: center; padding: 24px 0 36px }
+    .teacher-wrap { overflow-x: auto; padding-bottom: 10px }
+    .teacher, .phone {
+      position: relative;
+      background: var(--board);
+      color: var(--white);
+    }
+    .teacher {
+      width: 1280px;
+      height: 800px;
+      margin: auto;
+      padding: 30px 40px 0;
+      border-radius: 5px 5px 2px 2px;
+      box-shadow: inset 0 0 0 2px rgb(0 0 0 / 10%);
+    }
+    .class-info, .clock, .privacy, .reason, .moment-heading {
+      display: flex;
+      align-items: center;
+    }
+    .class-info, .moment-heading { justify-content: space-between }
+    .class-info h2 { font-size: 39px; line-height: 46px; letter-spacing: -1px }
+    .class-info p { margin-top: 3px; font-size: 20px; color: var(--dust) }
+    .clock { gap: 11px; font-size: 26px; font-variant-numeric: tabular-nums }
+    .overview {
+      display: grid;
+      grid-template-columns: 824px 348px;
+      gap: 28px;
+      margin: 28px 0 30px;
+      height: 234px;
+    }
+    .alert { position: relative; display: flex; align-items: center; gap: 34px; padding-left: 32px }
+    .frame { position: absolute; inset: 0; pointer-events: none }
+    .alert h3 { font-size: 36px; line-height: 1.12; letter-spacing: -.8px; margin-bottom: 16px }
+    .alert h3 span { display: block; font-size: 54px; letter-spacing: -1.5px }
+    .alert p { font-size: 21px; line-height: 30px }
+    .reasons { background: var(--panel); padding: 20px 24px; border-radius: 4px }
+    .reasons h3 { font-size: 25px; margin-bottom: 8px }
+    .reason { height: 38px; font-size: 18px }
+    .reason + .reason { border-top: 1px solid var(--rule) }
+    .reason dd { margin-left: auto; display: flex; align-items: center; gap: 17px; font-size: 20px; font-weight: bold }
+    .reason svg { color: var(--yellow); width: 44px; height: 25px }
+    .timeline { height: 302px; position: relative }
+    .topics {
+      display: grid;
+      grid-template-columns: 8fr 8fr 4fr 10fr 12fr 6fr 2fr;
+      align-items: end;
+      height: 58px;
+      text-align: center;
+      font-size: 18px;
+      line-height: 21px;
+      font-weight: bold;
+    }
+    .topics span { padding-bottom: 12px }
+    .topics span:last-child { font-size: 16px }
+    .topics span:nth-child(n+5) { color: var(--dust) }
+    .active-band { position: absolute; inset: 0 480px 47px; background: var(--panel) }
+    .topics, .plot { position: relative }
+    .plot { width: 1200px; height: 244px }
+    .plot text { fill: var(--dust); font-size: 16px; text-anchor: middle }
+    .plot .numbers text, .plot .current { fill: var(--yellow); font-size: 18px; font-weight: bold }
+    .plot .current { font-size: 17px }
+    .privacy { gap: 10px; color: var(--dust); font-size: 17px; margin-top: 23px }
+    .ledge { position: absolute; inset: auto 0 0 }
+    .phones {
+      display: grid;
+      justify-content: center;
+      grid-template-columns: repeat(4, 390px);
+      gap: 32px;
+      margin: 30px auto 0;
+      overflow-x: auto;
+    }
+    .phone { width: 390px; height: 844px; padding: 37px 26px 28px; border-radius: 20px }
+    .phone h2 { font-size: 30px; line-height: 1.12; letter-spacing: -.6px }
+    .course h2 { font-size: 28px }
+    .course p { margin-top: 5px; font-size: 19px }
+    .rule { margin: 21px 0 0; width: 100%; height: 5px; color: var(--dust); opacity: .7 }
+    button, textarea {
+      font: inherit;
+      color: inherit;
+      border-radius: 6px;
+      background: transparent;
+      border: 1.5px solid var(--dust);
+    }
+    button { min-height: 48px; padding: 9px 16px; font-weight: bold; cursor: pointer }
+    :focus-visible { outline: 3px solid var(--white); outline-offset: 4px }
+    .teacher-wrap:focus-visible { outline: 3px solid var(--yellow); outline-offset: -5px }
+    button:hover { background-color: var(--panel) }
+    button:active { outline: 2px solid var(--yellow); outline-offset: 2px }
+    .plain { display: block; border: none; margin-inline: auto; text-decoration: underline; text-underline-offset: 4px }
+    .primary { width: 100%; background: var(--pink); color: var(--board); border-color: transparent; font-size: 20px; min-height: 56px }
+    .primary:hover { background: var(--white) }
+    .in-class { text-align: center }
+    .course { text-align: left }
+    .before .clock { justify-content: center; margin: 83px 0 27px; font-size: 27px }
+    .lost {
+      width: 298px;
+      height: 298px;
+      position: relative;
+      border-radius: 50%;
+      color: var(--yellow);
+      font-size: 55px;
+      letter-spacing: -1.4px;
+      border: none;
+    }
+    .before .privacy { width: 267px; margin: 40px auto 0; display: block; font-size: 19px; text-wrap: balance }
+    .before .privacy svg { margin: 0 auto 10px }
+    .confirmation { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 93px 0 7px }
+    .confirmation h3 { font-size: 34px; letter-spacing: -.7px }
+    .after > p { font-size: 19px }
+    .choices { margin: 52px 10px 28px; display: grid; gap: 13px }
+    .choices button { min-height: 58px; border-color: var(--dust) }
+    .choices button:hover { color: var(--yellow); border-color: currentColor }
+    .explain { display: flex; flex-direction: column }
+    .explain h2 { font-size: 29px; line-height: 1.17 }
+    .prompt { font-size: 20px; margin-top: 18px }
+    .slide { display: flex; gap: 14px; margin: 32px 0; font-size: 20px; line-height: 1.36; align-items: flex-start }
+    .slide svg { margin-top: 4px }
+    textarea {
+      width: 100%;
+      display: block;
+      padding: 17px;
+      font-size: 20px;
+      line-height: 1.4;
+      background: var(--panel);
+      border: 2px solid var(--pink);
+      resize: none;
+      flex: 1;
+      min-height: 140px;
+    }
+    .explain .primary { margin-top: 24px }
+    .explain .privacy { justify-content: center; margin: 13px 0 16px }
+    .moments { padding: 24px 22px 0; font-size: 16px; line-height: 1.24; display: flex; flex-direction: column }
+    .moments .rule { margin: 12px 0 }
+    .moment-heading h3 { font-size: 21px; letter-spacing: -.25px }
+    .moment-heading svg { color: var(--dust) }
+    .date { color: var(--dust); margin: 2px 0 10px; font-size: 15px }
+    .responses { font-size: 17px; margin-bottom: 10px }
+    .answer { border-left: 2px solid var(--pink); padding-left: 12px; margin: 10px 0 12px }
+    .answer figcaption { font-size: 15px; margin-top: 4px; color: var(--dust) }
+    .moments button { min-height: 40px; padding: 7px 14px; font-size: 16px }
+    .helped { border-color: var(--pink); color: var(--pink) }
+    .check { margin: auto -22px; background: var(--panel); padding: 14px 22px }
+    .check p:not(.date) { font-size: 17px }
+    .pair { display: flex; gap: 12px; margin-top: 10px }
+    .pair button { flex: 1 }
+    .pair button:first-child { color: var(--board); background: var(--white); border-color: transparent }
+    .pair button:last-child { color: var(--yellow); border-color: currentColor }
+    .closed .date { margin-bottom: 6px }
+    .exam { margin: auto 0 0; border-top: 1px solid var(--rule); padding: 15px 0 19px; font-size: 15px }
+    @media (max-width: 1700px) {
+      .phones { grid-template-columns: repeat(2, 390px) }
+    }
+    @media (max-width: 843px) {
+      .phones { grid-template-columns: 390px; justify-content: safe center }
+      .idea { border: 0; padding: 0 }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important }
+    }
+  </style>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="rough" x="-12%" y="-15%" width="124%" height="130%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="3" seed="19" result="grain"/>
+        <feDisplacementMap in="SourceGraphic" in2="grain" scale="5" xChannelSelector="R" yChannelSelector="G" result="edge"/>
+        <feColorMatrix in="grain" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  3.8 0 0 0 -1" result="dust"/>
+        <feComposite in="edge" in2="dust" operator="in"/>
+      </filter>
+      <filter id="fine" x="-10%" y="-30%" width="120%" height="160%">
+        <feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" seed="7" result="texture"/>
+        <feDisplacementMap in="SourceGraphic" in2="texture" scale="2.4" xChannelSelector="R" yChannelSelector="B"/>
+      </filter>
+      <filter id="underline" filterUnits="userSpaceOnUse" x="-4" y="-6" width="1208" height="14">
+        <feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="3" seed="13" result="tooth"/>
+        <feDisplacementMap in="SourceGraphic" in2="tooth" scale="3.2" xChannelSelector="G" yChannelSelector="R"/>
+      </filter>
+      <symbol id="clock" viewBox="0 0 28 28">
+        <g class="chalk" stroke-width="2">
+          <circle cx="14" cy="14" r="11.5"/>
+          <path d="M14 7v7l5 3"/>
+        </g>
+      </symbol>
+      <symbol id="lock" viewBox="0 0 24 24">
+        <g class="chalk" stroke-width="1.8">
+          <rect x="4.7" y="10" width="14.6" height="11" rx="2"/>
+          <path d="M7.6 10V7a4.4 4.4 0 0 1 8.8 0v3M12 14v3"/>
+        </g>
+      </symbol>
+      <symbol id="line" viewBox="0 0 340 5" preserveAspectRatio="none">
+        <path class="chalk underline" stroke-width="1.6" d="M2 3Q87 1 158 2.7T338 2"/>
+      </symbol>
+      <symbol id="single" viewBox="0 0 44 25">
+        <path class="chalk" stroke-width="3.4" d="M11 3 8 22"/>
+      </symbol>
+      <symbol id="three" viewBox="0 0 44 25">
+        <path class="chalk" stroke-width="3.4" d="M11 3 8 22M19 2 16 21M26 4 24 23"/>
+      </symbol>
+      <path id="one" d="M2 -34Q0 -21 -2 -2"/>
+      <path id="two" d="M-2 -47 -6 -3M6 -45Q3 -23 3 -2"/>
+      <path id="trio" d="M-5 -58 -9 -2M2 -61Q0 -35 -1 -4M9 -57 6 -2"/>
+      <path id="four" d="M-6 -71 -9 -2M-1 -74Q-3 -42 -3 -3M5 -69 2 -4M10 -72 8 -2"/>
+    </defs>
+  </svg>
+
+  <header class="intro">
+    <h1>Blackboard</h1>
+    <p class="idea"><strong>The class board, keeping count.</strong> Teachers already tally on the board. Here the board tallies where the room got lost.</p>
+  </header>
+  <main>
+    <div class="teacher-wrap" tabindex="0" role="group" aria-labelledby="lecture">
+      <section class="teacher" aria-labelledby="lecture">
+        <header class="class-info">
+          <div>
+            <h2 id="lecture">DBMS: Normalisation</h2>
+            <p>Room 402, 10:00 to 10:50. 32 students joined.</p>
+          </div>
+          <time class="clock"><svg width="27" height="27" aria-hidden="true"><use href="#clock"/></svg>10:24</time>
+        </header>
+        <div class="overview">
+          <section class="alert">
+            <svg class="frame chalk yellow" width="824" height="234" aria-hidden="true">
+              <g class="rough" stroke-width="3.8">
+                <path d="M4 6Q189 3 330 5T817 4L818 117 817 228Q640 231 424 229T5 230Q7 149 4 3"/>
+                <path opacity=".62" stroke-width="1.9" d="M16 9 211 5M679 7 821 6 820 77M813 199 815 225 512 230M3 157 2 227 99 227"/>
+              </g>
+            </svg>
+            <svg class="chalk yellow" width="236" height="144" viewBox="0 0 236 144" aria-hidden="true">
+              <g class="rough">
+                <g stroke-width="11">
+                  <path d="M32 18Q28 72 21 123M54 11 47 128M81 20Q76 79 72 121M104 14 100 126"/>
+                  <path d="M153 16Q145 75 142 126M177 12 167 119M198 17Q194 78 192 131M224 14 217 123"/>
+                  <path stroke-width="12" d="M9 111Q61 75 119 33"/>
+                </g>
+                <path stroke-width="2.5" opacity=".8" d="M38 15 26 127M49 8 41 108M75 23 66 123M111 19 106 110M10 119 121 40M146 19 136 128M182 15 174 112M204 16 197 134M219 13 212 112"/>
+              </g>
+            </svg>
+            <div>
+              <h3><span class="yellow">9 of 32 lost</span> in the last 2 minutes</h3>
+              <p>Topic on screen: <strong>Partial dependency</strong></p>
+              <p>Try another example before moving on.</p>
+            </div>
+          </section>
+          <aside class="reasons">
+            <h3>Reasons given</h3>
+            <dl>
+              <div class="reason">
+                <dt>The example</dt>
+                <dd><svg class="fine" aria-hidden="true"><use href="#three"/><path class="chalk" stroke-width="3.4" d="M35 2 32 22"/></svg>4</dd>
+              </div>
+              <div class="reason">
+                <dt>Too fast</dt>
+                <dd><svg class="fine" aria-hidden="true"><use href="#three"/></svg>3</dd>
+              </div>
+              <div class="reason">
+                <dt>A word I didn't know</dt>
+                <dd><svg class="fine" aria-hidden="true"><use href="#single"/></svg>1</dd>
+              </div>
+              <div class="reason">
+                <dt>No reason</dt>
+                <dd><svg class="fine" aria-hidden="true"><use href="#single"/></svg>1</dd>
+              </div>
+            </dl>
+          </aside>
+        </div>
+        <figure class="timeline">
+          <div class="active-band"></div>
+          <div class="topics">
+            <span>Why normalise</span>
+            <span>Functional<br> dependencies</span>
+            <span>1NF</span>
+            <span class="yellow">Partial dependency<br> and 2NF</span>
+            <span>Transitive dependency<br> and 3NF</span>
+            <span>BCNF</span>
+            <span>Recap</span>
+          </div>
+          <svg class="plot" viewBox="0 0 1200 244" role="img" aria-labelledby="counts">
+            <title id="counts">Lost students per minute, 10:00 to 10:24: 0 0 1 0 0 0 1 0 0 1 2 1 3 2 1 0 0 1 0 1 1 3 5 7 4</title>
+            <g class="chalk dust" stroke-width="1.5">
+              <path opacity=".34" stroke-dasharray="3 6" d="M192 10V194M384 10V194M480 10V194M720 10V194M1008 10V194M1152 10V194"/>
+              <g stroke-width="2.6" class="underline">
+                <path d="M2 0Q100 -2 182 0M201 0 374 -1M394 0 471 0M731 0 999 -1M1017 0 1143 0M1159 0 1199 -1"/>
+                <path class="yellow" stroke-width="3.6" d="M488 0Q580 -2 712 0"/>
+              </g>
+              <path d="M0 197H1200M0 197v8M192 197v8M384 197v8M480 197v8M720 197v8M1008 197v8M1152 197v8M1200 197v8"/>
+              <path opacity=".6" stroke-dasharray="1 23" stroke-width="3" d="M0 198H1200"/>
+              <path class="yellow" stroke-dasharray="3 5" d="M576 11V88M576 192V202"/>
+            </g>
+            <g class="chalk fine yellow" stroke-width="3.4" transform="translate(0 189)">
+              <use href="#one" x="48"/><use href="#one" x="144"/>
+              <use href="#one" x="216"/><use href="#two" x="240"/><use href="#one" x="264"/>
+              <use href="#trio" x="288"/><use href="#two" x="312"/><use href="#one" x="336"/>
+              <use href="#one" x="408"/><use href="#one" x="456"/><use href="#one" x="480"/>
+              <use href="#trio" x="504"/>
+              <use href="#four" x="528"/><path d="M518 -10 539 -64"/>
+              <use href="#four" x="552"/><path d="M542 -10 563 -64"/><use href="#two" x="552" y="-82"/>
+              <use href="#four" x="576"/>
+            </g>
+            <g class="numbers">
+              <text x="48" y="145">1</text><text x="144" y="145">1</text>
+              <text x="216" y="145">1</text><text x="240" y="132">2</text><text x="264" y="145">1</text>
+              <text x="288" y="117">3</text><text x="312" y="132">2</text><text x="336" y="145">1</text>
+              <text x="408" y="145">1</text><text x="456" y="145">1</text><text x="480" y="145">1</text>
+              <text x="504" y="117">3</text><text x="528" y="104">5</text><text x="552" y="49">7</text><text x="576" y="104">4</text>
+            </g>
+            <circle cx="576" cy="197" r="5" fill="currentColor" class="yellow"/>
+            <text x="0" y="229">10:00</text><text x="192" y="229">10:08</text>
+            <text x="384" y="229">10:16</text><text x="480" y="229">10:20</text>
+            <text class="current" x="576" y="229">10:24</text>
+            <text x="720" y="229">10:30</text><text x="1008" y="229">10:42</text>
+            <text x="1147" y="229">10:48</text><text x="1200" y="229">10:50</text>
+          </svg>
+        </figure>
+        <p class="privacy"><svg width="22" height="22" aria-hidden="true"><use href="#lock"/></svg>Counts only. Huh never shows who tapped.</p>
+        <svg class="ledge" width="1280" height="52" viewBox="0 0 1280 52" aria-hidden="true">
+          <g transform="translate(935 36)">
+            <g fill="#EEEDE6">
+              <rect x="0" y="-10" width="54" height="10" rx="2"/>
+              <path opacity=".52" d="M-31 -1l7 -2 3 3h-10M-8 -4l3 2 -6 1M56 0l5 -3 10 3M79 -5l3 1 -2 1"/>
+            </g>
+            <rect x="74" y="-10" width="42" height="10" rx="2" fill="#F2A6B3"/>
+            <rect x="130" y="-11" width="65" height="11" rx="2" fill="#F2D06B"/>
+            <path stroke="#233B30" stroke-width="3" opacity=".26" d="M0 -2H54M74 -2h42M130 -2h65"/>
+            <path fill="#EEEDE6" opacity=".48" d="M200 0l8 -3 5 3M212 -6h3v2h-3M223 -2l7 2h-10"/>
+          </g>
+          <rect y="36" width="1280" height="16" rx="2" fill="#A5734B"/>
+          <path fill="#D8AC79" d="M0 36H1280V41H0Z"/>
+          <path fill="#744E32" d="M0 50H1280V52H0Z"/>
+          <path stroke="#744E32" fill="none" opacity=".64" d="M0 44Q255 48 383 45T784 44M167 48Q421 46 471 48T940 47 1280 48M830 44Q1066 47 1280 43"/>
+        </svg>
+      </section>
+    </div>
+
+    <div class="phones">
+        <section class="phone in-class">
+          <header class="course">
+            <h2>DBMS, Room 402</h2>
+            <p>Now: Partial dependency</p>
+            <svg class="rule" aria-hidden="true"><use href="#line"/></svg>
+          </header>
+          <div class="before">
+            <time class="clock"><svg width="26" height="26" aria-hidden="true"><use href="#clock"/></svg>10:23</time>
+            <button type="button" class="lost">
+              <svg class="frame chalk" width="298" height="298" aria-hidden="true">
+                <g class="rough">
+                  <path stroke-width="8" d="M186 13C122 -2 55 25 24 85S8 219 71 263C135 308 221 292 263 232S290 101 260 61Q230 19 170 10"/>
+                  <path stroke-width="3" opacity=".82" d="M224 31C164 -7 67 17 30 91M14 132Q4 211 75 260T232 261M254 242C303 185 294 89 244 45M17 200Q33 245 80 276"/>
+                </g>
+              </svg>
+              I'm lost
+            </button>
+            <p class="privacy"><svg width="26" height="26" aria-hidden="true"><use href="#lock"/></svg>No one sees it's you, not even your teacher.</p>
+          </div>
+        </section>
+        <section class="phone in-class">
+          <header class="course">
+            <h2>DBMS, Room 402</h2>
+            <p>Now: Partial dependency</p>
+            <svg class="rule" aria-hidden="true"><use href="#line"/></svg>
+          </header>
+          <div class="after">
+            <div class="confirmation yellow">
+              <h3>Marked at 10:23</h3>
+              <svg class="chalk" width="22" height="54" aria-hidden="true">
+                <g class="rough">
+                  <path stroke-width="7" d="M15 5Q9 35 7 49"/>
+                  <path stroke-width="1.8" d="M10 6 3 45"/>
+                </g>
+              </svg>
+            </div>
+            <p>We'll bring this back after class.</p>
+            <div class="choices">
+              <button type="button">Too fast</button>
+              <button type="button">The example</button>
+              <button type="button">A word I didn't know</button>
+              <button type="button">Lost the thread</button>
+            </div>
+            <button type="button" class="plain undo">Undo</button>
+          </div>
+        </section>
+        <section class="phone explain" aria-labelledby="request">
+          <h2 id="request"><span class="yellow">9 classmates</span> got lost at 10:23, during Partial dependency.</h2>
+          <p class="prompt" id="prompt">You weren't. Can you explain it in one or two lines, your own way?</p>
+          <blockquote class="slide">
+            <svg class="chalk dust" width="32" height="33" aria-hidden="true">
+              <g class="rough" stroke-width="5">
+                <path d="M12 4Q3 11 5 23Q6 29 11 25T5 18M28 4Q19 12 21 23Q22 29 27 25T21 18"/>
+              </g>
+            </svg>
+            A non-key column depends on only part of a composite key.
+          </blockquote>
+          <textarea aria-labelledby="prompt" class="pink" spellcheck="false">If the key is (roll no, subject), student name only needs roll no. That's</textarea>
+          <button type="button" class="primary">Send explanation</button>
+          <p class="privacy"><svg width="21" height="21" aria-hidden="true"><use href="#lock"/></svg>Shared without your name.</p>
+          <button type="button" class="plain">Skip</button>
+        </section>
+        <section class="phone moments" aria-labelledby="moments">
+          <h2 id="moments">My lost moments</h2>
+          <svg class="rule" aria-hidden="true"><use href="#line"/></svg>
+          <article>
+            <div class="moment-heading">
+              <h3>Partial dependency</h3>
+              <svg class="chalk" width="20" height="16" aria-hidden="true"><path stroke-width="2.5" d="m3 12 7-7 7 7"/></svg>
+            </div>
+            <p class="date">Today, 10:23, DBMS</p>
+            <p class="responses pink"><strong>3 classmate explanations</strong></p>
+            <figure class="answer">
+              <blockquote>If the key is (roll no, subject), student name only needs roll no. Half the key is enough, so it's a partial dependency. 2NF moves it to its own table.</blockquote>
+              <figcaption>Helped 12</figcaption>
+            </figure>
+            <figure class="answer">
+              <blockquote>Think of a two-person key. If a column belongs to only one of them, it doesn't belong in the shared table.</blockquote>
+              <figcaption>Helped 7</figcaption>
+            </figure>
+            <button type="button" class="helped">This helped</button>
+          </article>
+          <article class="check">
+            <div class="moment-heading"><h3>Deadlock conditions</h3></div>
+            <p class="date">3 weeks ago, Operating Systems</p>
+            <p>Does it make sense now?</p>
+            <div class="pair">
+              <button type="button">Yes, I get it</button>
+              <button type="button">Still fuzzy</button>
+            </div>
+          </article>
+          <article class="closed">
+            <div class="moment-heading">
+              <h3>Transitive dependency</h3>
+              <svg class="chalk" width="20" height="16" aria-hidden="true"><path stroke-width="2.5" d="m3 5 7 7 7-7"/></svg>
+            </div>
+            <p class="date">Today, 10:34, DBMS</p>
+            <p class="pink">Waiting for explanations</p>
+          </article>
+          <p class="exam">DBMS exam on 14 Jan. <strong class="yellow">2 moments still fuzzy.</strong></p>
+        </section>
+    </div>
+  </main>
+  <footer class="caption">Sample class, made-up data.</footer>
+  <script>
+    const before = document.querySelector('.before'), after = document.querySelector('.after');
+    document.querySelectorAll('.in-class').forEach(phone => {
+      phone.addEventListener('click', event => {
+        const tapped = event.target.closest('.lost');
+        if (!tapped && !event.target.closest('.undo')) return;
+        phone.lastElementChild.replaceWith((tapped ? after : before).cloneNode(true));
+        phone.querySelector(tapped ? '.choices button' : '.lost').focus();
+      });
+    });
+  </script>
+</body>
+</html>
