@@ -27,3 +27,7 @@ dist-ssr
 .env
 .env.*
 env.yaml
+
+# Local design-check tools
+.taste-skill/
+.playwright-mcp/

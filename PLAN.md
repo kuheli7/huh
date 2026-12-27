@@ -41,4 +41,10 @@ Synthetic only, and labelled as such everywhere: one class of 32 students, a 50-
 
 ## Design
 
-Three drafts in `design/drafts/`. One gets picked, then the look is fixed.
+Fixed on 28 Dec 2026: the fuzzy felt creature look in `ui-ref/huh-fuzzy-question-button.png`, with the pages drawn in `design/images/fuzzy-v2/`. Powder blue, navy and tomato red; Bricolage Grotesque for all text (Fraunces for headings is a one-line swap). Every word comes from `design/COPY.md`.
+
+## How the demo works
+
+- One simulated class: 31 made-up students and their scripted taps in `src/lib/lecture.ts`. The visitor who joins is the 32nd.
+- Every number on screen is counted from individual taps, never typed in.
+- Tabs of the same browser share the state (localStorage and BroadcastChannel). Real phones in a real room would need a small server; that is the next step, not part of this prototype.
