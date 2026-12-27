@@ -69,6 +69,19 @@
   cursor: default;
 }
 
+.t-recovery {
+  margin-top: 12px;
+  border-radius: var(--r-btn);
+  background: var(--chip);
+  padding: 8px 14px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-recovery strong {
+  font-weight: 800;
+}
+
 .big-count {
   font-family: var(--font-display);
   font-weight: 800;
@@ -683,6 +696,14 @@
 
   .t-foot {
     padding-top: 8px;
+  }
+
+  .t-main:has(.t-recovery) .bars {
+    height: clamp(120px, 16dvh, 150px);
+  }
+
+  .t-main:has(.t-recovery) .t-section {
+    padding-block: 10px;
   }
 }
 

@@ -15,6 +15,7 @@ export interface Topic {
   start: number // minute from the start of the lecture, inclusive
   end: number // exclusive
   slide: string // the line on the slide at that point
+  check?: { question: string; options: string[]; answer: number; why: string[] }
 }
 
 export interface Lecture {
@@ -253,8 +254,10 @@ export function myMoments(lecture: Lecture, taps: Tap[], anonId: string): MyMome
   return [...out.values()]
 }
 
-export function explanationsFor<E extends { topic: string; helped: number }>(explanations: E[], topic: string): E[] {
-  return explanations.filter((e) => e.topic === topic).sort((a, b) => b.helped - a.helped)
+export function explanationsFor<E extends { topic: string; helped: number; checked?: boolean }>(explanations: E[], topic: string): E[] {
+  return explanations
+    .filter((e) => e.topic === topic)
+    .sort((a, b) => Number(!!b.checked) - Number(!!a.checked) || b.helped - a.helped)
 }
 
 /** Ask a student to explain the worst moment they were not lost in and have not explained yet. */

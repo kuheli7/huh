@@ -1,5 +1,6 @@
 import { ArrowRight, Bookmark, ChartColumn, MessageSquare, Server } from 'lucide-react'
 import { Art, Logo, ThemeToggle } from '../components/ui'
+import { config } from '../data/evaluation.json'
 import { initialEngine, teacherView } from '../lib/engine'
 import { daysBetween, DETECTOR, PRIVACY_FLOOR, reviewDays, WINDOW } from '../lib/lecture'
 import { DEFAULT_CODE } from '../lib/scenarios'
@@ -18,7 +19,7 @@ function TapFlow() {
     <div
       className="card how-flow"
       role="img"
-      aria-label="A phone sends a tap command to the server. One reducer checks it. The teacher sees class counts and the student sees their own moments."
+      aria-label="A phone sends a tap command to the engine. One reducer checks it. The teacher sees class counts and the student sees their own moments."
     >
       <div className="how-phone">
         <span className="bell small"><span>I'm lost</span></span>
@@ -31,7 +32,7 @@ function TapFlow() {
       <ArrowRight aria-hidden />
       <div className="how-step">
         <Server aria-hidden />
-        Server
+        Engine
         <span className="muted">One reducer</span>
       </div>
       <div className="how-views">
@@ -81,20 +82,27 @@ export default function How() {
         <section className="how-intro">
           <h2>One tap, one message</h2>
           <p>
-            Tap “I’m lost” and your phone sends one command. A function called a reducer checks it and updates the class.
-            The browser demo and the Node WebSocket server (<code>npm run server</code>) use the same reducer.
+            Tap “I’m lost” and the engine checks your tap and saves the topic and time.
+            The hosted demo runs the engine in your browser with simulated latency.
+            Run <code>npm run server</code> to use the same engine on a real WebSocket server.
           </p>
           <Art name="mascot-peek" width={640} height={400} />
           <TapFlow />
         </section>
 
         <section className="how-row">
-          <h2>Nobody can be singled out</h2>
-          <p>
-            Each browser tab gets a random ID without a name or sign-up, and notes never leave your device.
-            We count one tap per student every {WINDOW} minutes.
-            The teacher’s view leaves out student IDs and shows “a few” for tap counts below {PRIVACY_FLOOR}, even on the timeline.
-          </p>
+          <h2>What the teacher sees</h2>
+          <div>
+            <p>
+              Your tab sends a random ID with your tap. The engine leaves student IDs out of the teacher’s view.
+              It sends counts, reason categories, explanations and group results from checks.
+              Positive tap, reason and check counts under {PRIVACY_FLOOR} appear as “a few”.
+            </p>
+            <p>
+              In small rooms, timing can give someone away. A detail in an explanation can too.
+              Notes stay in this browser profile. The hosted demo also stores the room here.
+            </p>
+          </div>
         </section>
 
         <section className="how-row">
@@ -107,18 +115,31 @@ export default function How() {
               The {WINDOW}-minute count must reach at least <strong>{DETECTOR.floor} students</strong>,{' '}
               <strong>{DETECTOR.minShare * 100}% of the room</strong> and <strong>{DETECTOR.lift} times the usual level</strong>.
               That level is the median of earlier {WINDOW}-minute counts, with a minimum of {DETECTOR.prior * 100}% of the class.
-              A fixed percentage alone can miss a spike in a big hall where few students tap.
+              Each student counts once per window.
+            </p>
+            <p>
+              We compared this adaptive rule with a simple rule that skips the usual level
+              and a {config.fixedShare * 100}% rule with a minimum of {config.privacyFloor} students.
             </p>
             <a className="link" href="#/evaluation">See how the rules compare</a>
           </div>
         </section>
 
         <section className="how-row">
+          <h2>Did the example help?</h2>
+          <p>
+            When the teacher chooses “Going over it again”, the engine asks recent tappers “Better now?”
+            The teacher sees how the group responded. After class, a classmate can explain the idea in a line
+            and the teacher can check it.
+          </p>
+        </section>
+
+        <section className="how-row">
           <h2>Coming back before the exam</h2>
           <p>
-            Check in on day {first}, in week {second / 7} and {exam - last} days before the exam.
-            Try to explain the idea from memory before you see the answer.
-            Choose “Still fuzzy” and it comes back two days later, or sooner if the exam is close.
+            In the demo lecture, checks fall on day {first}, in week {second / 7} and {exam - last} days before the exam.
+            Where a topic has an application question, the engine asks you to use the idea and explains your answer.
+            A fuzzy topic comes back sooner if there’s time.
           </p>
         </section>
 
@@ -131,7 +152,7 @@ export default function How() {
               <li className="chip">Hall · {hallStudents}</li>
             </ul>
             <p>
-              The demo students are made up and the art is AI-generated.
+              These are simulated classmates before you join. The demo explanations are made up and the art is AI-generated.
               The hall simulator uses a fixed seed to repeat the same mix of student ability, topic difficulty, participation, stray taps and tap delays.
               Demo tabs in the same browser share data through <code>localStorage</code> and <code>BroadcastChannel</code>.
             </p>

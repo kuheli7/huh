@@ -1,6 +1,6 @@
 # Huh
 
-Huh is a silent, anonymous “I’m lost” button for college lectures that saves the moment for revision.
+Huh is a silent, name-free “I’m lost” button for college lectures that saves the moment for revision.
 
 [Live demo](https://kuheli7.github.io/huh/) · [Try both screens](https://kuheli7.github.io/huh/#/demo?code=DB4K) · [Evaluation](https://kuheli7.github.io/huh/#/evaluation)
 
@@ -16,7 +16,7 @@ Join with a class code and tap **I’m lost**. The phone saves the topic and tim
 
 The teacher sees a rolling two-minute count and a timeline by topic. Each student counts once per window. Below three, positive counts read **A few** and the reason breakdown stays hidden. A spike triggers an alert with a suggestion based on the most common reason.
 
-**Going over it again** lets students who just tapped know the teacher saw the problem. **Next topic** updates the timeline if the teacher gets ahead of schedule. **Mark for recap** saves a topic even if it never triggers an alert.
+When the teacher chooses **Going over it again**, recent tappers get **Better now?** The teacher sees group totals for who feels better and who is still lost. **Next topic** updates the timeline if the teacher gets ahead of schedule. **Mark for recap** saves a topic even if it never triggers an alert.
 
 ### 2. Get a classmate’s explanation after class
 
@@ -26,7 +26,7 @@ Huh invites a classmate who didn’t tap during a flagged topic to explain it in
 
 ### 3. Try the idea again before the exam
 
-Huh schedules checks three days after class, three weeks after class and two days before the exam, when those dates fit. At **Makes sense now?**, try explaining the idea from memory before revealing the top reply and your private note. **Still fuzzy** schedules another try in two days, or sooner if the exam is close. Checks stop the day before the exam.
+Huh schedules checks three days after class, three weeks after class and two days before the exam, when those dates fit. On topics with an application question, choose an answer and see why it works or where it goes wrong. The teacher sees how many answered and how many got it right. **Still fuzzy** brings a topic back in two days, or sooner if the exam is close.
 
 ## Try three classes
 
@@ -34,11 +34,11 @@ All demo data is synthetic. Each class size below includes you as the first visi
 
 | Class | Size | What to try |
 | --- | ---: | --- |
-| [DB4K · Database lecture](https://kuheli7.github.io/huh/#/demo?code=DB4K) | 32 | Join on the phone. Wait for 10:23 and tap during *Partial dependency*. Watch the count go from 8 to 9 and try **Going over it again**. |
+| [DB4K · Database lecture](https://kuheli7.github.io/huh/#/demo?code=DB4K) | 32 | Join on the phone. Wait for 10:23 and tap during *Partial dependency*. Your tap takes the count from 7 to 8 and triggers the alert. Try **Going over it again**. |
 | [LAB7 · Operating systems lab](https://kuheli7.github.io/huh/#/demo?code=LAB7) | 12 | Look for **A few** on the timeline, then tap at 14:22 during *Banker’s algorithm*. |
 | [ECO1 · Economics hall](https://kuheli7.github.io/huh/#/demo?code=ECO1) | 180 | Watch *Cross-price elasticity* trigger an alert even though fewer than 20% of the room tap. |
 
-For the full DB4K walkthrough, choose **Done** or **Skip** on the phone, then **End class** above the screens. Open **My lost moments**, choose **Jump 3 weeks**, then **Check now**. On the teacher’s screen, choose **See what to revisit** and **Share recap**. Use **Restart** to reset that room.
+For the full DB4K walkthrough, answer **Better now?** and let the clock advance to see the simulated replies. End class and have the teacher check the explanation about roll number and subject. Find it in **My lost moments**, jump three weeks and try the application question. Keep the student tab open throughout.
 
 ## How it’s built
 
@@ -47,33 +47,38 @@ For the full DB4K walkthrough, choose **Done** or **Skip** on the phone, then **
 - The engine builds separate views for the teacher’s class counts and each student’s own moments.
 - The [alert](src/lib/lecture.ts) needs at least four students, 5% of the class and four times the usual level. Huh takes the median of two-minute counts ending before the current window starts and sets a minimum baseline of 1% of the class.
 - The [seeded simulator](src/lib/sim.ts) varies ability, topic difficulty, participation, stray taps and delays.
-- The [browser demo](src/lib/store.ts) shares state across tabs through `localStorage` and `BroadcastChannel`.
-- The optional [Node WebSocket server](server/index.ts) runs the same engine and sends each connection its role’s view.
+- The hosted [demo](src/lib/store.ts) runs the engine in the browser with simulated latency. Tabs share state through `localStorage` and `BroadcastChannel`.
+- `npm run server` runs the same engine on a real [Node WebSocket server](server/index.ts) and sends each connection its role’s view.
 
 ## Privacy
 
-There’s no sign-up. A random ID in tab session storage ties taps to later checks. Keep the tab open to keep that identity. The teacher view omits student IDs. The **A few** rule masks small counts on screen. Some underlying totals are still exact.
+No sign-up is required. The tab sends a random ID with actions such as taps and answers. The teacher view omits student IDs and receives counts, reason categories, explanations and check aggregates. Positive tap, reason and check counts under 3 display as **A few**. Reasons stay hidden until at least three students tap. Some totals, including room size, are exact.
 
-Notes stay in this browser’s local storage, keyed by class and topic. Anyone sharing that browser profile could see them. The browser demo also stores the whole room locally. Server rooms live in memory and clients declare their own roles. Use synthetic data on a trusted network.
+Small rooms and identifying details in explanation text can still reveal someone. Notes stay in this browser profile, keyed by class and topic. Anyone sharing that profile could read them or inspect the hosted demo’s locally stored room. The WebSocket server keeps rooms in memory. Use synthetic data on a trusted network.
 
 ## Evaluation
 
-Both rules saw the same taps from **11,520 simulated lectures** with **17,280 planted hard topics**. Recall is the share of those topics with an alert. A false alert is an alert episode that starts outside a planted topic.
+**Huh caught 36.8% of planted hard topics overall and 24.7% in classes of 32, the demo size.** All three rules saw the same taps from 11,520 simulated lectures. The simple rule keeps the minimum of four students and 5% of the room and drops the adjustment for past tapping.
 
-| Rule | Topics caught | Recall | False alerts per lecture | Mean minutes to alert on caught topics |
+| Rule | Overall recall | Recall at 32 | False alerts per lecture | Mean minutes on hits |
 | --- | ---: | ---: | ---: | ---: |
-| Huh | 6,355 | 36.8% | 0.0213 | 2.57 |
-| Fixed 20% of the class | 457 | 2.6% | 0.0014 | 3.33 |
+| Adaptive (Huh) | 36.8% | 24.7% | 0.0213 | 2.57 |
+| Simple | 38.7% | 24.7% | 0.0232 | 2.53 |
+| Fixed 20% | 2.6% | 1.3% | 0.0014 | 3.33 |
 
-**The hall prediction failed.** With 180 students and a 35% chance that a lost student would tap, the prediction was at least 85% recall. Huh caught **62.9%** and the fixed rule caught **0%**. In classes of 12, the fixed rule did better, catching 8.6% against Huh’s 1.5%.
+Recall counts any alert during a planted topic, even a stray alert before confusion begins. False alerts count episodes starting outside planted topics. The original comparison with 20% was pre-specified. The plan and results were committed together, so the git history cannot prove when the predictions were written. The simple comparison came later.
 
-A follow-up analysis found that **84% of Huh’s misses** never reached four distinct students tapping in a two-minute window. That’s the minimum for an alert.
+**Post-hoc stress test. Added after a reviewer's comparison.** In 4,320 new simulated lectures with more unrelated taps, adaptive cut false alerts compared with simple but exceeded the target of 0.5 per lecture. That target was a judgment call to limit needless interruptions to one every two classes on average.
 
-Any alert during a planted topic counted, including 14 Huh alerts before simulated confusion began. The denominator includes 110 topics where nobody got lost. This tests the alert rules under assumed behaviour. Learning outcomes remain untested.
+| Rule | Stress recall | False alerts per lecture |
+| --- | ---: | ---: |
+| Adaptive (Huh) | 25.6% | 0.5377 |
+| Simple | 84.4% | 2.6692 |
+| Fixed 20% | 2.4% | 0.0095 |
 
-**Amendment 1.** On 11,520 new simulated lectures, lowering the minimum to three taps in classes of 12 raised recall from 1.88% to 9.05%. False alerts stayed below the cap and recall held steady in larger classes. We kept v1 because the 7.18-point gain fell short of the required 10 points.
+Simple alerted before confusion began on 1,394 of its 5,472 hits. These simulations cannot establish learning gains.
 
-Read the [evaluation plan](docs/evaluation-plan.md), [results](docs/evaluation-results.md) and [data](src/data/evaluation.json). Run `npx tsx scripts/evaluate.ts` for the original comparison or add `--holdout` to reproduce both runs.
+See the [plan](docs/evaluation-plan.md), [results including failed predictions and the rejected small-lab rule](docs/evaluation-results.md) and [data](src/data/evaluation.json). Run `npx tsx scripts/evaluate.ts` to regenerate all runs. Add `--holdout` to verify the saved report.
 
 ## Run locally
 
@@ -98,12 +103,12 @@ For a separate test, run `npm run bots` while the server is running. By default,
 
 ## What’s simulated
 
-The hosted demo runs in one browser. The phone and teacher panels share a simulated server with a short artificial delay. DB4K and LAB7 use scripted taps. ECO1 uses a seeded class. All supplied students, taps, explanations, helpful votes and evaluation data are synthetic. The clock runs fast and **Jump 3 weeks** advances the demo day manually.
+The hosted demo runs in one browser. The phone and teacher panels share a simulated server with a short artificial delay. DB4K and LAB7 use scripted taps. ECO1 uses a seeded class. All supplied students, taps, explanations, helpful votes, recovery replies and evaluation data are synthetic. The clock runs fast and **Jump 3 weeks** advances the demo day manually.
 
 AI image tools made the felt creature artwork.
 
 ## Next steps
 
-Test alert settings for small classes. Add teacher sign-in, host the server and connect exam dates to the course calendar. Then pilot Huh in one course and measure how soon teachers respond and how many saved moments students still mark fuzzy before the exam.
+Run the [15-minute usability session](docs/user-study.md). Test alert settings for small classes. Add teacher sign-in, host the server and connect exam dates to the course calendar. Then pilot Huh in one course and measure how soon teachers respond and how many saved moments students still mark fuzzy before the exam.
 
 Built for ConstructEd 2026.

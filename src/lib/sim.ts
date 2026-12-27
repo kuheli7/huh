@@ -13,6 +13,21 @@ export function rng(seed: number): () => number {
   }
 }
 
+/** Replay the same replies on every view, including after a pause or reload. */
+export function simulatedRecovery(asked: number, ack: number, minute: number) {
+  const r = rng(ack)
+  let better = 0
+  let still = 0
+  for (let i = 0; i < asked; i++) {
+    const response = r()
+    const at = ack + (r() < 0.5 ? 1 : 2)
+    if (minute < at) continue
+    if (response < 0.6) better++
+    else if (response < 0.85) still++
+  }
+  return { better, still }
+}
+
 export interface SimConfig {
   seed: number
   students: number

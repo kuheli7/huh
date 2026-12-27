@@ -50,6 +50,10 @@
   text-wrap: pretty;
 }
 
+.how-row p + p {
+  margin-top: 0.8em;
+}
+
 .how-page code {
   font-size: 0.83em;
   overflow-wrap: anywhere;

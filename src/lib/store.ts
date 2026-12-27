@@ -96,6 +96,8 @@ function describe(cmd: Command, r: Result): string {
     reason: 'PATCH /tap',
     explain: 'POST /explanation',
     helped: 'POST /helped',
+    better: 'POST /better',
+    answer: 'POST /answer',
     review: 'POST /check',
     clock: 'POST /clock',
     restart: 'POST /restart',
@@ -204,12 +206,13 @@ export function codeExists(code: string): boolean {
 
 // ---------- Identity ----------
 
-/** This tab's anonymous student id. Each tab is its own student, and the id never carries a name. */
+/** One anonymous student per browser profile, including after the tab closes. */
 export function myId(): string {
-  let id = sessionStorage.getItem(ME_KEY)
+  let id = localStorage.getItem(ME_KEY)
   if (!id) {
-    id = `v-${crypto.getRandomValues(new Uint32Array(2)).reduce((s, n) => s + n.toString(36), '')}`.slice(0, 14)
-    sessionStorage.setItem(ME_KEY, id)
+    // Preserve moments from a tab that was already open before the storage change.
+    id = sessionStorage.getItem(ME_KEY) ?? `v-${crypto.getRandomValues(new Uint32Array(2)).reduce((s, n) => s + n.toString(36), '')}`.slice(0, 14)
+    localStorage.setItem(ME_KEY, id)
   }
   return id
 }

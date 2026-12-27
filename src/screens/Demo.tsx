@@ -1,13 +1,54 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { Logo, ThemeToggle } from '../components/ui'
-import type { TeacherView } from '../lib/engine'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Logo, RollingCount, ThemeToggle } from '../components/ui'
+import { scenarioFor, type StudentView, type TeacherView } from '../lib/engine'
+import { shownCount } from '../lib/lecture'
 import { ease, reducedMotion } from '../lib/motion'
 import { SCENARIOS } from '../lib/scenarios'
-import { go, myCode, myId, routeCode, setMyCode, useNow, useServerLog, useTeacherView, type LogEntry } from '../lib/store'
+import { go, myCode, myId, routeCode, setMyCode, useEngine, useNow, useServerLog, useStudentView, useTeacherView, type LogEntry } from '../lib/store'
 import { DemoControls } from './DemoBar'
+import { TeacherResponse } from './Teacher'
 import './demo.css'
 
 const base = import.meta.env.BASE_URL
+const narrow = window.matchMedia('(width < 900px)')
+
+function subscribeWidth(listener: () => void) {
+  narrow.addEventListener('change', listener)
+  return () => narrow.removeEventListener('change', listener)
+}
+
+function guide(student: StudentView | null, teacher: TeacherView | null) {
+  if (!student?.isJoined) return 'Join the class'
+  if (student.askBetter) return 'Answer Better now? on the phone'
+  if (student.over) return 'Open My moments on the phone'
+  if (teacher?.acked) return 'Watch the replies on the teacher screen'
+  if (student.holding) return "Tap I'm lost now"
+  if (teacher?.alert || teacher?.bars.slice(-6).some((bar) => bar.hot) && !teacher.recovery) {
+    return 'The alert fired. Tap Going over it again'
+  }
+  if (student.lastTap) return 'Watch the count on the teacher screen'
+  return 'Wait for the demo to pause'
+}
+
+function CompactTeacher({ v }: { v: TeacherView }) {
+  return (
+    <section className="card compact-teacher" aria-label="Teacher">
+      <div className="compact-heading">
+        <h2>Teacher</h2>
+        <span className="chip" aria-live="polite">
+          {v.alert && <span className="live-dot" aria-hidden />}
+          {v.over ? 'Class over' : v.alert ? 'Alert' : 'No alert'}
+        </span>
+      </div>
+      <p className="big-count framed" aria-live="polite" aria-atomic="true">
+        <span className={v.alert ? 'hot' : ''}><RollingCount label={v.lostLabel} /></span>
+        {' '}of {shownCount(v.size).toLowerCase()} lost
+      </p>
+      <TeacherResponse v={v} />
+      <a className="link" href={`#/teacher?code=${encodeURIComponent(v.code)}`}>Open the full teacher screen</a>
+    </section>
+  )
+}
 
 function TeacherScreen({ code }: { code: string }) {
   const screen = useRef<HTMLDivElement>(null)
@@ -56,7 +97,8 @@ function flyTap(frames: HTMLDivElement) {
   const phone = frames.querySelector('iframe')!
   const student = phone.getBoundingClientRect()
   const bell = phone.contentDocument?.querySelector('.bell-wrap .bell')?.getBoundingClientRect()
-  const laptop = frames.querySelector('.demo-screen')!.getBoundingClientRect()
+  const laptop = frames.querySelector('.demo-screen, .compact-teacher')?.getBoundingClientRect()
+  if (!laptop) return
   const sideBySide = laptop.left > student.right
   const x = student.left - origin.left + (bell ? bell.x + bell.width / 2 : student.width / 2)
   const y = student.top - origin.top + (bell ? bell.y + bell.height / 2 : student.height * .55)
@@ -83,14 +125,16 @@ function flyTap(frames: HTMLDivElement) {
   ], { duration: 440, delay: flightTime - 40, easing: 'ease-out' })
 }
 
-function ServerLog({ code, frames }: { code: string; frames: React.RefObject<HTMLDivElement | null> }) {
+function ServerLog({ code, frames, v }: { code: string; frames: React.RefObject<HTMLDivElement | null>; v: TeacherView | null }) {
   const entries = useServerLog()
   const previous = useRef(entries)
   const list = useRef<HTMLOListElement>(null)
-  const v = useTeacherView(code)
+  const state = useEngine()
   const simulated = useSimulatedLog(code, v)
   const rows = [...entries, ...simulated].sort((a, b) => a.t - b.t).reverse().slice(0, 60)
   const payload = v && JSON.stringify(v)
+  const ids = new Set([myId(), ...(scenarioFor(state, code)?.sim ?? []), ...Object.values(state.rooms).flatMap((room) => room.joined)])
+  const exposed = [...ids].filter((id) => payload?.includes(id)).length
 
   useLayoutEffect(() => {
     const fresh = entries.filter((entry) => !previous.current.includes(entry))
@@ -108,8 +152,8 @@ function ServerLog({ code, frames }: { code: string; frames: React.RefObject<HTM
 
   return (
     <section className="card demo-log" aria-labelledby="server-log">
-      <h2 id="server-log">Server log</h2>
-      <p className="muted">Every action is a message to the server. The teacher's screen only receives counts.</p>
+      <h2 id="server-log">Simulated server log</h2>
+      <p className="muted">In this demo the engine runs in your browser with simulated network delay. <code>npm run server</code> runs the same engine on a real server.</p>
       <ol ref={list} className="demo-entries" aria-label="Latest messages" aria-live="polite" tabIndex={0}>
         {!rows.length && <li className="muted">Waiting for a message</li>}
         {rows.map(({ id, t, line, ok, ms }) => (
@@ -122,7 +166,7 @@ function ServerLog({ code, frames }: { code: string; frames: React.RefObject<HTM
       </ol>
       {payload && (
         <p aria-live="polite" aria-atomic="true">
-          Teacher payload: {payload.length} bytes. Student ids in it: {Number(payload.includes(myId()))}.
+          Teacher payload: {new TextEncoder().encode(payload).length} bytes. Student ids in it: {exposed}.
         </p>
       )}
     </section>
@@ -134,6 +178,9 @@ export default function Demo() {
   const frames = useRef<HTMLDivElement>(null)
   const code = routeCode() ?? myCode()
   const frameCode = encodeURIComponent(code)
+  const student = useStudentView(code)
+  const teacher = useTeacherView(code)
+  const compact = useSyncExternalStore(subscribeWidth, () => narrow.matches)
 
   return (
     <div className="demo">
@@ -157,26 +204,31 @@ export default function Demo() {
               go(`/demo?code=${sc.code}`)
             }}
           >
-            <strong>{sc.lecture.course}: {sc.lecture.title}</strong>
+            <strong>{sc.lecture.course}<span>: {sc.lecture.title}</span></strong>
             <span className="chip">{sc.sim.length + 1} students</span>
             <span className="demo-tag">{sc.useCase}</span>
           </button>
         ))}
       </div>
       <DemoControls key={code} full />
+      <p className="demo-guide" role="status">{guide(student, teacher)}</p>
       <div className="frames" ref={frames}>
         <figure className="frame phone">
-          <iframe key={code} src={`${base}?frame=phone#/join?code=${frameCode}`} title="Student's phone" />
+          <iframe key={code} src={`${base}?frame=phone#/class?code=${frameCode}`} title="Student's phone" />
           <figcaption>Student</figcaption>
         </figure>
-        <figure className="frame laptop">
-          <TeacherScreen key={code} code={frameCode} />
-          <figcaption>Teacher</figcaption>
-        </figure>
+        {compact ? (
+          teacher && <CompactTeacher key={code} v={teacher} />
+        ) : (
+          <figure className="frame laptop">
+            <TeacherScreen key={code} code={frameCode} />
+            <figcaption>Teacher</figcaption>
+          </figure>
+        )}
         <span className="message-dot" aria-hidden />
         <span className="message-ring" aria-hidden />
       </div>
-      <ServerLog code={code} frames={frames} />
+      <ServerLog code={code} frames={frames} v={teacher} />
     </div>
   )
 }

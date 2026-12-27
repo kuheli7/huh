@@ -155,10 +155,51 @@
 .demo-controls.full {
   max-width: 1500px;
   padding: 6px 16px;
-  margin-bottom: 28px;
+  margin-bottom: 12px;
   border-radius: 999px;
   background: var(--sheet);
   width: fit-content;
+}
+
+.demo-guide {
+  max-width: 1500px;
+  margin: 0 auto 22px;
+  padding-left: 4px;
+  font-weight: 700;
+}
+
+.compact-teacher {
+  width: min(100%, 410px);
+}
+
+.compact-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.compact-heading h2 {
+  font-size: 1.2rem;
+}
+
+.compact-teacher .big-count {
+  margin-top: 12px;
+  font-size: 2.2rem;
+}
+
+.compact-teacher .hint {
+  font-size: 1.12rem;
+  gap: 8px;
+}
+
+.compact-teacher .t-ack {
+  width: 100%;
+}
+
+.compact-teacher .link {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
 }
 
 .frames {
@@ -264,6 +305,10 @@
   font: 0.85rem/1.5 ui-monospace, monospace;
 }
 
+.demo-log > p:last-child {
+  text-wrap: balance;
+}
+
 .demo-entries li {
   padding: 0.5em;
 }
@@ -300,32 +345,77 @@
   .demo-top h1 {
     font-size: 1.3rem;
   }
+
+  .demo-guide {
+    text-align: center;
+    padding-left: 0;
+  }
 }
 
-@media (max-width: 760px) {
+@media (width < 900px) {
+  .demo {
+    padding-top: 8px;
+  }
+
   .demo-top {
-    gap: 12px;
-    flex-wrap: wrap;
-    justify-content: space-between;
+    gap: 10px;
   }
 
   .demo-intro {
-    order: 1;
-    flex-basis: 100%;
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .demo-top .chip {
+    margin-left: auto;
   }
 
   .demo-scenarios {
-    grid-template-columns: 1fr;
-    gap: 8px;
+    max-width: 440px;
+    margin-block: 8px;
+    gap: 6px;
   }
 
   .demo-scenarios button {
-    padding: 8px 12px;
+    padding: 6px;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 999px;
+    font-size: .9rem;
+  }
+
+  .demo-scenarios button span,
+  .demo-controls.full .demo-wait,
+  .phone figcaption {
+    display: none;
   }
 
   .demo-controls.full {
     justify-content: center;
     border-radius: var(--r-card);
+    padding: 2px 8px;
+    gap: 2px 8px;
+    font-size: .82rem;
+  }
+
+  .demo-controls.full .demo-clock {
+    font-size: .9rem;
+    min-width: 0;
+  }
+
+  .demo-guide {
+    font-size: .9rem;
+  }
+
+  .frame.phone iframe {
+    height: 650px;
+  }
+
+  .frames {
+    gap: 26px;
   }
 
   .demo-log {

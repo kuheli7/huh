@@ -193,7 +193,7 @@ function JoinCode({ code }: { code: string }) {
         </button>
         <p className="pj-line">Open huh and join with</p>
         <p className="pj-code">{code}</p>
-        <p className="pj-line muted">No name, no sign-up. Only the count is shared.</p>
+        <p className="pj-line muted">No name, no sign-up. Your name is never sent.</p>
         <p className="muted">
           This demo runs in one browser.{' '}
           <a href={`#/join?code=${code}`} target="_blank" rel="noopener">Open the student view in another tab.</a>
@@ -210,6 +210,46 @@ function DemoTag({ simulated }: { simulated: number }) {
 }
 
 // ---------- Live ----------
+
+export function TeacherResponse({ v }: { v: TeacherView }) {
+  const { note, send } = useTeacherCommand()
+  const [pending, setPending] = useState(false)
+  const { recovery, suggestion, acked } = v
+  // Keep the action reachable after the short alert window closes.
+  const recentAlert = v.bars.slice(-6).some((bar) => bar.hot)
+  async function acknowledge() {
+    if (acked || pending) return
+    setPending(true)
+    await send({ type: 'ack', code: v.code })
+    setPending(false)
+  }
+
+  return (
+    <>
+      {!v.over && (suggestion || recentAlert || acked) && (
+        <div className="t-suggestion">
+          {suggestion && <p className="hint"><Lightbulb size={26} aria-hidden /> {suggestion}</p>}
+          <button
+            type="button"
+            className={`btn small t-ack ${acked ? 'ghost' : ''}`}
+            aria-pressed={acked}
+            aria-disabled={acked || pending}
+            onClick={acknowledge}
+          >
+            {acked ? 'Told the class' : 'Going over it again'}
+          </button>
+        </div>
+      )}
+      {recovery && (
+        <p className="t-recovery" aria-live="polite" aria-atomic="true">
+          <strong><RollingCount label={recovery.betterLabel} /></strong> say it's clearer,{' '}
+          <strong><RollingCount label={recovery.stillLabel.toLowerCase()} /></strong> still lost
+        </p>
+      )}
+      {note && <p role="alert" className="error">{note}</p>}
+    </>
+  )
+}
 
 export function TeacherLive() {
   const code = myCode()
@@ -305,24 +345,11 @@ export function TeacherLive() {
           ) : (
             <p className="muted">Reasons show once {PRIVACY_FLOOR} or more students are lost.</p>
           )}
-          {v.suggestion && (
-            <div className="t-suggestion">
-              <p className="hint"><Lightbulb size={26} aria-hidden /> {v.suggestion}</p>
-              <button
-                type="button"
-                className={`btn small t-ack ${v.acked ? 'ghost' : ''}`}
-                aria-pressed={v.acked}
-                aria-disabled={v.acked}
-                onClick={() => !v.acked && send({ type: 'ack', code })}
-              >
-                {v.acked ? 'Told the class' : 'Going over it again'}
-              </button>
-            </div>
-          )}
+          <TeacherResponse key={code} v={v} />
         </section>
 
         <footer className="t-foot">
-          <span className="lock-line"><Lock size={16} aria-hidden /> Anonymous counts only</span>
+          <span className="lock-line"><Lock size={16} aria-hidden /> Counts, reasons and explanations. No names.</span>
           <DemoTag simulated={v.simulated} />
         </footer>
       </main>
@@ -360,6 +387,9 @@ function RevisitRow({ m, lecture, size, send }: RevisitRowProps) {
         <span>at {clockLabel(lecture, m.at)}</span>
         <span>{shownCount(explanations.length)} explanations</span>
         {m.fuzzyLabel && <span className="fuzzy">{m.fuzzyLabel} still fuzzy</span>}
+        {m.answeredLabel !== '0' && (
+          <span><strong>{m.correctLabel}</strong> of {m.answeredLabel.toLowerCase()} answered the check right</span>
+        )}
       </p>
       {open && (
         <div className="rv-more">

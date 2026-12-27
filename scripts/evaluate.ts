@@ -9,6 +9,7 @@ import { simulateClass, type SimConfig, type SimResult } from '../src/lib/sim'
 const config = {
   detector: DETECTOR,
   window: WINDOW,
+  simple: { floor: 4, minShare: 0.05 },
   fixedShare: 0.2,
   privacyFloor: PRIVACY_FLOOR,
   sizes: [12, 32, 60, 180],
@@ -28,15 +29,21 @@ const config = {
 }
 
 // Keep the nesting in plan order. Each condition gets its own consecutive seed block.
-function* conditions() {
-  for (const students of config.sizes)
-    for (const participation of config.participation)
-      for (const noise of config.noise)
+function* conditions(factors = config) {
+  for (const students of factors.sizes)
+    for (const participation of factors.participation)
+      for (const noise of factors.noise)
         for (const delay of config.delays)
           for (const { code, topics } of config.lectures)
             for (const plants of config.plants)
               for (const hardness of config.hardness)
                 yield { students, participation, noise, delay, code, topics: topics.slice(0, plants), hardness }
+}
+
+// Same window and minimums as the deployed rule, independent of earlier windows.
+function simpleAlertMinutes(taps: SimResult['taps'], last: number, students: number) {
+  const threshold = Math.max(config.simple.floor, Math.ceil(config.simple.minShare * students))
+  return windowSeries(taps, last).map(n => n >= threshold)
 }
 
 function counts() {
@@ -77,9 +84,9 @@ function score(lecture: Lecture, sim: SimResult, alerts: boolean[], detectable?:
   return result
 }
 
-const rules = ['detector', 'fixed'] as const
+const rules = ['detector', 'simple', 'fixed'] as const
 function totals() {
-  return { lectures: 0, planted: 0, emptyPlants: 0, detectable: 0, detector: counts(), fixed: counts() }
+  return { lectures: 0, planted: 0, emptyPlants: 0, detectable: 0, detector: counts(), simple: counts(), fixed: counts() }
 }
 type Totals = ReturnType<typeof totals>
 
@@ -109,15 +116,17 @@ function summary({ detectable, ...row }: Totals) {
   }
   // The detector always needs four students. The fixed rule can alert on three.
   assert.equal(row.detector.caughtDetectable, row.detector.caught)
+  assert.equal(row.simple.caughtDetectable, row.simple.caught)
+  assert.ok(row.detector.caught <= row.simple.caught)
   const misses = row.planted - row.detector.caught
   function amongDetectable({ caughtDetectable }: ReturnType<typeof counts>) {
     return { caught: caughtDetectable, recall: detectable ? caughtDetectable / detectable : null }
   }
   return {
-    ...row, detector: metrics(row.detector), fixed: metrics(row.fixed),
+    ...row, detector: metrics(row.detector), simple: metrics(row.simple), fixed: metrics(row.fixed),
     postHoc: {
       detectable, share: detectable / row.planted,
-      detector: amongDetectable(row.detector), fixed: amongDetectable(row.fixed),
+      detector: amongDetectable(row.detector), simple: amongDetectable(row.simple), fixed: amongDetectable(row.fixed),
       shareOfMissesBelowFloor: misses ? (row.planted - detectable) / misses : null,
     },
   }
@@ -141,34 +150,40 @@ function* simulations(condition: typeof grid[number], firstSeed: number) {
   }
 }
 
-const rows = grid.map((condition, i) => {
-  const { students, topics } = condition
-  const firstSeed = config.firstSeed + i * config.seedsPerCondition
-  const row = totals()
-  for (const { lecture, sim, last } of simulations(condition, firstSeed)) {
-    const detectable = detectableTopics(lecture, sim)
-    add(row, {
-      lectures: 1,
-      planted: sim.onset.size,
-      emptyPlants: topics.filter(name => sim.lostBy.get(name)?.size === 0).length,
-      detectable: detectable.size,
-      detector: score(lecture, sim, alertMinutes(sim.taps, last, students, config.detector), detectable),
-      fixed: score(lecture, sim, fixedAlertMinutes(sim.taps, last, students, config.fixedShare), detectable),
-    })
-  }
-  return { condition, firstSeed, row }
-})
+function evaluate(factors: typeof config) {
+  const rows = Array.from(conditions(factors), (condition, i) => {
+    const { students, topics } = condition
+    const firstSeed = factors.firstSeed + i * config.seedsPerCondition
+    const row = totals()
+    for (const { lecture, sim, last } of simulations(condition, firstSeed)) {
+      const detectable = detectableTopics(lecture, sim)
+      add(row, {
+        lectures: 1,
+        planted: sim.onset.size,
+        emptyPlants: topics.filter(name => sim.lostBy.get(name)?.size === 0).length,
+        detectable: detectable.size,
+        detector: score(lecture, sim, alertMinutes(sim.taps, last, students, config.detector), detectable),
+        simple: score(lecture, sim, simpleAlertMinutes(sim.taps, last, students), detectable),
+        fixed: score(lecture, sim, fixedAlertMinutes(sim.taps, last, students, config.fixedShare), detectable),
+      })
+    }
+    return { condition, firstSeed, row }
+  })
 
-function pool(students?: number, participation?: number) {
-  const sum = totals()
-  for (const { condition, row } of rows) {
-    if (students !== undefined && condition.students !== students) continue
-    if (participation !== undefined && condition.participation !== participation) continue
-    add(sum, row)
+  function pool(students?: number, participation?: number, noise?: number) {
+    const sum = totals()
+    for (const { condition, row } of rows) {
+      if (students !== undefined && condition.students !== students) continue
+      if (participation !== undefined && condition.participation !== participation) continue
+      if (noise !== undefined && condition.noise !== noise) continue
+      add(sum, row)
+    }
+    return summary(sum)
   }
-  return summary(sum)
+  return { rows, pool }
 }
 
+const { rows, pool } = evaluate(config)
 const overall = pool()
 assert.equal(rows.length, 576)
 assert.equal(overall.lectures, 11_520)
@@ -181,8 +196,9 @@ const bySizeAndParticipation = config.sizes.flatMap(students =>
 const misses = rows.flatMap(({ condition, firstSeed, row }) => {
   const result = summary(row)
   const detector = miss(result.detector)
+  const simple = miss(result.simple)
   const fixed = miss(result.fixed)
-  return detector || fixed ? [{ ...condition, firstSeed, detector, fixed }] : []
+  return detector || simple || fixed ? [{ ...condition, firstSeed, detector, simple, fixed }] : []
 })
 
 const hall = pool(180, 0.35)
@@ -205,8 +221,8 @@ function holdout() {
   const limits = { smallSize: 12, minGainPoints: 10, maxFalsePerLecture: 0.1, maxDropPoints: 2 }
   const results = config.sizes.map(students => {
     const floor = Math.max(privacyFloor, Math.min(detector.floor, Math.ceil(floorShare * students)))
-    const versions = { v1: detector, v2: { ...detector, floor } }
-    const counts = { v1: { caught: 0, falseAlerts: 0 }, v2: { caught: 0, falseAlerts: 0 } }
+    const v2 = { ...detector, floor }
+    const scores = { v1: counts(), v2: counts(), simple: counts(), fixed: counts() }
     let lectures = 0
     let planted = 0
     for (const [i, condition] of grid.entries()) {
@@ -214,18 +230,24 @@ function holdout() {
       for (const { lecture, sim, last } of simulations(condition, firstSeed + i * seedsPerCondition)) {
         lectures++
         planted += sim.onset.size
-        for (const key of ['v1', 'v2'] as const) {
-          const result = score(lecture, sim, alertMinutes(sim.taps, last, students, versions[key]))
-          counts[key].caught += result.caught
-          counts[key].falseAlerts += result.falseAlerts
+        const alerts = {
+          v1: alertMinutes(sim.taps, last, students, detector),
+          v2: alertMinutes(sim.taps, last, students, v2),
+          simple: simpleAlertMinutes(sim.taps, last, students),
+          fixed: fixedAlertMinutes(sim.taps, last, students, config.fixedShare),
+        }
+        for (const key of ['v1', 'v2', 'simple', 'fixed'] as const) {
+          const result = score(lecture, sim, alerts[key])
+          scores[key].caught += result.caught
+          scores[key].falseAlerts += result.falseAlerts
         }
       }
     }
-    function metrics(count: typeof counts.v1) {
-      return { ...count, recall: count.caught / planted, falsePerLecture: count.falseAlerts / lectures }
+    function metrics({ caught, falseAlerts }: typeof scores.v1) {
+      return { caught, falseAlerts, recall: caught / planted, falsePerLecture: falseAlerts / lectures }
     }
-    const gainPoints = 100 * (counts.v2.caught - counts.v1.caught) / planted
-    return { students, lectures, planted, floor, v1: metrics(counts.v1), v2: metrics(counts.v2), gainPoints }
+    const gainPoints = 100 * (scores.v2.caught - scores.v1.caught) / planted
+    return { students, lectures, planted, floor, v1: metrics(scores.v1), simple: metrics(scores.simple), fixed: metrics(scores.fixed), v2: metrics(scores.v2), gainPoints }
   })
   const lectures = results.reduce((n, row) => n + row.lectures, 0)
   const planted = results.reduce((n, row) => n + row.planted, 0)
@@ -239,11 +261,35 @@ function holdout() {
   }
   const adopted = Object.values(checks).every(Boolean)
   console.log('Amendment 1', { checks, adopted })
-  console.table(results.map(({ students, v1, v2, gainPoints }) => ({
-    students, 'v1 recall': v1.recall, 'v2 recall': v2.recall, gainPoints,
-    'v1 false/lecture': v1.falsePerLecture, 'v2 false/lecture': v2.falsePerLecture,
+  console.table(results.map(({ students, v1, simple, fixed, v2, gainPoints }) => ({
+    students, 'v1 recall': v1.recall, 'simple recall': simple.recall, 'fixed recall': fixed.recall, 'v2 recall': v2.recall, gainPoints,
+    'v1 false/lecture': v1.falsePerLecture, 'simple false/lecture': simple.falsePerLecture, 'fixed false/lecture': fixed.falsePerLecture, 'v2 false/lecture': v2.falsePerLecture,
   })))
   return { firstSeed, seedsPerCondition, floorShare, lectures, planted, bySize: results, limits, checks, adopted }
+}
+
+function stressTest(holdoutEnd: number) {
+  const changes = { sizes: [32, 60, 180], participation: [0.35], noise: [0.01, 0.02, 0.03], firstSeed: 3_000_000 }
+  assert.ok(changes.firstSeed >= holdoutEnd)
+  const { rows, pool } = evaluate({ ...config, ...changes })
+  const overall = pool()
+  assert.equal(rows.length, 216)
+  assert.equal(overall.lectures, 4320)
+  assert.equal(overall.planted, 6480)
+  const byNoise = changes.noise.map(noise => ({ noise, ...pool(undefined, undefined, noise) }))
+  const bySizeAndNoise = changes.sizes.flatMap(students =>
+    changes.noise.map(noise => ({ students, noise, ...pool(students, undefined, noise) })),
+  )
+  const { detector, simple, fixed } = overall
+  const predictions = {
+    adaptiveBelowLimit: detector.falsePerLecture < config.maxFalsePerLecture,
+    simpleAboveLimit: simple.falsePerLecture > config.maxFalsePerLecture,
+    fewerAtEachNoise: byNoise.every(row => row.detector.falsePerLecture < row.simple.falsePerLecture),
+    lowerRecall: detector.recall < simple.recall,
+    fixedLowestRecall: fixed.recall < Math.min(detector.recall, simple.recall),
+    fixedFewestFalse: fixed.falsePerLecture < Math.min(detector.falsePerLecture, simple.falsePerLecture),
+  }
+  return { ...changes, seedsPerCondition: config.seedsPerCondition, conditions: rows.length, overall, byNoise, bySizeAndNoise, predictions }
 }
 
 const report = {
@@ -254,23 +300,20 @@ const directory = new URL('../src/data/', import.meta.url)
 mkdirSync(directory, { recursive: true })
 const file = new URL('evaluation.json', directory)
 const previous = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
-const { date, amendment1, ...original } = previous
-const compare = process.argv.includes('--holdout')
-// A holdout run must reproduce the published results before appending to them.
-if (compare && date) assert.deepEqual(report, original)
-const output = {
-  date: compare && date ? date : new Date().toISOString(),
-  ...report,
-  amendment1: compare ? holdout() : amendment1,
-}
+const amendment1 = holdout()
+const amendment2 = stressTest(amendment1.firstSeed + amendment1.lectures)
+const output = { date: previous.date ?? new Date().toISOString(), ...report, amendment1, amendment2 }
+// All runs regenerate both amendments. The holdout flag also verifies reproducibility.
+if (process.argv.includes('--holdout') && previous.amendment2) assert.deepEqual(output, previous)
 writeFileSync(file, JSON.stringify(output, null, 2) + '\n')
 
+const rate = new Intl.NumberFormat('en', { minimumFractionDigits: 4, maximumFractionDigits: 4 })
 console.log(`${overall.lectures} simulated lectures, ${overall.planted} planted topics`)
 console.table([...bySize, { students: 'All', ...overall }].flatMap(row =>
   rules.map(rule => ({
     students: row.students, rule,
     recall: (row[rule].recall * 100).toFixed(2) + '%',
-    'false/lecture': row[rule].falsePerLecture.toFixed(4),
+    'false/lecture': rate.format(row[rule].falsePerLecture),
     'mean minutes': row[rule].meanMinutes?.toFixed(2) ?? 'n/a',
   })),
 ))
@@ -284,8 +327,19 @@ console.table([...bySizeAndParticipation, { students: 'All', participation: null
   students: row.students, participation: percent(row.participation),
   detectable: row.postHoc.detectable, share: percent(row.postHoc.share),
   'detector recall': percent(row.postHoc.detector.recall),
+  'simple recall': percent(row.postHoc.simple.recall),
   'fixed recall': percent(row.postHoc.fixed.recall),
-  'detector false/lecture': row.detector.falsePerLecture.toFixed(4),
-  'fixed false/lecture': row.fixed.falsePerLecture.toFixed(4),
+  'detector false/lecture': rate.format(row.detector.falsePerLecture),
+  'simple false/lecture': rate.format(row.simple.falsePerLecture),
+  'fixed false/lecture': rate.format(row.fixed.falsePerLecture),
 })))
 console.log('Detector misses below the floor:', percent(overall.postHoc.shareOfMissesBelowFloor))
+
+console.log("Post-hoc stress test. Added after a reviewer's comparison", amendment2.predictions)
+console.table([...amendment2.bySizeAndNoise, ...amendment2.byNoise, amendment2.overall].map(row => ({
+  students: 'students' in row ? row.students : 'All', noise: 'noise' in row ? row.noise : 'All',
+  ...Object.fromEntries(rules.flatMap(rule => [
+    [rule + ' recall', percent(row[rule].recall)],
+    [rule + ' false/lecture', rate.format(row[rule].falsePerLecture)],
+  ])),
+})))

@@ -2,54 +2,50 @@
 
 [Try the demo](https://kuheli7.github.io/huh/#/demo?code=DB4K) · [View the code](https://github.com/kuheli7/huh)
 
-## Inspiration
+## Where I lost the thread
 
-Imagine a lecture on databases. The teacher has just explained why a student’s name depends on only part of a table’s key. You’re still trying to work out what a key is. By the time you can put the question into words, the class has moved on.
+At 10:23, I’m staring at a table of marks. The key is roll number and subject. The teacher says the student’s name depends on only part of that key. I need both columns to find my marks. Why would I need just one to find my name?
 
-As a student, I wanted a way to say I’d lost the thread while I was still figuring out why. If everyone stays quiet, the teacher might only discover the gap when marking the exam. And by revision week, how do I find the exact example that lost me?
+A tap has two jobs. It tells the teacher when to pause, and it saves the student a place to start revising.
 
-I built Huh on my own for ConstructEd 2026. I wanted one tap to tell the teacher when to pause and save my place for revision.
+## The tap that tips the count
 
-## What it does
+In this simulated database lecture, seven classmates have tapped in the last two minutes. The teacher’s screen is quiet. I tap **I’m lost**. Eight of us in a room of 32 is enough to trigger the alert. I choose **The example**.
 
-I join a lecture with a code and tap **I’m lost**. I can leave it there or pick a reason. In the database demo, I choose **The example**. The teacher sees that 9 of 32 students tapped in the last two minutes during *Partial dependency*. Huh suggests trying a different example. When the teacher taps **Going over it again**, I see that on my phone.
+The teacher taps **Going over it again** and covers the subject column. My marks could change from one subject to the next. My name stays the same.
 
-After class, Huh asks a classmate who didn’t tap during that topic to explain it in a line. One demo explanation uses a table keyed by roll number and subject. You only need the roll number to find the student’s name. Suddenly “part of a key” has a concrete meaning.
+My phone asks **Better now?** I can answer without raising my hand. The teacher sees how many of us say it helped and how many are still stuck.
 
-I can tap **This helped** and save a private note. The teacher can tick a correct explanation, hide a misleading one and share the topics to revisit next class.
+## The line I come back to
 
-Three weeks later, Huh asks **Makes sense now?** I try to explain it from memory before revealing the reply. If I choose **Still fuzzy**, I get another chance before the exam.
+After class, I open *Partial dependency* in **My lost moments**. The teacher has checked this demo classmate’s explanation.
 
-## How we built it
+> If the key is (roll no, subject), student name only needs roll no.
 
-I built the screens in React and TypeScript with Vite. One engine checks each command and builds separate views. The teacher gets counts for taps. Each student gets their own saved moments. I use the same engine in the browser demo and on a Node WebSocket server.
+Three weeks later, Huh gives me a table keyed by student ID and course ID. A student’s name stays the same across courses. Which ID does the name need?
 
-I used AI image tools for the felt creature artwork. All demo and evaluation data is synthetic.
+I pick **Only student_id**. I can say why now. Changing the course won’t change the student’s name. The teacher can see how many answered correctly.
 
-## Challenges we ran into
+## What students and teachers told me
 
-In a lab of twelve, even a small count can draw attention to someone. I made the teacher’s screen show **A few** when just one or two students tap and hold back the reasons until three students tap.
+<!-- fill from docs/user-study.md after real sessions; do not invent -->
 
-In a hall of 180, waiting for a fifth of the room to tap can mean waiting through the whole lecture. I built an alert that compares the last two minutes with the class’s usual level. It also needs at least four students and five percent of the room.
+## How I built it
 
-## Accomplishments that we're proud of
+I built Huh in React and TypeScript for ConstructEd 2026. The hosted demo runs the engine in the browser with simulated latency. `npm run server` runs the same engine on a real WebSocket server. The demo data is synthetic. I used AI tools for the felt artwork.
 
-I can show both sides of the same tap, right down to the teacher’s reply appearing on the phone. Even if the room stays quiet and there’s no alert, the student still gets a place to start revising.
+The engine receives a random tab ID. The teacher gets counts, reason categories, explanations and check aggregates without student IDs. Positive tap and check counts under 3 read **A few**. Small rooms and identifying details in explanation text can still reveal someone. The demo stores the room in the browser.
 
-## What we learned
+## How often the alert worked
 
-I wrote down my predictions before testing both rules on the same 11,520 simulated lectures. Huh caught 36.8% of planted hard topics. A fixed 20% rule caught 2.6% and produced fewer false alerts.
+Huh caught **36.8%** of planted hard topics across 11,520 simulated lectures and **24.7%** at the demo size of 32. Simple requires four students and 5% of the room. Huh also checks the class’s usual tap rate.
 
-I overestimated the hall result. With 180 students and a 35% chance of tapping when lost, I predicted at least 85% recall and got 62.9%. In classes of twelve, Huh caught just 1.5% against the fixed rule’s 8.6%.
+| Rule | Recall | False alerts per lecture | Noisy recall | Noisy false alerts per lecture |
+| --- | ---: | ---: | ---: | ---: |
+| Adaptive (Huh) | 36.8% | 0.0213 | 25.6% | 0.5377 |
+| Simple | 38.7% | 0.0232 | 84.4% | 2.6692 |
+| Fixed 20% | 2.6% | 0.0014 | 2.4% | 0.0095 |
 
-Looking back at all the misses, I found that 84% never reached four students tapping within two minutes. A quiet screen is a poor reason to assume everyone understands.
+**Post-hoc stress test. Added after a reviewer's comparison.** In 4,320 noisy lectures, adaptation reduced false alerts but missed the target of fewer than 0.5 per lecture. Stray taps could count as hits. [Full results and limits](evaluation-results.md)
 
-I tested a minimum of three students on 11,520 new simulated lectures. In classes of twelve, recall rose from 1.88% to 9.05%. False alerts stayed below my limit and larger classes saw no change. I kept the original rule because the gain of 7.18 percentage points fell short of the 10 I’d set before the test.
-
-## What's next for Huh
-
-I want to test a different alert threshold for small classes, add teacher sign-in and run a pilot in one course. I’d measure time to a teacher’s response and the share of saved moments still marked fuzzy before the exam. The simulation can’t tell me whether students learn more.
-
-## Built with
-
-React, TypeScript, Vite, Node.js, WebSockets, ws, BroadcastChannel, localStorage, Vitest, Lucide React
+A quiet teacher screen can hide a lot of confusion. Even when an alert never fires, my tap still takes me back to that table.

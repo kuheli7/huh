@@ -98,21 +98,29 @@
   font-weight: 700;
 }
 
-.evaluation thead tr:last-child,
-.evaluation-planned tbody td:nth-child(3),
-.evaluation tbody td:last-child {
+.evaluation caption {
+  padding-bottom: 10px;
+  text-align: left;
+  font-size: 0.95rem;
   color: var(--ink-2);
 }
 
-.evaluation thead th[scope='colgroup']:last-child,
-.evaluation thead tr:last-child th:nth-child(3),
-.evaluation-posthoc thead tr:last-child th:first-child,
-.evaluation td:nth-last-child(2) {
+.evaluation-results p + p.muted {
+  margin-top: 10px;
+}
+
+.evaluation summary {
+  padding-block: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.evaluation td {
   border-left: 1px solid var(--line);
 }
 
-.evaluation-results:not(.evaluation-amendment) tbody tr:last-child,
-.evaluation-small {
+.evaluation-results:not(.evaluation-amendment) > table tbody tr:last-child,
+.evaluation-amendment tbody tr:first-child {
   background: var(--chip);
   color: var(--chip-ink);
   font-weight: 700;
@@ -134,9 +142,8 @@
   border-radius: inherit;
 }
 
-.evaluation-planned td:nth-child(2) .evaluation-track span,
-.evaluation-amendment td:nth-child(3) .evaluation-track span,
-.evaluation-posthoc td:nth-last-child(2) .evaluation-track span {
+.evaluation-results:not(.evaluation-amendment) td:nth-last-child(3) .evaluation-track span,
+.evaluation-amendment td:last-child .evaluation-track span {
   background: var(--accent);
 }
 
@@ -202,11 +209,8 @@
     padding-inline: 12px;
   }
 
-  .evaluation thead th[rowspan]:first-child {
-    width: 16%;
-  }
-
   .evaluation table {
-    font-size: clamp(13px, 3.75vw, 16px);
+    font-size: clamp(12px, 3.35vw, 16px);
+    overflow-wrap: anywhere;
   }
 }

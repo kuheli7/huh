@@ -1,27 +1,21 @@
 # Huh demo · 2:30
 
-Record the [side-by-side demo](https://kuheli7.github.io/huh/#/demo?code=DB4K) with **Demo data** visible. All class and evaluation data is synthetic. Use a fresh room and one visitor. Keep the original tab open through the review. Read only the narration column, leaving a beat for each change on screen.
+Record [DB4K](https://kuheli7.github.io/huh/#/demo?code=DB4K) in one fresh tab with one visitor. Keep **Demo data** visible throughout. Read only the 265-word narration. All classmates, replies and evaluation data are simulated.
 
 | Time | On screen | Narration |
 | --- | --- | --- |
-| 0:00–0:10 | Start on the phone with DB4K filled in. Press **Join class**. Pull back to show the teacher beside it. | Ever get lost halfway through an example, and by the time you know what to ask, the teacher’s moved on? |
-| 0:10–0:20 | Follow the change to *Partial dependency*. Cut ahead to the clock waiting at 10:23. | I’m in a simulated database lecture. I joined with the code D B four K. No name, no sign-up. |
-| 0:20–0:29 | Tap **I’m lost**, then immediately pause the demo clock at 10:23. Pick **The example**. Hold on the saved time. | I’m stuck on partial dependency. I tap once. That saves my place. I can also say what lost me. |
-| 0:29–0:39 | Frame **9 of 32** and the timeline together. Move down to **Try a different example.** | Nine out of thirty-two tapped in two minutes. One shared engine gives the teacher counts without names. |
-| 0:39–0:49 | Show **The example** leading the reasons. Press **Going over it again**. Cut to the phone’s acknowledgement. | That’s well above this class’s usual level. The alert suggests a different example. My teacher’s going over it again. |
-| 0:49–0:57 | Press **Done** on the phone, then **End class** in the demo controls. Open **My lost moments**. | Class is over. I don’t have to search through fifty minutes of notes. Here’s where I got stuck. |
-| 0:57–1:09 | Expand the additional explanations. Hold on the simulated classmate’s line beginning “If the key is (roll no, subject)”. | A classmate puts it this way. The key has a roll number and a subject. To find the student’s name, I only need the roll number. |
-| 1:09–1:18 | Tap **This helped** on that line. Choose **Add a note**, enter the reminder *Which part of the key do I need?* and save. | That’s what partial means. I mark the line that helped and leave myself a question. That note stays on my device. |
-| 1:18–1:28 | Choose **Jump 3 weeks**, then **Check now**. Hold on **Makes sense now?** with the explanation covered. | Three weeks later, the same topic comes back. Makes sense now? Before I look, can I explain it myself? |
-| 1:28–1:38 | Press **Show the explanation**. Show the top reply and private note. Choose **Still fuzzy** and hold on the next check date. | I can check my answer against a classmate’s explanation. Still fuzzy? These spaced checks give me another try in two days. |
-| 1:38–1:49 | On the teacher’s screen, choose **See what to revisit**. Show *Partial dependency* first and **A few still fuzzy**. Expand it and tick **Correct** on the roll number example. | The teacher can see where we’re still stuck. Partial dependency tops the list. They can check a good explanation or hide a misleading one. |
-| 1:49–1:58 | Return the phone to **My moments**. Choose **Share recap** on the teacher’s screen. Show **Next class goes over** on the phone. | The teacher shares the recap. Now I can see what we’ll go over together next class. |
-| 1:58–2:11 | Switch to ECO1 and join on the phone. Cut to 9:33, tap and pause. Frame the alert for *Cross-price elasticity* and **12 of 180**. | Here’s a bigger room. A seeded simulator lets me replay the same economics lecture. Twelve out of a hundred and eighty is enough to stand out here. |
-| 2:11–2:23 | Cut to [Evaluation](https://kuheli7.github.io/huh/#/evaluation). Hold on the hall prediction above the first table, including the 35% participation setting. | In this hall test, I expected to catch at least eighty-five percent of the hard topics. I caught about sixty-three percent. |
-| 2:23–2:30 | Return to the bell and the teacher’s reply side by side. Close on *Huh · ConstructEd 2026* and `kuheli7.github.io/huh/`. | Huh gives me a quiet way to ask for help, and a place to come back to. |
+| 0:00–0:07 | Open on the partial dependency slide and a marks table. | By the time I can put my confusion into words, the class has moved on. |
+| 0:07–0:23 | Show a roll number repeated across subjects. Cut to the joined phone and teacher at 10:23. | I’m stuck on partial dependency. In this table, my roll number and subject together identify my marks. So why does my name depend on just part of that key? |
+| 0:23–0:38 | Hold on seven and no alert. Tap **I’m lost** at 10:23. Capture the alert, pause immediately and choose **The example**. | Seven classmates have already tapped. Watch the teacher’s screen as I tap. Eight of us in two minutes. That sets off the alert and saves my place. |
+| 0:38–0:53 | Show the suggestion. Choose **Going over it again**. Cover the subject column on the marks table. | I choose the example. My teacher’s going over it again. This time she covers the subject column. My marks might change across subjects. My name stays the same. |
+| 0:53–1:05 | Answer **Better now?** Resume the demo clock for the simulated replies. Hold on the teacher’s group totals. | My phone asks, “Better now?” I say yes. My teacher sees how many feel better and how many are still stuck, without names. |
+| 1:05–1:24 | End class. Show a full-screen **After class** card. Expand the topic in the teacher recap. Check the roll number reply. Find the same checked line on the phone. | After class, I open the moment I saved. A classmate wrote this line, and my teacher checked it. If the key is roll number and subject, the student’s name only needs the roll number. |
+| 1:24–1:40 | Jump three weeks. Hold a full-screen **Three weeks later** card over the changing date. Open the due check. | Three weeks later, I’m revising for the exam. There’s my question again, in a different table. The key is student ID and course ID. |
+| 1:40–1:56 | Let viewers try the question. Select **Only student_id** and show the feedback. | A student has the same name in every course. Which part of the key do I need? Just the student ID. The course tells me nothing more about the name. |
+| 1:56–2:08 | Show the teacher’s aggregate answer and correct counts alongside the earlier recovery totals. Keep small counts masked. | Now my teacher can see how many got the question right. That’s a different check from asking whether the example felt clearer. |
+| 2:08–2:21 | Show [Evaluation](https://kuheli7.github.io/huh/#/evaluation) with the three rules side by side. Highlight overall recall and the demo size. | In simulated lectures, Huh caught about thirty-seven percent of hard topics overall and only a quarter in classes this size. |
+| 2:21–2:30 | Return to the tap and the saved moment. Close on **Huh** and the live URL. | Even when the room stays quiet, I know exactly where to start revising. |
 
 ## Recording notes
 
-- The DB4K clock waits at 10:23. Once you tap, you have five seconds to pause before the count changes. In ECO1, pause within four seconds of tapping at 9:33.
-- Use the existing demo classmate’s explanation. The student who tapped during *Partial dependency* gets a different topic to explain. The review shows the highest-ranked reply, which can differ from the line you marked helpful.
-- The three-week jump advances the demo clock. Leave the date change visible so the viewer can see how the check became due.
+Wait for the demo clock to hold at 10:23. Pause within five seconds after tapping so the example stays on screen. Keep the same student tab open through both time jumps. Use the seeded roll number explanation. Show the group’s replies separately from the application results. The teacher cannot link an individual’s answers across the two checks.

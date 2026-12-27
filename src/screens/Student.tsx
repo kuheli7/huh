@@ -117,7 +117,7 @@ function Shell({
 
 function Tabs({ tab, v }: { tab: Tab; v: StudentView }) {
   const items: { id: Tab; label: string; Icon: LucideIcon; dot: boolean }[] = [
-    { id: 'class', label: 'Class', Icon: BellRing, dot: false },
+    { id: 'class', label: 'Class', Icon: BellRing, dot: v.askBetter },
     { id: 'explain', label: 'Explain', Icon: MessageCircle, dot: v.over && !!v.prompt },
     { id: 'moments', label: 'My moments', Icon: Bookmark, dot: v.moments.some((m) => m.due) },
   ]
@@ -206,7 +206,7 @@ function JoinForm({ initial }: { initial: string }) {
     }
     if (await send({ type: 'join', code, anonId: myId() })) {
       setMyCode(code)
-      go('/class')
+      go(window.parent === window ? '/class' : `/class?code=${code}`)
     }
   }
 
@@ -268,25 +268,40 @@ export function InClass() {
         <h1 className="topic" aria-live="polite">
           {v.topic.name}
         </h1>
+        <Recovery v={v} />
         <div className="bell-wrap">
           <Art name="mascot-peek" className="bell-peek" width={640} height={400} />
           <Bell onClick={tap} disabled={sending || tapping || v.coolingDown} aria-busy={tapping} />
         </div>
         <p className="lock-line">
-          <Lock size={16} aria-hidden /> Only the count is shared.
+          <Lock size={16} aria-hidden /> Your name is never sent.
         </p>
         {!tapping && v.coolingDown && v.lastTap && (
           <p role="status">Counted. Tap again after {clockLabel(v.lecture, v.lastTap.minute + WINDOW)}</p>
         )}
         {v.holding && <p className="demo-tag">Demo paused here until you tap.</p>}
         <ErrorLine error={error} />
-        {v.acked && <AckBanner />}
       </div>
     </Shell>
   )
 }
 
-function AckBanner() {
+function Recovery({ v }: { v: StudentView }) {
+  const { send, sending, error } = useCommand()
+  const reply = (answer: 'yes' | 'no') => send({ type: 'better', code: v.code, anonId: v.me, answer })
+  if (v.askBetter) {
+    return (
+      <section className="card student-recovery" aria-labelledby="better">
+        <h2 id="better" aria-live="polite">Better now?</h2>
+        <div className="row two">
+          <button type="button" className="btn small" disabled={sending} onClick={() => reply('yes')}>Yes</button>
+          <button type="button" className="btn small ghost" disabled={sending} onClick={() => reply('no')}>Still lost</button>
+        </div>
+        <ErrorLine error={error} />
+      </section>
+    )
+  }
+  if (!v.acked || v.over) return null
   return (
     <p className="toast student-ack" role="status">
       Your teacher is going over it again.
@@ -334,7 +349,7 @@ function Saved({
       }
     >
       <div className="stack">
-        {v.acked && <AckBanner />}
+        <Recovery v={v} />
         <div>
           <h2>What happened?</h2>
           <p className="muted">Optional</p>
@@ -397,6 +412,7 @@ function ClassOver({ v, error }: { v: StudentView; error: string }) {
     >
       <div className="stack">
         <h1>Class is over</h1>
+        <Recovery v={v} />
         <p className="muted">Help a classmate, or look back at what lost you.</p>
         <ErrorLine error={error} />
         {v.recap && <Recap topics={v.recap} />}
@@ -679,16 +695,17 @@ export function Review() {
   const hasMoments = v.moments.length > 0
 
   return (
-    <Shell v={v} tab="moments" band={<Art name="mascot-sit" className="band-art" width={640} height={640} />}>
+    <Shell v={v} tab="moments" band={<Art name="mascot-sit" className={current?.check ? 'band-art check-art' : 'band-art'} width={640} height={640} />}>
       <div className="stack">
         {current ? (
           <>
-            <h1>Makes sense now?</h1>
+            <h1>{current.check ? 'Quick check' : 'Makes sense now?'}</h1>
             <ReviewCard
               key={`${code}:${current.topic.name}:${v.day}:${current.checks}`}
               v={v}
               current={current}
               sending={sending}
+              onChoice={(choice) => send({ type: 'answer', code, anonId: v.me, topic: current.topic.name, choice })}
               onAnswer={(answer) => send({ type: 'review', code, anonId: v.me, topic: current.topic.name, answer })}
             />
           </>
@@ -731,47 +748,100 @@ function ReviewCard({
   v,
   current,
   sending,
+  onChoice,
   onAnswer,
 }: {
   v: StudentView
   current: StudentMomentView
   sending: boolean
+  onChoice: (choice: number) => Promise<boolean>
   onAnswer: (answer: 'yes' | 'fuzzy') => Promise<boolean>
 }) {
-  const [revealed, setRevealed] = useState(false)
+  const [showExplanation, setShowExplanation] = useState(false)
+  // A later check-in starts with a fresh question, even if the view already has the key.
+  const [attemptsBefore, setAttemptsBefore] = useState(current.attempts)
+  const [picked, setPicked] = useState<number | null>(null)
   const note = useNote(v.code, current.topic.name)
   const top = current.explanations[0]
-
-  const answer = async (choice: 'yes' | 'fuzzy') => {
-    if (await onAnswer(choice)) setRevealed(false)
-  }
+  const { check, lastCorrect } = current
+  const revealed = check ? current.attempts > attemptsBefore : showExplanation
 
   return (
     <div className="card review">
       <h2 className="h3">{current.topic.name}</h2>
       <p className="muted">{agoLabel(v.day)}</p>
-      {current.topic.slide && <blockquote className="quote">{current.topic.slide}</blockquote>}
+      {check ? (
+        <p className="check-question">{check.question}</p>
+      ) : current.topic.slide && <blockquote className="quote">{current.topic.slide}</blockquote>}
       <div className={`student-reveal ${revealed ? 'revealed' : ''}`} aria-live="polite">
-        {!revealed ? (
+        {check && !revealed ? (
+          check.options.map((option, i) => (
+            <button
+              key={i}
+              type="button"
+              className="btn ghost block check-option"
+              disabled={sending}
+              onClick={async () => {
+                if (await onChoice(i)) setPicked(i)
+              }}
+            >
+              {option}
+            </button>
+          ))
+        ) : !revealed ? (
           <>
             <p>Explain it to yourself first.</p>
-            <button type="button" className="btn ghost block" onClick={() => setRevealed(true)}>
+            <button type="button" className="btn ghost block" onClick={() => setShowExplanation(true)}>
               Show the explanation
             </button>
           </>
         ) : (
           <>
-            {top ? <p className="expl-line">{top.text}</p> : <p className="muted">No explanations yet.</p>}
+            {check && (
+              <>
+                <strong role="status">{lastCorrect ? 'That’s right.' : 'Not quite.'}</strong>
+                <ul className="check-feedback">
+                  {check.options.map((option, i) => (
+                    <li key={i}>
+                      <strong>{option}</strong>
+                      {i === check.answer && <span className="chip"><Check size={15} aria-hidden /> Correct</span>}
+                      {i === picked && !lastCorrect && <span className="muted"> Your pick</span>}
+                      <p className="muted">{check.why?.[i]}</p>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {top ? (
+              <>
+                <p className="expl-line">{top.text}</p>
+                {top.checked && <span className="chip student-checked"><Check size={16} aria-hidden /> Checked by your teacher</span>}
+              </>
+            ) : <p className="muted">No explanations yet.</p>}
             {note && (
               <p className="note">
                 <NotebookPen size={18} aria-hidden /> {note}
               </p>
             )}
+            {check && lastCorrect === false && (
+              <button
+                type="button"
+                className="link"
+                disabled={sending}
+                onClick={() => {
+                  setPicked(null)
+                  setAttemptsBefore(current.attempts)
+                }}
+              >
+                Try again
+              </button>
+            )}
+            {check && <h3>Makes sense now?</h3>}
             <div className="row two">
-              <button type="button" className="btn" disabled={sending} onClick={() => answer('yes')}>
+              <button type="button" className="btn" disabled={sending} onClick={() => onAnswer('yes')}>
                 Yes
               </button>
-              <button type="button" className="btn ghost" disabled={sending} onClick={() => answer('fuzzy')}>
+              <button type="button" className="btn ghost" disabled={sending} onClick={() => onAnswer('fuzzy')}>
                 Still fuzzy
               </button>
             </div>

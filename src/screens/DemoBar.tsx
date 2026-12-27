@@ -1,7 +1,7 @@
 import { Pause, Play } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Command } from '../lib/engine'
-import { clockLabel } from '../lib/lecture'
+import { clockLabel, shownCount } from '../lib/lecture'
 import { dispatch, myCode, useTeacherView } from '../lib/store'
 import './demo.css'
 
@@ -78,7 +78,7 @@ export default function DemoBar() {
     <div className="demobar">
       <div className="demobar-row">
         <span aria-live="polite">
-          Demo{v && <span className="demobar-detail"> class, {v.simulated} simulated students</span>}
+          Demo{v && <span className="demobar-detail"> class, {shownCount(v.simulated).toLowerCase()} simulated students</span>}
         </span>
         <button type="button" className="link" aria-expanded={open} aria-pressed={open} onClick={() => setOpen(!open)}>
           {open ? 'Hide controls' : 'Controls'}

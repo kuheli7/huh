@@ -21,9 +21,18 @@ function taps(rows: [string, number, Reason?][], prefix: string): Tap[] {
   return rows.map(([anonId, minute, reason], i) => ({ id: `${prefix}-${i}`, anonId, minute, reason }))
 }
 
+/** Demo topics double as create-command templates. Keep their local answer keys
+ * accessible as topic.check, but out of object spreads and JSON on the wire. */
+function demoLecture(lecture: Lecture): Lecture {
+  for (const topic of lecture.topics) {
+    if (topic.check) Object.defineProperty(topic, 'check', { enumerable: false })
+  }
+  return lecture
+}
+
 // ---------- 1. A normal lecture: DBMS, 32 students ----------
 
-const DBMS: Lecture = {
+const DBMS = demoLecture({
   code: 'DB4K',
   course: 'DBMS',
   title: 'Normalisation',
@@ -36,16 +45,53 @@ const DBMS: Lecture = {
     { name: 'Why normalise', start: 0, end: 8, slide: 'The same fact stored twice drifts out of sync.' },
     { name: 'Functional dependencies', start: 8, end: 16, slide: 'If you know X, you always know Y.' },
     { name: '1NF', start: 16, end: 20, slide: 'Every cell holds one value.' },
-    { name: 'Partial dependency', start: 20, end: 30, slide: 'A non-key column depends on only part of a composite key.' },
-    { name: 'Transitive dependency', start: 30, end: 42, slide: 'A non-key column depends on another non-key column.' },
-    { name: 'BCNF', start: 42, end: 48, slide: 'Every determinant must be a candidate key.' },
+    {
+      name: 'Partial dependency', start: 20, end: 30, slide: 'A non-key column depends on only part of a composite key.',
+      check: {
+        question: 'The key is (student_id, course_id). A student has the same name in every course. What does student_name need?',
+        options: ['Both IDs', 'Only student_id', 'Only course_id'],
+        answer: 1,
+        why: [
+          'Adding the course tells you nothing more about the student’s name.',
+          'The student ID alone gives the name, so the dependency is partial.',
+          'Students in the same course can have different names.',
+        ],
+      },
+    },
+    {
+      name: 'Transitive dependency', start: 30, end: 42, slide: 'A non-key column depends on another non-key column.',
+      check: {
+        question: 'Each student belongs to one department. Each department has one head. How does student_id determine the head?',
+        options: ['Through the department', 'Through part of student_id', 'It cannot determine the head'],
+        answer: 0,
+        why: [
+          'The student ID gives the department, which gives the head.',
+          'The student ID is a single column, so there is no smaller part of this key.',
+          'Following both links gives exactly one head for each student.',
+        ],
+      },
+    },
+    {
+      name: 'BCNF', start: 42, end: 48, slide: 'Every determinant of a non-trivial dependency must be a superkey.',
+      check: {
+        question: 'In BCNF, what must be true if X determines a column outside X?',
+        options: ['X is a single column', 'X is a minimal key', 'X is a superkey'],
+        answer: 2,
+        why: [
+          'Several columns can determine a value together.',
+          'A superkey can include extra columns and still satisfy BCNF.',
+          'Every such X must identify a whole row.',
+        ],
+      },
+    },
     { name: 'Recap', start: 48, end: 50, slide: 'One fact, one place.' },
   ],
-}
+})
 
 const DBMS_TAPS = taps(
   [
     ['s05', 2],
+    ['s16', 2],
     ['s11', 6, 'word'],
     ['s14', 9],
     ['s02', 10, 'word'],
@@ -56,20 +102,20 @@ const DBMS_TAPS = taps(
     ['s09', 13, 'word'],
     ['s30', 14],
     ['s12', 17],
+    ['s25', 17],
     ['s27', 19, 'fast'],
     ['s04', 20],
     ['s08', 21, 'fast'],
-    // The planted spike: partial dependency, 10:22 to 10:23.
+    // Seven taps at 10:22–10:23. The visitor supplies the eighth.
     ['s01', 22, 'example'],
     ['s06', 22, 'fast'],
     ['s13', 22, 'example'],
     ['s15', 23, 'fast'],
     ['s18', 23, 'word'],
     ['s22', 23, 'example'],
-    ['s26', 23, 'fast'],
     ['s29', 23, 'example'],
     ['s10', 24, 'example'],
-    ['s20', 24],
+    ['s26', 24, 'fast'],
     ['s17', 26, 'fast'],
     ['s24', 28],
     // Transitive dependency, 10:33 to 10:34.
@@ -91,7 +137,7 @@ const DBMS_TAPS = taps(
 )
 
 const DBMS_EXPLANATIONS: Explanation[] = [
-  { id: 'db-x1', anonId: 's03', topic: 'Partial dependency', text: "Half the key is enough, so it's a partial dependency.", helped: ['s01', 's06', 's13', 's15', 's18'] },
+  { id: 'db-x1', anonId: 's03', topic: 'Partial dependency', text: "It depends on only part of the key, not the whole key, so it's a partial dependency.", helped: ['s01', 's06', 's13', 's15', 's18'] },
   { id: 'db-x2', anonId: 's16', topic: 'Partial dependency', text: 'If the key is (roll no, subject), student name only needs roll no.', helped: ['s22', 's26'] },
   { id: 'db-x3', anonId: 's27', topic: 'Partial dependency', text: 'Split the table until every column needs the whole key.', helped: [] },
   { id: 'db-x4', anonId: 's09', topic: 'Transitive dependency', text: 'Roll no gives dept, dept gives HOD. HOD hangs on dept, not on the key.', helped: ['s05'] },
@@ -101,7 +147,7 @@ const DBMS_EXPLANATIONS: Explanation[] = [
 
 // ---------- 2. A small lab: 12 students, where the privacy floor matters ----------
 
-const LAB: Lecture = {
+const LAB = demoLecture({
   code: 'LAB7',
   course: 'OS lab',
   title: 'Deadlocks',
@@ -113,10 +159,22 @@ const LAB: Lecture = {
   topics: [
     { name: 'Resource graphs', start: 0, end: 8, slide: 'A cycle in the graph can mean a deadlock.' },
     { name: 'Four conditions', start: 8, end: 16, slide: 'Mutual exclusion, hold and wait, no preemption, circular wait.' },
-    { name: "Banker's algorithm", start: 16, end: 30, slide: 'Grant a request only if a safe order still exists.' },
+    {
+      name: "Banker's algorithm", start: 16, end: 30, slide: 'Grant a request only if a safe order still exists.',
+      check: {
+        question: 'A valid request fits the available resources. Granting it would leave no safe order. What should the banker do?',
+        options: ['Grant it now', 'Make the process wait', 'Declare a deadlock'],
+        answer: 1,
+        why: [
+          'Having enough resources now does not guarantee every process can finish.',
+          'Wait until granting the request leaves a safe order for all processes.',
+          'An unsafe state means deadlock is possible, but it may never happen.',
+        ],
+      },
+    },
     { name: 'Recovery', start: 30, end: 40, slide: 'Kill a process or take its resources back.' },
   ],
-}
+})
 
 const LAB_TAPS = taps(
   [
@@ -124,11 +182,10 @@ const LAB_TAPS = taps(
     ['s09', 11, 'word'],
     ['s02', 12, 'word'],
     ['s07', 19],
-    // Banker's algorithm, 14:21 to 14:22: 4 of 11 simulated students.
+    // Three simulated students tap before the visitor.
     ['s01', 21, 'example'],
     ['s05', 21, 'track'],
     ['s08', 22, 'example'],
-    ['s11', 22, 'track'],
     ['s03', 25, 'example'],
     ['s06', 34],
   ],
@@ -142,7 +199,7 @@ const LAB_EXPLANATIONS: Explanation[] = [
 
 // ---------- 3. A big hall: 180 students, few of whom tap ----------
 
-const HALL: Lecture = {
+const HALL = demoLecture({
   code: 'ECO1',
   course: 'ECO101',
   title: 'Price elasticity',
@@ -155,13 +212,37 @@ const HALL: Lecture = {
     { name: 'Demand recap', start: 0, end: 8, slide: 'Price up, quantity demanded down.' },
     { name: 'The elasticity formula', start: 8, end: 18, slide: '% change in quantity / % change in price.' },
     { name: 'Elastic or inelastic', start: 18, end: 28, slide: 'Above 1 in size: elastic. Below 1: inelastic.' },
-    { name: 'Cross-price elasticity', start: 28, end: 40, slide: 'How demand for one good moves with the price of another.' },
-    { name: 'Tax incidence', start: 40, end: 50, slide: 'Whoever is less elastic pays more of the tax.' },
+    {
+      name: 'Cross-price elasticity', start: 28, end: 40, slide: 'How demand for one good moves with the price of another.',
+      check: {
+        question: 'A rise in the price of tea makes people buy more coffee. What sign is the cross-price elasticity?',
+        options: ['Negative', 'Zero', 'Positive'],
+        answer: 2,
+        why: [
+          'A negative value would mean people buy less coffee as tea gets pricier.',
+          'Zero would mean the price of tea leaves coffee demand unchanged.',
+          'Both changes are positive, so the goods are substitutes.',
+        ],
+      },
+    },
+    {
+      name: 'Tax incidence', start: 40, end: 50, slide: 'Whoever is less elastic pays more of the tax.',
+      check: {
+        question: 'In a competitive market, demand is less elastic than supply. Who bears more of a small tax per unit?',
+        options: ['Buyers', 'Sellers', 'Both equally'],
+        answer: 0,
+        why: [
+          'Buyers find it harder to cut back, so they bear more of the tax.',
+          'Sellers can adjust quantity more easily, so they bear less.',
+          'An even split would require equal elasticities in magnitude.',
+        ],
+      },
+    },
   ],
-}
+})
 
 export const HALL_SIM: SimConfig = {
-  seed: 20261228,
+  seed: 20261233,
   students: 179,
   participation: 0.35,
   noise: 0.0025,

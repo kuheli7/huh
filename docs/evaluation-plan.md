@@ -61,3 +61,26 @@ In the first run, v1 caught 1.5% of planted topics in classes of 12. The fixed r
 Otherwise keep v1 and report v2 as rejected.
 
 **Predictions.** At size 12, I predict 1.5% recall for v1 and 8.5% for v2, a gain of 7 percentage points. I expect 0.005 false alerts per lecture for v2 at that size and a recall change of 0 points at each larger size. I predict rejection because the gain falls short of 10 points.
+
+## Amendment 2
+
+**Post-hoc stress test. Added after a reviewer's comparison.**
+
+The original predictions were pre-specified. The plan and results were committed together, so the git history cannot prove when the predictions were written. The reviewer had already reported the simple rule’s original-grid results when this amendment was written.
+
+**Fair comparison.** Run all three rules on identical taps. The new simple rule requires at least 4 distinct students and at least 5% of the room in the same two-minute window, with no adjustment for past taps. Implement it in the evaluation script. Reuse the original 11,520 lectures for comparison. Show the three rules on the Amendment 1 holdout too, without changing its v1 versus v2 decision.
+
+**Stress test.** Keep the original factor order, lecture outlines, delays, planted topics, hardness and scoring. Replace class sizes with 32, 60 and 180, participation with 0.35 and stray tap probabilities with 0.01, 0.02 and 0.03 per student-minute. Use 20 fresh seeds per condition, from `3000000 + 20 * i` through `3000019 + 20 * i` for zero-based condition index `i`. This yields 216 conditions, 4,320 paired lectures and 6,480 planted topics. Pool counts before division overall, by noise level and by size and noise together. Report recall and false alerts per lecture for all three rules, including any failures. Report early hits because unrelated taps can earn recall credit.
+
+**Predictions before the stress run.** I expect adaptation to keep false alerts below 0.5 per lecture overall, while the simple rule exceeds 0.5 and floods the teacher with alerts. I predict fewer false alerts for the adaptive rule than the simple rule at each pooled noise level, at the cost of lower overall recall. I expect the 20% rule to have the lowest overall recall and fewest false alerts. Compare unrounded rates. This is exploratory and does not change the deployed rule.
+
+**Why these thresholds matter.** These are judgment calls, not teacher-validated limits.
+
+- Below 70% recall, teachers would miss more than three in ten opportunities to pause.
+- Above 0.5 false alerts per lecture, a teacher would face more than one needless interruption every two classes on average. This also defines flooding here.
+- The original prediction of fewer than 0.05 false alerts would mean fewer than one false start in twenty classes.
+- An average delay of at most three minutes aims to catch confusion while the teacher can still revisit the example.
+- The hall and lab percentages were forecasts about class size, not acceptance criteria.
+- Amendment 1 required a ten-point gain so a teacher would catch at least one extra hard topic in ten in a small lab.
+- Its 0.1 cap would limit unnecessary stops to one per ten labs on average.
+- Its two-point tolerance would cost larger classes at most one extra missed topic in fifty.

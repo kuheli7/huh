@@ -77,6 +77,7 @@ export default function Landing() {
           <div className="landing-copy">
             <h1>Wait, what was that?</h1>
             <p>Tap once when you're lost. Your name stays private.</p>
+            <p className="landing-revision">One tap tells your teacher, and saves the moment for revision.</p>
             <div className="landing-actions">
               <a className="btn" href="#/demo">Try the full demo</a>
               <a className="link" href="#/join">Join a class</a>
