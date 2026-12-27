@@ -24,6 +24,29 @@ function Recall({ value }: { value: number }) {
   )
 }
 
+function ComparisonHeader({ first, second }: { first: string; second: string }) {
+  return (
+    <>
+      <colgroup span={1} />
+      <colgroup span={2} />
+      <colgroup span={2} />
+      <thead>
+        <tr>
+          <th rowSpan={2} scope="col">Class size</th>
+          <th colSpan={2} scope="colgroup">Recall</th>
+          <th colSpan={2} scope="colgroup">False alerts per lecture</th>
+        </tr>
+        <tr>
+          <th scope="col">{first}</th>
+          <th scope="col">{second}</th>
+          <th scope="col">{first}</th>
+          <th scope="col">{second}</th>
+        </tr>
+      </thead>
+    </>
+  )
+}
+
 function Results() {
   return (
     <section className="card evaluation-results" aria-labelledby="evaluation-results">
@@ -41,22 +64,7 @@ function Results() {
       <p className="muted">Recall is the share of hard topics with an alert. False alerts start outside hard topics.</p>
       <table className="evaluation-planned">
         <caption className="sr-only">Alert rules by class size</caption>
-        <colgroup span={1} />
-        <colgroup span={2} />
-        <colgroup span={2} />
-        <thead>
-          <tr>
-            <th rowSpan={2} scope="col">Class size</th>
-            <th colSpan={2} scope="colgroup">Recall</th>
-            <th colSpan={2} scope="colgroup">False alerts per lecture</th>
-          </tr>
-          <tr>
-            <th scope="col">huh?</th>
-            <th scope="col">{fixedRule}</th>
-            <th scope="col">huh?</th>
-            <th scope="col">{fixedRule}</th>
-          </tr>
-        </thead>
+        <ComparisonHeader first="huh?" second={fixedRule} />
         <tbody>
           {[...bySize, { students: 'All', ...overall }].map(({ students, detector, fixed }) => (
             <tr key={students}>
@@ -145,6 +153,45 @@ function DetectableTopics() {
   )
 }
 
+function Amendment() {
+  const { bySize, lectures, limits, adopted, checks } = data.amendment1
+  const small = bySize.find(row => row.students === limits.smallSize)!
+  return (
+    <section className="card evaluation-results evaluation-amendment" aria-labelledby="evaluation-amendment">
+      <h2 id="evaluation-amendment">Amendment 1</h2>
+      <p>
+        We tested both versions on the same {lectures.toLocaleString('en')} new simulated lectures.
+        For classes of up to {small.students}, v2 lowered the minimum from {config.detector.floor} students to {small.floor}.
+      </p>
+      <p className="quote">
+        <strong>{adopted ? 'We adopted v2.' : 'We rejected v2 and kept v1.'}</strong>{' '}
+        In classes of {small.students}, recall rose by {small.gainPoints.toFixed(2)} percentage points.
+        We required at least {limits.minGainPoints} points.
+      </p>
+      <table>
+        <caption className="sr-only">Holdout results by class size</caption>
+        <ComparisonHeader first="v1" second="v2" />
+        <tbody>
+          {bySize.map(({ students, v1, v2 }) => (
+            <tr key={students} className={students === small.students ? 'evaluation-small' : undefined}>
+              <th scope="row">{students}</th>
+              <Recall value={v1.recall} />
+              <Recall value={v2.recall} />
+              <td>{rate.format(v1.falsePerLecture)}</td>
+              <td>{rate.format(v2.falsePerLecture)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="muted">
+        With {small.students} students, v2 averaged {rate.format(small.v2.falsePerLecture)} false alerts per lecture,
+        {' '}{checks.smallFalseAlerts ? 'within' : 'above'} the limit of {limits.maxFalsePerLecture}.
+        {' '}Recall stayed the same at every larger size. We allowed a drop of up to {limits.maxDropPoints} points.
+      </p>
+    </section>
+  )
+}
+
 export default function Evaluation() {
   return (
     <div className="evaluation">
@@ -165,6 +212,7 @@ export default function Evaluation() {
         </div>
         <Results />
         <DetectableTopics />
+        <Amendment />
         <div className="evaluation-notes">
           <section>
             <h2>Where it misses</h2>

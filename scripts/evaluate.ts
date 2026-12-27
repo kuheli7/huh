@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import {
   alertMinutes, DETECTOR, fixedAlertMinutes, PRIVACY_FLOOR, WINDOW, windowSeries, type Lecture,
 } from '../src/lib/lecture'
@@ -56,7 +56,7 @@ function detectableTopics(lecture: Lecture, sim: SimResult) {
   return detectable
 }
 
-function score(lecture: Lecture, sim: SimResult, alerts: boolean[], detectable: Set<string>) {
+function score(lecture: Lecture, sim: SimResult, alerts: boolean[], detectable?: Set<string>) {
   const result = counts()
   for (const { name, start, end } of lecture.topics) {
     const onset = sim.onset.get(name)
@@ -70,7 +70,7 @@ function score(lecture: Lecture, sim: SimResult, alerts: boolean[], detectable: 
     const first = alerts.indexOf(true, start)
     if (first < 0 || first >= end) continue
     result.caught++
-    if (detectable.has(name)) result.caughtDetectable++
+    if (detectable?.has(name)) result.caughtDetectable++
     result.totalMinutes += first - onset
     if (first < onset) result.early++
   }
@@ -128,23 +128,31 @@ function miss({ recall, falsePerLecture }: ReturnType<typeof summary>['detector'
   return { recall, falsePerLecture }
 }
 
-const rows = Array.from(conditions(), (condition, i) => {
+const grid = Array.from(conditions())
+
+function* simulations(condition: typeof grid[number], firstSeed: number) {
   const { students, participation, noise, delay, code, topics, hardness } = condition
   const lecture = SCENARIOS[code].lecture
   const hard = Object.fromEntries(topics.map(name => [name, hardness]))
-  const firstSeed = config.firstSeed + i * config.seedsPerCondition
-  const row = totals()
   for (let seed = firstSeed; seed < firstSeed + config.seedsPerCondition; seed++) {
     const sim = simulateClass(lecture, { students, participation, noise, delay, hard, seed })
     assert.equal(sim.onset.size, topics.length)
-    const last = lecture.length - 1
+    yield { lecture, sim, last: lecture.length - 1 }
+  }
+}
+
+const rows = grid.map((condition, i) => {
+  const { students, topics } = condition
+  const firstSeed = config.firstSeed + i * config.seedsPerCondition
+  const row = totals()
+  for (const { lecture, sim, last } of simulations(condition, firstSeed)) {
     const detectable = detectableTopics(lecture, sim)
     add(row, {
       lectures: 1,
       planted: sim.onset.size,
       emptyPlants: topics.filter(name => sim.lostBy.get(name)?.size === 0).length,
       detectable: detectable.size,
-      detector: score(lecture, sim, alertMinutes(sim.taps, last, students), detectable),
+      detector: score(lecture, sim, alertMinutes(sim.taps, last, students, config.detector), detectable),
       fixed: score(lecture, sim, fixedAlertMinutes(sim.taps, last, students, config.fixedShare), detectable),
     })
   }
@@ -189,13 +197,73 @@ const predictions = {
   delay: { maxMinutes: 3, held: overall.detector.meanMinutes !== null && overall.detector.meanMinutes <= 3 },
 }
 
+function holdout() {
+  const firstSeed = 2_000_000
+  const { seedsPerCondition, detector, privacyFloor } = config
+  assert.ok(firstSeed >= config.firstSeed + grid.length * seedsPerCondition)
+  const floorShare = 0.25
+  const limits = { smallSize: 12, minGainPoints: 10, maxFalsePerLecture: 0.1, maxDropPoints: 2 }
+  const results = config.sizes.map(students => {
+    const floor = Math.max(privacyFloor, Math.min(detector.floor, Math.ceil(floorShare * students)))
+    const versions = { v1: detector, v2: { ...detector, floor } }
+    const counts = { v1: { caught: 0, falseAlerts: 0 }, v2: { caught: 0, falseAlerts: 0 } }
+    let lectures = 0
+    let planted = 0
+    for (const [i, condition] of grid.entries()) {
+      if (condition.students !== students) continue
+      for (const { lecture, sim, last } of simulations(condition, firstSeed + i * seedsPerCondition)) {
+        lectures++
+        planted += sim.onset.size
+        for (const key of ['v1', 'v2'] as const) {
+          const result = score(lecture, sim, alertMinutes(sim.taps, last, students, versions[key]))
+          counts[key].caught += result.caught
+          counts[key].falseAlerts += result.falseAlerts
+        }
+      }
+    }
+    function metrics(count: typeof counts.v1) {
+      return { ...count, recall: count.caught / planted, falsePerLecture: count.falseAlerts / lectures }
+    }
+    const gainPoints = 100 * (counts.v2.caught - counts.v1.caught) / planted
+    return { students, lectures, planted, floor, v1: metrics(counts.v1), v2: metrics(counts.v2), gainPoints }
+  })
+  const lectures = results.reduce((n, row) => n + row.lectures, 0)
+  const planted = results.reduce((n, row) => n + row.planted, 0)
+  assert.equal(lectures, overall.lectures)
+  assert.equal(planted, overall.planted)
+  const small = results.find(row => row.students === limits.smallSize)!
+  const checks = {
+    smallRecall: small.gainPoints >= limits.minGainPoints,
+    smallFalseAlerts: small.v2.falsePerLecture <= limits.maxFalsePerLecture,
+    otherRecall: results.every(row => row === small || row.gainPoints >= -limits.maxDropPoints),
+  }
+  const adopted = Object.values(checks).every(Boolean)
+  console.log('Amendment 1', { checks, adopted })
+  console.table(results.map(({ students, v1, v2, gainPoints }) => ({
+    students, 'v1 recall': v1.recall, 'v2 recall': v2.recall, gainPoints,
+    'v1 false/lecture': v1.falsePerLecture, 'v2 false/lecture': v2.falsePerLecture,
+  })))
+  return { firstSeed, seedsPerCondition, floorShare, lectures, planted, bySize: results, limits, checks, adopted }
+}
+
 const report = {
-  date: new Date().toISOString(), config, conditions: rows.length,
+  config, conditions: rows.length,
   overall, bySize, byParticipation, bySizeAndParticipation, predictions, misses,
 }
 const directory = new URL('../src/data/', import.meta.url)
 mkdirSync(directory, { recursive: true })
-writeFileSync(new URL('evaluation.json', directory), JSON.stringify(report, null, 2) + '\n')
+const file = new URL('evaluation.json', directory)
+const previous = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
+const { date, amendment1, ...original } = previous
+const compare = process.argv.includes('--holdout')
+// A holdout run must reproduce the published results before appending to them.
+if (compare && date) assert.deepEqual(report, original)
+const output = {
+  date: compare && date ? date : new Date().toISOString(),
+  ...report,
+  amendment1: compare ? holdout() : amendment1,
+}
+writeFileSync(file, JSON.stringify(output, null, 2) + '\n')
 
 console.log(`${overall.lectures} simulated lectures, ${overall.planted} planted topics`)
 console.table([...bySize, { students: 'All', ...overall }].flatMap(row =>
