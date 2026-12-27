@@ -122,7 +122,8 @@ export function effectiveLecture(sc: Scenario, room: Room): Lecture {
 }
 
 export function currentMinute(clock: Clock, now: number, length: number): number {
-  let m = clock.running ? clock.startMinute + Math.floor((now - clock.startedAt) / clock.msPerMinute) : clock.startMinute
+  // A view can be drawn a moment before the command that started the clock was applied: never step back.
+  let m = clock.running ? clock.startMinute + Math.floor(Math.max(0, now - clock.startedAt) / clock.msPerMinute) : clock.startMinute
   if (clock.holdAt !== null) m = Math.min(m, clock.holdAt)
   return Math.max(0, Math.min(m, length))
 }
@@ -305,6 +306,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       return put({ ...room, acks: [...room.acks, minute] }, 'teacher is going over it again')
 
     case 'nextTopic': {
+      if (over) return no(state, 'the lecture is over')
       const i = lecture.topics.findIndex((t) => minute >= t.start && minute < t.end)
       const next = lecture.topics[i + 1]
       if (!next) return no(state, 'already on the last topic')

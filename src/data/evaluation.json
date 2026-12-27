@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-27T22:22:31.795Z",
+  "date": "2026-12-27T22:30:10.416Z",
   "config": {
     "detector": {
       "floor": 4,
@@ -87,6 +87,19 @@
       "recall": 0.02644675925925926,
       "falsePerLecture": 0.001388888888888889,
       "meanMinutes": 3.3304157549234135
+    },
+    "postHoc": {
+      "detectable": 8105,
+      "share": 0.46903935185185186,
+      "detector": {
+        "caught": 6355,
+        "recall": 0.784083898827884
+      },
+      "fixed": {
+        "caught": 149,
+        "recall": 0.01838371375694016
+      },
+      "shareOfMissesBelowFloor": 0.8398169336384439
     }
   },
   "bySize": [
@@ -112,6 +125,19 @@
         "recall": 0.0863425925925926,
         "falsePerLecture": 0.005555555555555556,
         "meanMinutes": 3.3458445040214477
+      },
+      "postHoc": {
+        "detectable": 65,
+        "share": 0.015046296296296295,
+        "detector": {
+          "caught": 65,
+          "recall": 1
+        },
+        "fixed": {
+          "caught": 65,
+          "recall": 1
+        },
+        "shareOfMissesBelowFloor": 1
       }
     },
     {
@@ -136,6 +162,19 @@
         "recall": 0.013425925925925926,
         "falsePerLecture": 0,
         "meanMinutes": 3.4310344827586206
+      },
+      "postHoc": {
+        "detectable": 1068,
+        "share": 0.24722222222222223,
+        "detector": {
+          "caught": 1065,
+          "recall": 0.9971910112359551
+        },
+        "fixed": {
+          "caught": 58,
+          "recall": 0.054307116104868915
+        },
+        "shareOfMissesBelowFloor": 0.9990783410138249
       }
     },
     {
@@ -160,6 +199,19 @@
         "recall": 0.0060185185185185185,
         "falsePerLecture": 0,
         "meanMinutes": 2.8846153846153846
+      },
+      "postHoc": {
+        "detectable": 2711,
+        "share": 0.6275462962962963,
+        "detector": {
+          "caught": 2672,
+          "recall": 0.9856141645149391
+        },
+        "fixed": {
+          "caught": 26,
+          "recall": 0.009590556990040576
+        },
+        "shareOfMissesBelowFloor": 0.9763349514563107
       }
     },
     {
@@ -184,6 +236,19 @@
         "recall": 0,
         "falsePerLecture": 0,
         "meanMinutes": null
+      },
+      "postHoc": {
+        "detectable": 4261,
+        "share": 0.9863425925925926,
+        "detector": {
+          "caught": 2553,
+          "recall": 0.5991551279042479
+        },
+        "fixed": {
+          "caught": 0,
+          "recall": 0
+        },
+        "shareOfMissesBelowFloor": 0.03338992642897567
       }
     }
   ],
@@ -210,6 +275,19 @@
         "recall": 0.004861111111111111,
         "falsePerLecture": 0.0013020833333333333,
         "meanMinutes": 3.642857142857143
+      },
+      "postHoc": {
+        "detectable": 1947,
+        "share": 0.3380208333333333,
+        "detector": {
+          "caught": 890,
+          "recall": 0.4571135079609656
+        },
+        "fixed": {
+          "caught": 1,
+          "recall": 0.0005136106831022085
+        },
+        "shareOfMissesBelowFloor": 0.7829568788501027
       }
     },
     {
@@ -234,6 +312,19 @@
         "recall": 0.016666666666666666,
         "falsePerLecture": 0.0013020833333333333,
         "meanMinutes": 3.2604166666666665
+      },
+      "postHoc": {
+        "detectable": 2685,
+        "share": 0.4661458333333333,
+        "detector": {
+          "caught": 2146,
+          "recall": 0.7992551210428306
+        },
+        "fixed": {
+          "caught": 13,
+          "recall": 0.00484171322160149
+        },
+        "shareOfMissesBelowFloor": 0.8508577753182069
       }
     },
     {
@@ -258,6 +349,19 @@
         "recall": 0.0578125,
         "falsePerLecture": 0.0015625,
         "meanMinutes": 3.324324324324324
+      },
+      "postHoc": {
+        "detectable": 3473,
+        "share": 0.6029513888888889,
+        "detector": {
+          "caught": 3319,
+          "recall": 0.9556579326230924
+        },
+        "fixed": {
+          "caught": 135,
+          "recall": 0.03887129283040599
+        },
+        "shareOfMissesBelowFloor": 0.936911102007374
       }
     }
   ],
@@ -285,6 +389,19 @@
         "recall": 0.019444444444444445,
         "falsePerLecture": 0.005208333333333333,
         "meanMinutes": 3.642857142857143
+      },
+      "postHoc": {
+        "detectable": 1,
+        "share": 0.0006944444444444445,
+        "detector": {
+          "caught": 1,
+          "recall": 1
+        },
+        "fixed": {
+          "caught": 1,
+          "recall": 1
+        },
+        "shareOfMissesBelowFloor": 1
       }
     },
     {
@@ -310,6 +427,19 @@
         "recall": 0.06319444444444444,
         "falsePerLecture": 0.005208333333333333,
         "meanMinutes": 3.318681318681319
+      },
+      "postHoc": {
+        "detectable": 8,
+        "share": 0.005555555555555556,
+        "detector": {
+          "caught": 8,
+          "recall": 1
+        },
+        "fixed": {
+          "caught": 8,
+          "recall": 1
+        },
+        "shareOfMissesBelowFloor": 1
       }
     },
     {
@@ -335,6 +465,19 @@
         "recall": 0.1763888888888889,
         "falsePerLecture": 0.00625,
         "meanMinutes": 3.322834645669291
+      },
+      "postHoc": {
+        "detectable": 56,
+        "share": 0.03888888888888889,
+        "detector": {
+          "caught": 56,
+          "recall": 1
+        },
+        "fixed": {
+          "caught": 56,
+          "recall": 1
+        },
+        "shareOfMissesBelowFloor": 1
       }
     },
     {
@@ -360,6 +503,19 @@
         "recall": 0,
         "falsePerLecture": 0,
         "meanMinutes": null
+      },
+      "postHoc": {
+        "detectable": 82,
+        "share": 0.05694444444444444,
+        "detector": {
+          "caught": 82,
+          "recall": 1
+        },
+        "fixed": {
+          "caught": 0,
+          "recall": 0
+        },
+        "shareOfMissesBelowFloor": 1
       }
     },
     {
@@ -385,6 +541,19 @@
         "recall": 0.002777777777777778,
         "falsePerLecture": 0,
         "meanMinutes": 2.25
+      },
+      "postHoc": {
+        "detectable": 303,
+        "share": 0.21041666666666667,
+        "detector": {
+          "caught": 301,
+          "recall": 0.9933993399339934
+        },
+        "fixed": {
+          "caught": 4,
+          "recall": 0.013201320132013201
+        },
+        "shareOfMissesBelowFloor": 0.9982440737489026
       }
     },
     {
@@ -410,6 +579,19 @@
         "recall": 0.0375,
         "falsePerLecture": 0,
         "meanMinutes": 3.5185185185185186
+      },
+      "postHoc": {
+        "detectable": 683,
+        "share": 0.47430555555555554,
+        "detector": {
+          "caught": 682,
+          "recall": 0.9985358711566618
+        },
+        "fixed": {
+          "caught": 54,
+          "recall": 0.07906295754026355
+        },
+        "shareOfMissesBelowFloor": 0.9986807387862797
       }
     },
     {
@@ -435,6 +617,19 @@
         "recall": 0,
         "falsePerLecture": 0,
         "meanMinutes": null
+      },
+      "postHoc": {
+        "detectable": 476,
+        "share": 0.33055555555555555,
+        "detector": {
+          "caught": 470,
+          "recall": 0.9873949579831933
+        },
+        "fixed": {
+          "caught": 0,
+          "recall": 0
+        },
+        "shareOfMissesBelowFloor": 0.9938144329896907
       }
     },
     {
@@ -460,6 +655,19 @@
         "recall": 0.0006944444444444445,
         "falsePerLecture": 0,
         "meanMinutes": 2
+      },
+      "postHoc": {
+        "detectable": 941,
+        "share": 0.6534722222222222,
+        "detector": {
+          "caught": 931,
+          "recall": 0.9893730074388948
+        },
+        "fixed": {
+          "caught": 1,
+          "recall": 0.0010626992561105207
+        },
+        "shareOfMissesBelowFloor": 0.9803536345776032
       }
     },
     {
@@ -485,6 +693,19 @@
         "recall": 0.017361111111111112,
         "falsePerLecture": 0,
         "meanMinutes": 2.92
+      },
+      "postHoc": {
+        "detectable": 1294,
+        "share": 0.8986111111111111,
+        "detector": {
+          "caught": 1271,
+          "recall": 0.982225656877898
+        },
+        "fixed": {
+          "caught": 25,
+          "recall": 0.019319938176197836
+        },
+        "shareOfMissesBelowFloor": 0.863905325443787
       }
     },
     {
@@ -510,6 +731,19 @@
         "recall": 0,
         "falsePerLecture": 0,
         "meanMinutes": null
+      },
+      "postHoc": {
+        "detectable": 1388,
+        "share": 0.9638888888888889,
+        "detector": {
+          "caught": 337,
+          "recall": 0.24279538904899137
+        },
+        "fixed": {
+          "caught": 0,
+          "recall": 0
+        },
+        "shareOfMissesBelowFloor": 0.0471441523118767
       }
     },
     {
@@ -535,6 +769,19 @@
         "recall": 0,
         "falsePerLecture": 0,
         "meanMinutes": null
+      },
+      "postHoc": {
+        "detectable": 1433,
+        "share": 0.9951388888888889,
+        "detector": {
+          "caught": 906,
+          "recall": 0.6322400558269365
+        },
+        "fixed": {
+          "caught": 0,
+          "recall": 0
+        },
+        "shareOfMissesBelowFloor": 0.013108614232209739
       }
     },
     {
@@ -560,6 +807,19 @@
         "recall": 0,
         "falsePerLecture": 0,
         "meanMinutes": null
+      },
+      "postHoc": {
+        "detectable": 1440,
+        "share": 1,
+        "detector": {
+          "caught": 1310,
+          "recall": 0.9097222222222222
+        },
+        "fixed": {
+          "caught": 0,
+          "recall": 0
+        },
+        "shareOfMissesBelowFloor": 0
       }
     }
   ],

@@ -1,0 +1,91 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { DEFAULT_CODE as code, SCENARIOS } from '../src/lib/scenarios'
+import { startServer } from './index'
+
+// Read the actual client snapshots without mounting a React tree in Node.
+vi.mock('react', () => ({
+  useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) => snapshot(),
+}))
+
+const anonId = 'private-student'
+let server: ReturnType<typeof startServer>
+let remote: typeof import('../src/lib/remote').remote
+
+beforeEach(async () => {
+  server = startServer(0)
+  vi.stubGlobal('window', { location: { search: `?server=ws://127.0.0.1:${server.port}` } })
+  vi.resetModules()
+  remote = (await import('../src/lib/remote')).remote
+})
+
+afterEach(async () => {
+  remote.close()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  await server.close()
+})
+
+it('queues join behind its watch and keeps teacher access on a separate socket', async () => {
+  const sends = vi.spyOn(WebSocket.prototype, 'send')
+  const { useStudent: student, useTeacher: teacher } = remote
+  expect(remote.enabled).toBe(true)
+  // The join form dispatches before mounting the class screen.
+  const joined = remote.send({ type: 'join', code, anonId })
+  expect(teacher(code)).toBeNull()
+  expect((await joined).ok).toBe(true)
+  await expect.poll(() => student(code, anonId)?.isJoined).toBe(true)
+  expect((await remote.send({ type: 'clock', action: 'pause', code })).ok).toBe(true)
+  await expect.poll(() => teacher(code)?.running).toBe(false)
+  const before = teacher(code)!.lost
+  expect((await remote.send({ type: 'tap', code, anonId, id: 'tap-one' })).ok).toBe(true)
+  await expect.poll(() => teacher(code)?.lost).toBe(before + 1)
+  expect(JSON.stringify(teacher(code))).not.toContain('anonId')
+  expect(JSON.stringify(teacher(code))).not.toContain(anonId)
+  await expect.poll(() => student(code, anonId)?.lastTap?.id).toBe('tap-one')
+
+  // Bypass the client's role routing and send on the actual socket used for join.
+  const joinIndex = sends.mock.calls.findIndex(([line]) => JSON.parse(String(line)).cmd?.type === 'join')
+  const socket = sends.mock.contexts[joinIndex]
+  if (!(socket instanceof WebSocket)) throw new Error('Missing student socket')
+  const reply = new Promise<unknown>((resolve) => {
+    socket.addEventListener('message', (event) => {
+      const msg = JSON.parse(String(event.data))
+      if (msg.kind === 'result' && msg.ref === -1) resolve(msg)
+    })
+  })
+  socket.send(JSON.stringify({ kind: 'command', ref: -1, cmd: { type: 'restart', code } }))
+  expect(await reply).toMatchObject({ ok: false, note: 'not allowed for this watch' })
+})
+
+it('creates a room from the same tab and watches it before joining on an open student socket', async () => {
+  const { useStudent: student, useTeacher: teacher } = remote
+  expect((await remote.send({ type: 'join', code, anonId })).ok).toBe(true)
+  const lecture = { ...SCENARIOS[code].lecture, code: 'TEST' }
+  const create = { type: 'create', code: lecture.code, lecture, simulate: false, students: 10 } as const
+  expect((await remote.send(create)).ok).toBe(true)
+  expect(await remote.send(create)).toMatchObject({ ok: false, note: 'code already in use' })
+  expect((await remote.send({ type: 'join', code: lecture.code, anonId })).ok).toBe(true)
+  await expect.poll(() => student(lecture.code, anonId)?.isJoined).toBe(true)
+  await expect.poll(() => teacher(lecture.code)?.joined).toBe(1)
+  expect(student(code, anonId)?.code).toBe(code)
+})
+
+it('fails pending commands on disconnect and restores the student watch without replaying commands', async () => {
+  const { useStudent: student } = remote
+  const joined = remote.send({ type: 'join', code, anonId })
+  const tapped = remote.send({ type: 'tap', code, anonId, id: 'tap-queued' })
+  expect((await joined).ok).toBe(true)
+  expect((await tapped).ok).toBe(true)
+  await expect.poll(() => student(code, anonId)?.lastTap?.id).toBe('tap-queued')
+
+  // A frame over the server's 4 KiB limit closes only the student connection.
+  const oversized = remote.send({ type: 'explain', code, anonId, id: 'exp', topic: 'test', text: 'x'.repeat(4096) })
+  const undo = remote.send({ type: 'undo', code, anonId, id: 'tap-queued' })
+  for (const result of await Promise.all([oversized, undo])) {
+    expect(result).toMatchObject({ ok: false, note: 'connection lost' })
+  }
+  expect((await remote.send({ type: 'ack', code })).ok).toBe(true)
+  await expect.poll(() => student(code, anonId)?.acked, { timeout: 3000 }).toBe(true)
+  expect(student(code, anonId)?.lastTap?.id).toBe('tap-queued')
+  expect((await remote.send({ type: 'undo', code, anonId, id: 'tap-queued' })).ok).toBe(true)
+})

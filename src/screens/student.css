@@ -2,10 +2,12 @@
 
 .student {
   min-height: 100dvh;
+  width: 100%;
   max-width: 480px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
+  overflow-wrap: anywhere;
 }
 
 .s-top {
@@ -60,7 +62,7 @@
   flex: 1;
   background: var(--sheet);
   border-radius: 28px 28px 0 0;
-  padding: 30px 22px calc(100px + env(safe-area-inset-bottom));
+  padding: 30px 22px calc(30px + env(safe-area-inset-bottom));
 }
 
 :root[data-theme='dark'] .sheet {
@@ -101,11 +103,8 @@
 /* ---------- Tabs ---------- */
 
 .tabs {
-  position: fixed;
+  position: sticky;
   bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(480px, 100%);
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   background: var(--sheet);
@@ -315,6 +314,7 @@
 
 .field textarea,
 .field input {
+  min-width: 0;
   min-height: 52px;
   padding: 12px 14px;
   border: 2px solid var(--line);
@@ -423,6 +423,7 @@
 
 .expl-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -484,13 +485,20 @@
 
 @media (min-width: 560px) {
   .student {
-    padding-top: 8px;
+    padding-block: 8px 24px;
   }
 
-  .sheet {
-    flex: 0 0 auto;
-    min-height: 600px;
+  .sheet:last-child {
+    flex: none;
     border-radius: 28px;
-    margin-bottom: 96px;
+  }
+
+  .tabs {
+    border-radius: 0 0 28px 28px;
+  }
+
+  .tab:focus-visible {
+    outline-offset: -4px;
+    border-radius: 20px;
   }
 }

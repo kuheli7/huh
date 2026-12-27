@@ -72,13 +72,12 @@ function Timeline({ v }: { v: TeacherView }) {
   }, [upTo, lecture.length])
 
   return (
-    <div className="t-scroll" ref={scroll} tabIndex={0} role="region" aria-label="Lecture timeline">
+    <div className="t-scroll" ref={scroll} role="region" aria-label="Lecture timeline">
       <figure
         className="timeline"
-        style={{ minWidth: `${lecture.length * 6}px` }}
         aria-label={`Lost students per minute, ${clockLabel(lecture, 0)} to ${clockLabel(lecture, upTo)}`}
       >
-        <div className="bars">
+        <div className="bars" style={{ gap: `min(3px, ${30 / lecture.length}%)` }}>
           {Array.from({ length: lecture.length }, (_, m) => {
             if (m > upTo) return <span key={m} className="bar future" />
             const { count, hot } = bars[m]
@@ -110,7 +109,7 @@ function Timeline({ v }: { v: TeacherView }) {
         </div>
         <div className={`ticks ${lecture.length % 10 ? 'partial' : ''}`} aria-hidden>
           {ticks.map((m) => (
-            <span key={m} style={{ left: `${(m / lecture.length) * 100}%` }}>
+            <span key={m} style={m === lecture.length ? { right: 0 } : { left: `${(m / lecture.length) * 100}%` }}>
               {clockLabel(lecture, m)}
             </span>
           ))}
@@ -276,7 +275,7 @@ export function TeacherLive() {
             <p className="muted">Reasons show once {PRIVACY_FLOOR} or more students are lost.</p>
           )}
           {v.suggestion && (
-            <>
+            <div className="t-suggestion">
               <p className="hint"><Lightbulb size={26} aria-hidden /> {v.suggestion}</p>
               <button
                 type="button"
@@ -287,7 +286,7 @@ export function TeacherLive() {
               >
                 {v.acked ? 'Told the class' : 'Going over it again'}
               </button>
-            </>
+            </div>
           )}
         </section>
 

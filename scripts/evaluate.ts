@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import {
-  alertMinutes, DETECTOR, fixedAlertMinutes, PRIVACY_FLOOR, WINDOW, type Lecture,
+  alertMinutes, DETECTOR, fixedAlertMinutes, PRIVACY_FLOOR, WINDOW, windowSeries, type Lecture,
 } from '../src/lib/lecture'
 import { SCENARIOS } from '../src/lib/scenarios'
 import { simulateClass, type SimConfig, type SimResult } from '../src/lib/sim'
@@ -40,10 +40,23 @@ function* conditions() {
 }
 
 function counts() {
-  return { caught: 0, falseAlerts: 0, totalMinutes: 0, early: 0 }
+  return { caught: 0, caughtDetectable: 0, falseAlerts: 0, totalMinutes: 0, early: 0 }
 }
 
-function score(lecture: Lecture, sim: SimResult, alerts: boolean[]) {
+// Added after seeing the results. As in the plan, a window belongs to the
+// topic where it ends. Only observed taps count, including stray taps.
+function detectableTopics(lecture: Lecture, sim: SimResult) {
+  const series = windowSeries(sim.taps, lecture.length - 1)
+  const detectable = new Set<string>()
+  for (const { name, start, end } of lecture.topics) {
+    if (sim.onset.has(name) && series.slice(start, end).some(n => n >= config.detector.floor)) {
+      detectable.add(name)
+    }
+  }
+  return detectable
+}
+
+function score(lecture: Lecture, sim: SimResult, alerts: boolean[], detectable: Set<string>) {
   const result = counts()
   for (const { name, start, end } of lecture.topics) {
     const onset = sim.onset.get(name)
@@ -57,6 +70,7 @@ function score(lecture: Lecture, sim: SimResult, alerts: boolean[]) {
     const first = alerts.indexOf(true, start)
     if (first < 0 || first >= end) continue
     result.caught++
+    if (detectable.has(name)) result.caughtDetectable++
     result.totalMinutes += first - onset
     if (first < onset) result.early++
   }
@@ -65,7 +79,7 @@ function score(lecture: Lecture, sim: SimResult, alerts: boolean[]) {
 
 const rules = ['detector', 'fixed'] as const
 function totals() {
-  return { lectures: 0, planted: 0, emptyPlants: 0, detector: counts(), fixed: counts() }
+  return { lectures: 0, planted: 0, emptyPlants: 0, detectable: 0, detector: counts(), fixed: counts() }
 }
 type Totals = ReturnType<typeof totals>
 
@@ -73,16 +87,19 @@ function add(sum: Totals, row: Totals) {
   sum.lectures += row.lectures
   sum.planted += row.planted
   sum.emptyPlants += row.emptyPlants
+  sum.detectable += row.detectable
   for (const rule of rules) {
     sum[rule].caught += row[rule].caught
+    sum[rule].caughtDetectable += row[rule].caughtDetectable
     sum[rule].falseAlerts += row[rule].falseAlerts
     sum[rule].totalMinutes += row[rule].totalMinutes
     sum[rule].early += row[rule].early
   }
 }
 
-function summary(row: Totals) {
-  function metrics(count: ReturnType<typeof counts>) {
+function summary({ detectable, ...row }: Totals) {
+  function metrics({ caughtDetectable, ...count }: ReturnType<typeof counts>) {
+    assert.ok(caughtDetectable <= detectable && caughtDetectable <= count.caught)
     return {
       ...count,
       recall: count.caught / row.planted,
@@ -90,7 +107,20 @@ function summary(row: Totals) {
       meanMinutes: count.caught ? count.totalMinutes / count.caught : null,
     }
   }
-  return { ...row, detector: metrics(row.detector), fixed: metrics(row.fixed) }
+  // The detector always needs four students. The fixed rule can alert on three.
+  assert.equal(row.detector.caughtDetectable, row.detector.caught)
+  const misses = row.planted - row.detector.caught
+  function amongDetectable({ caughtDetectable }: ReturnType<typeof counts>) {
+    return { caught: caughtDetectable, recall: detectable ? caughtDetectable / detectable : null }
+  }
+  return {
+    ...row, detector: metrics(row.detector), fixed: metrics(row.fixed),
+    postHoc: {
+      detectable, share: detectable / row.planted,
+      detector: amongDetectable(row.detector), fixed: amongDetectable(row.fixed),
+      shareOfMissesBelowFloor: misses ? (row.planted - detectable) / misses : null,
+    },
+  }
 }
 
 function miss({ recall, falsePerLecture }: ReturnType<typeof summary>['detector']) {
@@ -108,12 +138,14 @@ const rows = Array.from(conditions(), (condition, i) => {
     const sim = simulateClass(lecture, { students, participation, noise, delay, hard, seed })
     assert.equal(sim.onset.size, topics.length)
     const last = lecture.length - 1
+    const detectable = detectableTopics(lecture, sim)
     add(row, {
       lectures: 1,
       planted: sim.onset.size,
       emptyPlants: topics.filter(name => sim.lostBy.get(name)?.size === 0).length,
-      detector: score(lecture, sim, alertMinutes(sim.taps, last, students)),
-      fixed: score(lecture, sim, fixedAlertMinutes(sim.taps, last, students, config.fixedShare)),
+      detectable: detectable.size,
+      detector: score(lecture, sim, alertMinutes(sim.taps, last, students), detectable),
+      fixed: score(lecture, sim, fixedAlertMinutes(sim.taps, last, students, config.fixedShare), detectable),
     })
   }
   return { condition, firstSeed, row }
@@ -177,3 +209,15 @@ console.table([...bySize, { students: 'All', ...overall }].flatMap(row =>
 for (const [name, prediction] of Object.entries(predictions)) {
   console.log(name, prediction.held ? 'held' : 'failed')
 }
+
+const percent = (value: number | null) => value === null ? 'n/a' : (value * 100).toFixed(1) + '%'
+console.log('Added after seeing the results')
+console.table([...bySizeAndParticipation, { students: 'All', participation: null, ...overall }].map(row => ({
+  students: row.students, participation: percent(row.participation),
+  detectable: row.postHoc.detectable, share: percent(row.postHoc.share),
+  'detector recall': percent(row.postHoc.detector.recall),
+  'fixed recall': percent(row.postHoc.fixed.recall),
+  'detector false/lecture': row.detector.falsePerLecture.toFixed(4),
+  'fixed false/lecture': row.fixed.falsePerLecture.toFixed(4),
+})))
+console.log('Detector misses below the floor:', percent(overall.postHoc.shareOfMissesBelowFloor))

@@ -65,10 +65,6 @@
   margin-bottom: 18px;
 }
 
-.t-ack {
-  margin-top: 12px;
-}
-
 .t-ack[aria-disabled='true'] {
   cursor: default;
 }
@@ -92,7 +88,7 @@
 }
 
 .t-art {
-  width: min(78%, 300px);
+  width: min(78%, 300px, 30dvh);
   height: auto;
   margin: auto auto 0;
 }
@@ -112,13 +108,13 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  padding-bottom: 16px;
+  padding-bottom: 12px;
   border-bottom: 2px solid var(--ink);
 }
 
 .t-title {
   font-weight: 650;
-  font-size: 1.35rem;
+  font-size: clamp(1.1rem, 1.5vw, 1.35rem);
 }
 
 .t-bar-right {
@@ -149,7 +145,7 @@
 }
 
 .t-section {
-  padding: 18px 0 20px;
+  padding: 14px 0 16px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -169,9 +165,8 @@
 /* Timeline */
 
 .t-scroll {
-  overflow-x: auto;
-  padding: 5px;
-  margin: 0 -5px;
+  container-type: inline-size;
+  padding-top: 5px;
 }
 
 .t-threshold {
@@ -186,8 +181,7 @@
 .bars {
   display: flex;
   align-items: flex-end;
-  gap: 3px;
-  height: 190px;
+  height: clamp(120px, 20dvh, 190px);
   padding-bottom: 2px;
   border-bottom: 2px solid var(--ink);
 }
@@ -248,24 +242,36 @@
 
 .ticks span {
   position: absolute;
+  white-space: nowrap;
   transform: translateX(-50%);
 }
 
-.ticks span:first-child {
+.ticks span:first-child,
+.ticks span:last-child {
   transform: none;
 }
 
-.ticks span:last-child {
-  transform: translateX(-100%);
+/* A partial final interval can leave two labels just one minute apart.
+   On long lectures show every 50 minutes, leaving room for the end time. */
+.ticks.partial span:nth-last-child(2):not(:first-child),
+.ticks:has(:nth-child(12)) span:not(:last-child, :nth-child(5n+1)),
+.ticks:has(:nth-child(12)) span:nth-last-child(-n+3):not(:last-child) {
+  display: none;
 }
 
-.ticks.partial {
-  height: 42px;
+@container (width < 600px) {
+  /* A phone has space for about six labels. */
+  .ticks:has(:nth-child(7)):has(:last-child:nth-child(-n+11)) span:nth-child(even):not(:last-child),
+  .ticks:has(:nth-child(7)) span:nth-last-child(2),
+  .ticks:has(:nth-child(12)) span:nth-last-child(-n+5):not(:last-child) {
+    display: none;
+  }
 }
 
-.ticks.partial span:nth-last-child(2):not(:first-child) {
-  transform: translateX(-100%);
-  top: 18px;
+@container (width < 315px) {
+  .ticks span:not(:first-child, :last-child) {
+    display: none;
+  }
 }
 
 /* Reasons */
@@ -310,11 +316,19 @@
   background: var(--accent);
 }
 
+.t-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
 .hint {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 18px;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: clamp(1.4rem, 2.2vw, 2rem);
@@ -449,10 +463,6 @@
 .rv-top .icon-btn,
 .rv-mark {
   flex: none;
-}
-
-.rv-more .quote {
-  margin: 0;
 }
 
 .rv-stats {
@@ -600,23 +610,89 @@
 
 /* ---------- Narrow screens ---------- */
 
+@media (min-width: 901px) and (max-height: 920px) {
+  .sum-main:has(.setup-form) {
+    padding-block: 4px 24px;
+  }
+
+  .setup-form {
+    gap: 13px;
+  }
+
+  .t-side {
+    gap: 12px;
+    padding-block: 16px 20px;
+  }
+
+  .t-main {
+    gap: 4px;
+    padding-block: 16px;
+  }
+
+  .t-bar-right {
+    gap: 10px;
+  }
+
+  .reason-bars {
+    gap: 8px;
+  }
+
+  .t-section h2 {
+    margin-bottom: 10px;
+  }
+
+  .t-foot {
+    padding-top: 8px;
+  }
+}
+
 @media (max-width: 900px) {
   .teacher {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .t-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
     padding: 18px 20px 24px;
   }
 
+  .t-now {
+    display: contents;
+  }
+
+  .t-top,
+  .t-now h1,
+  .count-line,
+  .t-side .demo-tag,
+  .t-side .block {
+    grid-column: 1 / -1;
+  }
+
+  .t-next,
+  .t-now h1 {
+    margin: 0;
+    justify-self: start;
+  }
+
+  .big-count {
+    font-size: clamp(2.9rem, 13vw, 4rem);
+  }
+
+  .count-line {
+    margin: 0;
+  }
+
   .t-art {
-    width: 160px;
-    margin: 0 auto;
+    width: min(28vw, 144px);
+    grid-column: 2;
+    grid-row: 3 / span 2;
+    margin: auto;
   }
 
   .bars {
     height: 140px;
-    gap: 2px;
   }
 
   .topics span {
@@ -650,6 +726,26 @@
 }
 
 @media (max-width: 600px) {
+  .t-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    justify-items: start;
+  }
+
+  .t-bar-right {
+    display: contents;
+  }
+
+  .t-bar .icon-btn {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+
+  .t-bar :is(.btn, .code-chip) {
+    justify-self: end;
+  }
+
   .setup-pair,
   .setup-simulation {
     grid-template-columns: minmax(0, 1fr);

@@ -3,6 +3,7 @@ import data from '../data/evaluation.json'
 import './evaluation.css'
 
 const { config, overall, bySize, predictions } = data
+const { postHoc } = overall
 const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 })
 const rate = new Intl.NumberFormat('en', { maximumFractionDigits: 4 })
 const fixedRule = `${percent.format(config.fixedShare)} rule`
@@ -26,9 +27,19 @@ function Recall({ value }: { value: number }) {
 function Results() {
   return (
     <section className="card evaluation-results" aria-labelledby="evaluation-results">
-      <h2 id="evaluation-results">Alerts by class size</h2>
+      <h2 id="evaluation-results">Pre-registered results</h2>
+      <p className="evaluation-summary">
+        huh? caught <strong>{percent.format(overall.detector.recall)}</strong> of hard topics.
+        The {fixedRule} caught <strong>{percent.format(overall.fixed.recall)}</strong>.
+      </p>
+      {hall && (
+        <p className="quote">
+          The hall prediction {predictions.hall.held ? 'held' : 'failed'}. With {hall.students} students and {percent.format(hall.participation)} participation,
+          huh? caught {percent.format(hall.detector.recall)}. We predicted at least {percent.format(predictions.hall.minRecall)}.
+        </p>
+      )}
       <p className="muted">Recall is the share of hard topics with an alert. False alerts start outside hard topics.</p>
-      <table>
+      <table className="evaluation-planned">
         <caption className="sr-only">Alert rules by class size</caption>
         <colgroup span={1} />
         <colgroup span={2} />
@@ -70,6 +81,70 @@ function Results() {
   )
 }
 
+function DetectableTopics() {
+  return (
+    <section className="card evaluation-results evaluation-posthoc" aria-labelledby="evaluation-posthoc">
+      <span className="chip">Post-hoc analysis</span>
+      <h2 id="evaluation-posthoc">Added after seeing the results</h2>
+      <p>
+        A hard topic was detectable if at least {config.detector.floor} different students tapped in a {config.window}-minute window ending during it.
+        That’s the minimum for any rule with this privacy floor.
+      </p>
+      <p className="evaluation-summary">
+        <strong>{postHoc.detectable.toLocaleString('en')} of {overall.planted.toLocaleString('en')}</strong> hard topics were detectable ({percent.format(postHoc.share)}).
+        Of those, huh? caught <strong>{percent.format(postHoc.detector.recall)}</strong> and the {fixedRule} caught <strong>{percent.format(postHoc.fixed.recall)}</strong>.
+      </p>
+      <p className="quote">
+        In {percent.format(postHoc.shareOfMissesBelowFloor)} of detector misses, too few students tapped together to reach that floor, so participation matters most overall.
+      </p>
+      <p className="muted">Tap chance applies to students who got lost. Recall here covers only topics that met the floor.</p>
+      <table>
+        <caption className="sr-only">Detectable share and recall by class size and participation</caption>
+        <colgroup span={3} />
+        <colgroup span={2} />
+        <thead>
+          <tr>
+            <th rowSpan={2} scope="col">Class size</th>
+            <th rowSpan={2} scope="col">Tap chance</th>
+            <th rowSpan={2} scope="col">Met floor</th>
+            <th colSpan={2} scope="colgroup">Recall</th>
+          </tr>
+          <tr>
+            <th scope="col">huh?</th>
+            <th scope="col">{fixedRule}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.bySizeAndParticipation.map(({ students, participation, postHoc: result }) => (
+            <tr key={`${students}-${participation}`}>
+              <th scope="row">{students}</th>
+              <th scope="row">{percent.format(participation)}</th>
+              <td>{percent.format(result.share)}</td>
+              <Recall value={result.detector.recall} />
+              <Recall value={result.fixed.recall} />
+            </tr>
+          ))}
+          <tr>
+            <th scope="row" colSpan={2}>All</th>
+            <td>{percent.format(postHoc.share)}</td>
+            <Recall value={postHoc.detector.recall} />
+            <Recall value={postHoc.fixed.recall} />
+          </tr>
+        </tbody>
+      </table>
+      {hall && (
+        <p>
+          In the hall at {percent.format(hall.participation)} participation, {percent.format(hall.postHoc.share)} met the floor.
+          The detector still needed at least {Math.ceil(hall.students * config.detector.minShare)} students to tap.
+        </p>
+      )}
+      <p className="muted">
+        False alerts per lecture stayed the same at {rate.format(overall.detector.falsePerLecture)} for huh? and {rate.format(overall.fixed.falsePerLecture)} for the {fixedRule}.
+      </p>
+    </section>
+  )
+}
+
 export default function Evaluation() {
   return (
     <div className="evaluation">
@@ -89,6 +164,7 @@ export default function Evaluation() {
           <Art name="mascot-book" width={640} height={640} />
         </div>
         <Results />
+        <DetectableTopics />
         <div className="evaluation-notes">
           <section>
             <h2>Where it misses</h2>
@@ -103,11 +179,6 @@ export default function Evaluation() {
             </ul>
             {highFalse.length > 0 && (
               <p>False alerts exceeded {config.maxFalsePerLecture} per lecture in {highFalse.length} conditions.</p>
-            )}
-            {hall && (
-              <p className="quote">
-                With {hall.students} students and {percent.format(hall.participation)} participation, we predicted at least {percent.format(predictions.hall.minRecall)} recall. We saw {percent.format(hall.detector.recall)}.
-              </p>
             )}
           </section>
           <section>
