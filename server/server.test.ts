@@ -2,7 +2,10 @@ import { on, once } from 'node:events'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
 import type { Command, StudentView, TeacherView } from '../src/lib/engine'
-import { DEFAULT_CODE as code, SCENARIOS } from '../src/lib/scenarios'
+import { SCENARIOS } from '../src/lib/scenarios'
+
+// The lab starts at zero lost, so one tap moves the teacher's count from 0 to "a few".
+const code = 'LAB7'
 import { startServer } from './index'
 
 let server: ReturnType<typeof startServer>
@@ -77,7 +80,7 @@ it('binds role, room and student identity even after another watch request', asy
   s.send({ kind: 'watch', role: 'student', code, anonId: 'someone-else' })
   expect((await s.command({ type: 'restart', code })).ok).toBe(false)
   expect((await s.command({ type: 'join', code, anonId: 'someone-else' })).ok).toBe(false)
-  expect((await s.command({ type: 'join', code: 'LAB7', anonId: 'original' })).ok).toBe(false)
+  expect((await s.command({ type: 'join', code: 'DB4K', anonId: 'original' })).ok).toBe(false)
   expect((await s.command({ type: 'tap', code, anonId: 'original', id: 'my-tap' })).ok).toBe(true)
   expect(log).toHaveBeenCalledTimes(5)
   const tags = log.mock.calls.map((line) => line.at(-1))

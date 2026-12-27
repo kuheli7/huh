@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  freshRoom,
   initialEngine,
   reduce,
   studentView,
@@ -84,6 +85,20 @@ describe('the live count', () => {
     expect(v.bars.some((b) => b.count === 'few')).toBe(true)
     const early = teacherView(s, 'LAB7', T0 + 0)!
     expect(['A few', '0']).toContain(early.lostLabel)
+  })
+})
+
+describe('the teacher payload', () => {
+  it('never carries a count of 2, at any minute of any class', () => {
+    for (const sc of Object.values(SCENARIOS)) {
+      for (let m = 0; m < sc.lecture.length; m++) {
+        const room = freshRoom(sc)
+        const s: EngineState = { ...initialEngine(), rooms: { [sc.code]: { ...room, clock: { ...room.clock, startMinute: m, holdAt: null } } } }
+        const v = teacherView(s, sc.code, T0)!
+        expect(v.lost).not.toBe(2)
+        for (const n of Object.values(v.reasons ?? {})) expect(n).not.toBe(2)
+      }
+    }
   })
 })
 
