@@ -1079,6 +1079,120 @@
   }
 }
 
+/* ---------- My moments on a laptop: what to practise on the left, everything else on the right ---------- */
+
+.practise-now {
+  display: none;
+}
+
+@media (min-width: 1000px) {
+  .student.wide {
+    max-width: 1180px;
+    padding-inline: 20px;
+  }
+
+  .student.wide .sheet {
+    flex: none;
+    border-radius: 28px;
+    padding: 28px 36px 36px;
+  }
+
+  .student.wide .sheet:has(+ .tabs) {
+    border-radius: 28px 28px 0 0;
+  }
+
+  .student.wide .moment-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    /* No row gap: the card spans rows that may be empty, and each would add one. */
+    gap: 0 36px;
+    align-items: start;
+  }
+
+  /* The card spans the rows on the right, however many there are. */
+  .wide .practise-now {
+    grid-column: 1;
+    grid-row: 1 / span 60;
+    position: sticky;
+    top: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 400px;
+    padding: 30px;
+    border-radius: 24px;
+    background: var(--ground);
+    overflow: hidden;
+  }
+
+  .wide .practise-now > div {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+  }
+
+  .practise-now p:first-child {
+    font-weight: 650;
+  }
+
+  .practise-now h1 {
+    font-size: clamp(2rem, 3.1vw, 2.7rem);
+    line-height: 1.04;
+    text-wrap: balance;
+  }
+
+  .practise-now .btn {
+    min-width: 148px;
+  }
+
+  .practise-now .moment-new {
+    background: var(--surface);
+  }
+
+  .practise-now .moment-hints {
+    font-size: .9rem;
+    color: var(--ink);
+  }
+
+  .practise-now .practise-actions {
+    max-width: 55%;
+  }
+
+  .practise-art {
+    position: absolute;
+    right: 18px;
+    bottom: 14px;
+    width: 190px;
+    height: auto;
+  }
+
+  .wide .moment-list > :not(.practise-now) {
+    grid-column: 2;
+    margin: 0 0 18px;
+  }
+
+  /* The large card already says all of this. */
+  .wide .moment-heading,
+  .wide .due,
+  .wide .moment.lead,
+  .wide .moment-list > section:not(.practise-now):has(.moment.lead):not(:has(.moment:not(.lead))) {
+    display: none;
+  }
+
+  .wide .moment.lead + .moment {
+    margin-top: 0;
+  }
+
+  /* With nothing beside it, the card takes the whole width. */
+  .wide .moment-list:not(:has(.moment:not(.lead), .student-recap, .link:not(.practise-now .link))) > * {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}
+
 /* Focus moves to the result so screen readers announce it; it is not a control, so no box. */
 .check-result:focus {
   outline: none;

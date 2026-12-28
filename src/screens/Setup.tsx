@@ -255,7 +255,8 @@ export default function Setup() {
                 {creating ? 'Creating lecture…' : 'Create lecture'}
               </button>
             )}
-            {(liveAvailable || live) && <a className="link" href={live ? '#/teacher/open' : '?live#/teacher/open'}>Open a class you started</a>}
+            {creating && phones && content === 'demo' && <span className="muted" role="status">{connecting}</span>}
+            {!creating && (liveAvailable || live) && <a className="link" href={live ? '#/teacher/open' : '?live#/teacher/open'}>Open a class you started</a>}
           </div>
           <form
             id="setup"
@@ -347,7 +348,7 @@ export default function Setup() {
               />
             </div>
             {note && <p className="setup-error" role="alert">{note}</p>}
-            {creating && phones && <p className="muted" role="status">{connecting}</p>}
+            {creating && phones && content !== 'demo' && <p className="muted" role="status">{connecting}</p>}
             <button className="btn block" type="submit" disabled={creating}>
               {creating ? 'Creating lecture…' : 'Create lecture'}
             </button>

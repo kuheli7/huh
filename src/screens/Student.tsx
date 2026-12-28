@@ -111,9 +111,9 @@ function studentHref(path: string, topic?: string, v?: StudentView) {
   return query.size ? `#/${path}?${query}` : `#/${path}`
 }
 
-function momentHref(v: StudentView, topic: string) {
-  const params = new URLSearchParams({ code: v.code, date: v.lecture.date, topic })
-  return (live || !liveAvailable ? '' : '?live') + '#/moments?' + params
+function momentHref(v: StudentView, topic?: string, path = 'moments') {
+  const params = new URLSearchParams({ code: v.code, date: v.lecture.date, ...(topic && { topic }) })
+  return (live || !liveAvailable ? '' : '?live') + `#/${path}?` + params
 }
 
 function selectedTopic() {
@@ -125,16 +125,19 @@ function Shell({
   tab,
   band,
   right,
+  wide,
   children,
 }: {
   v?: StudentView
   tab?: Tab
+  /** Use the width of a laptop. On a phone it makes no difference. */
+  wide?: boolean
   band?: ReactNode
   right?: ReactNode
   children: ReactNode
 }) {
   return (
-    <div className="student">
+    <div className={wide ? 'student wide' : 'student'}>
       <header className="s-top">
         <Logo />
         <div className="s-top-right">
@@ -970,27 +973,68 @@ function hasNew(v: StudentView, m: ListedMoment) {
   }
 }
 
+function dueDate(v: StudentView, m: StudentMomentView) {
+  return Date.parse(v.lecture.date) + (m.nextDue ?? 0) * 86_400_000
+}
+
+/** On a laptop, the one thing to do next gets the large card. A phone has the row above the list instead. */
+function PractiseNow({ v, m, more, next, href, details }: {
+  v?: StudentView
+  m?: ListedMoment
+  more: number
+  next?: { v: StudentView; m: StudentMomentView }
+  href?: string
+  details?: string
+}) {
+  return (
+    <section className="practise-now" aria-label="Practice">
+      <div>
+        <p>{v && m ? 'Practise now' : 'My moments'}</p>
+        <h1>{v && m ? topicName(m) : next ? 'Nothing due today' : 'All quiet here'}</h1>
+        <p>{v && m ? `${v.lecture.course} · ${when(v, m)}`
+          : next ? `Next: ${next.m.topic.name}, ${dateLabel(next.v.lecture, next.m.nextDue!)}`
+            : "Tap I'm lost in class when something doesn't click."}</p>
+        {v && m && <MomentHints v={v} m={m} />}
+      </div>
+      {v && m && (
+        <div className="practise-actions">
+          <a className="btn" href={href}>{'date' in m ? 'Start practice' : 'Check now'}</a>
+          <a className="link" href={details}>See this moment</a>
+          {more > 0 && <span>{more} more due</span>}
+        </div>
+      )}
+      <Art name="mascot-book" className="practise-art" width={640} height={640} />
+    </section>
+  )
+}
+
 export function KeptMoments() {
   const classes = useKept()
   const now = useNow(60_000)
   const [confirm, setConfirm] = useState('')
+  const views = classes.map((k) => keptView(k, now))
+  const due = views.flatMap((v) => v.moments.filter((m) => m.due).map((m) => ({ v, m })))
+  const next = views.flatMap((v) => v.moments.filter((m) => m.nextDue !== null).map((m) => ({ v, m })))
+    .sort((a, b) => dueDate(a.v, a.m) - dueDate(b.v, b.m))[0]
   return (
-    <Shell right={<a className="link" href="#/join">Join a class</a>}>
+    <Shell wide right={<a className="link" href="#/join">Join a class</a>}>
       <div className="stack moment-list">
         <div className="moment-heading">
           <h1>My moments</h1>
           <Art name="mascot-book" className="moment-art" width={640} height={640} />
         </div>
-        {!classes.length && <p className="muted">No moments on this phone.</p>}
-        {classes.map((k) => {
-          const v = keptView(k, now)
+        <PractiseNow v={due[0]?.v} m={due[0]?.m} more={due.length - 1} next={next}
+          details={due[0] && momentHref(due[0].v, due[0].m.topic.name)} href={due[0] && momentHref(due[0].v, undefined, 'review')} />
+        {!classes.length && <p className="muted">No moments on this device.</p>}
+        {classes.map((k, i) => {
+          const v = views[i]
           const key = classKey(k)
           return (
             <section key={key}>
               <h2>{v.lecture.course} · {dateLabel(v.lecture, 0)} {v.lecture.date.slice(0, 4)}</h2>
               {v.moments.map((m) => <MomentRow key={m.topic.name} v={v} m={m} href={momentHref(v, m.topic.name)} />)}
               {confirm !== key ? (
-                <button type="button" className="link" onClick={() => setConfirm(key)}>Remove from this phone</button>
+                <button type="button" className="link" onClick={() => setConfirm(key)}>Remove from this device</button>
               ) : (
                 <div className="card stack">
                   <p>Remove this class and its practice history?</p>
@@ -1041,9 +1085,12 @@ function MomentsFor({ v, local }: { v: StudentView; local?: boolean }) {
   const topic = selectedTopic()
   const selected = [...v.moments, ...v.earlierMoments].find((m) => topicName(m) === topic)
   const checks = v.moments.filter((m) => m.due)
+  const waiting = [...checks, ...v.earlierMoments.filter((m) => !answeredEarlier(v, m))]
+  const lead = waiting.at(0)
+  const next = v.moments.filter((m) => m.nextDue !== null).sort((a, b) => a.nextDue! - b.nextDue!).map((m) => ({ v, m }))[0]
 
   return (
-    <Shell v={v} tab={local ? undefined : 'moments'}>
+    <Shell v={v} tab={local ? undefined : 'moments'} wide={!selected}>
       {selected ? <MomentDetails key={topic} v={v} m={selected} local={local} /> : (
         <div className="stack moment-list">
           {local && <BackToMoments all />}
@@ -1056,9 +1103,12 @@ function MomentsFor({ v, local }: { v: StudentView; local?: boolean }) {
           </div>
           {(live || local) && <small className="muted">
             {!isStored(v.code, v.lecture.date) ? 'Test class. It may be cleared after a day.'
-              : clearsStorage ? 'Saved on this phone. Safari can clear it after a week away, so open a moment and add it to your calendar.'
-                : 'Saved on this phone.'}
+              : clearsStorage ? 'Saved on this device. Safari can clear it after a week away, so open a moment and add it to your calendar.'
+                : 'Saved on this device.'}
           </small>}
+          <PractiseNow v={lead && v} m={lead} more={waiting.length - 1} next={next}
+            details={lead && studentHref('moments', topicName(lead))}
+            href={lead && studentHref('review', 'date' in lead ? lead.topic : undefined)} />
           {checks.length > 0 && (
             <div className="due">
               <strong aria-live="polite">{checks.length} {checks.length === 1 ? 'moment' : 'moments'} to check</strong>
@@ -1068,13 +1118,13 @@ function MomentsFor({ v, local }: { v: StudentView; local?: boolean }) {
           {v.moments.length > 0 && (
             <section>
               <h2>{v.lecture.title}</h2>
-              {v.moments.map((m) => <MomentRow key={m.topic.name} v={v} m={m} next={checks[0] === m} />)}
+              {v.moments.map((m) => <MomentRow key={m.topic.name} v={v} m={m} next={checks[0] === m} lead={m === lead} />)}
             </section>
           )}
           {v.earlierMoments.length > 0 && (
             <section>
               <h2>Earlier classes</h2>
-              {v.earlierMoments.map((m) => <MomentRow key={m.date} v={v} m={m} />)}
+              {v.earlierMoments.map((m) => <MomentRow key={m.date} v={v} m={m} lead={m === lead} />)}
             </section>
           )}
           {!v.moments.length && !v.earlierMoments.length && (
@@ -1087,12 +1137,11 @@ function MomentsFor({ v, local }: { v: StudentView; local?: boolean }) {
   )
 }
 
-function MomentRow({ v, m, next, href }: { v: StudentView; m: ListedMoment; next?: boolean; href?: string }) {
-  const count = m.explanations.length
+function MomentRow({ v, m, next, lead, href }: { v: StudentView; m: ListedMoment; next?: boolean; lead?: boolean; href?: string }) {
   const answered = 'date' in m && answeredEarlier(v, m)
   const due = 'date' in m ? !answered : m.due
   return (
-    <a className={`moment${next ? ' next-check' : ''}`} href={href ?? studentHref('moments', topicName(m))}>
+    <a className={`moment${next ? ' next-check' : ''}${lead ? ' lead' : ''}`} href={href ?? studentHref('moments', topicName(m))}>
       <span className="moment-meta">
         {when(v, m)}
         {due && <span className="practice-due">Practice due</span>}
@@ -1100,18 +1149,25 @@ function MomentRow({ v, m, next, href }: { v: StudentView; m: ListedMoment; next
         {!due && 'checks' in m && m.checks > 0 && <span>{m.clear ? 'Clear' : 'Still fuzzy'}</span>}
       </span>
       <strong className="h3">{topicName(m)}</strong>
-      <span className="moment-hints">
-        {count ? (
-          <>
-            <span><MessageCircle size={15} aria-hidden />{count} {count === 1 ? 'explanation' : 'explanations'}</span>
-            {m.explanations.some((e) => e.checked) && <span><BadgeCheck size={16} aria-hidden />Verified by teacher</span>}
-            {hasNew(v, m) && <span className="moment-new">New</span>}
-          </>
-        ) : !v.over ? 'Explanations after class'
-          : !('date' in m) && !m.topic.slide && !m.check ? noMaterials : 'No explanations yet'}
-      </span>
+      <MomentHints v={v} m={m} />
       <ChevronRight className="moment-arrow" size={20} aria-hidden />
     </a>
+  )
+}
+
+function MomentHints({ v, m }: { v: StudentView; m: ListedMoment }) {
+  const count = m.explanations.length
+  return (
+    <span className="moment-hints">
+      {count ? (
+        <>
+          <span><MessageCircle size={15} aria-hidden />{count} {count === 1 ? 'explanation' : 'explanations'}</span>
+          {m.explanations.some((e) => e.checked) && <span><BadgeCheck size={16} aria-hidden />Verified by teacher</span>}
+          {hasNew(v, m) && <span className="moment-new">New</span>}
+        </>
+      ) : !v.over ? 'Explanations after class'
+        : !('date' in m) && !m.topic.slide && !m.check ? noMaterials : 'No explanations yet'}
+    </span>
   )
 }
 
