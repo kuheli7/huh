@@ -36,6 +36,8 @@ it('queues join behind its watch and keeps teacher access on a separate socket',
   expect(teacher(code)).toBeNull()
   expect((await joined).ok).toBe(true)
   await expect.poll(() => student(code, anonId)?.isJoined).toBe(true)
+  // Skip the run-up to the moment the demo waits for a tap.
+  expect((await remote.send({ type: 'clock', action: 'seek', code, minute: SCENARIOS[code].holdAt! })).ok).toBe(true)
   expect((await remote.send({ type: 'clock', action: 'pause', code })).ok).toBe(true)
   await expect.poll(() => teacher(code)?.running).toBe(false)
   const before = teacher(code)!.lost

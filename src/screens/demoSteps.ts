@@ -7,7 +7,7 @@ type Step = {
   command: Extract<Command, { type: 'clock' | 'day' }>
 }
 
-export function demoSteps({ code, lecture, minute, over, day }: TeacherView) {
+export function demoSteps({ code, lecture, minute, over, day, holdAt }: TeacherView) {
   const exam = daysBetween(lecture.date, lecture.examDate)
   const tail: Step[] = [
     { label: 'After class', reached: over, command: { type: 'clock', code, action: 'end' } },
@@ -16,7 +16,9 @@ export function demoSteps({ code, lecture, minute, over, day }: TeacherView) {
   ]
   const topic = lecture.topics.find((t) => t.start > minute)
   let next: Step | undefined
-  if (topic) {
+  if (holdAt !== null && minute < holdAt) {
+    next = { label: 'Your turn', reached: false, command: { type: 'clock', code, action: 'seek', minute: holdAt } }
+  } else if (topic) {
     next = { label: topic.name, reached: false, command: { type: 'clock', code, action: 'seek', minute: topic.start } }
   } else if (!over) {
     next = { ...tail[0], label: 'End class' }

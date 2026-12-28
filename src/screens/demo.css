@@ -88,7 +88,8 @@
 /* ---------- Demo player ---------- */
 
 .demo {
-  --stage-h: clamp(380px, calc(100svh - 420px), 620px);
+  /* The screens take the first screen; the player sits just below them. */
+  --stage-h: clamp(380px, calc(100svh - 230px), 780px);
   --taps: #94b8ef;
   --navy: #0d1838;
   min-height: 100dvh;
@@ -194,21 +195,59 @@
   background: var(--surface);
 }
 
-.demo-scenarios .chip {
-  min-height: 20px;
-  font-size: .72rem;
-  padding: 0 7px;
+.demo-scenarios button {
+  position: relative;
+  min-height: 44px;
 }
 
-.demo-scenarios .demo-tag {
-  grid-column: 1 / -1;
-  font-size: .77rem;
+.demo-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-2);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The purpose is a hover or focus detail on wide screens only; screen readers get it as the description. */
+.demo-tip {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 10px;
+  width: max-content;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--sheet);
+  font-size: .78rem;
+  font-weight: 550;
+  line-height: 1.3;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-3px);
+  transition: opacity .15s ease, transform .15s ease, visibility .15s;
+}
+
+@media (hover: hover) and (width >= 900px) {
+  .demo-scenarios button:hover .demo-tip,
+  .demo-scenarios button:focus-visible .demo-tip {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-tip { transition: none; }
 }
 
 /* The width cap reserves the same height for both design viewports. */
 .frames {
-  --gap: clamp(36px, 4.5vw, 74px);
-  --screen-h: min(var(--stage-h), (95vw - var(--gap) - 16px) / (1280 / 800 + 390 / 844));
+  --gap: clamp(24px, 2.6vw, 48px);
+  --screen-h: min(var(--stage-h), (97vw - var(--gap) - 16px) / (1120 / 720 + 390 / 844));
   position: relative;
   display: flex;
   justify-content: center;
@@ -284,7 +323,7 @@
 }
 
 .laptop .demo-screen {
-  aspect-ratio: 1280 / 800;
+  aspect-ratio: 1120 / 720;
   border-radius: 18px;
   outline: 1px solid rgb(13 24 56 / 8%);
   box-shadow: 0 30px 90px -30px rgb(60 110 190 / 35%);
@@ -530,7 +569,8 @@
   margin: 11px -1px 0;
 }
 
-.demo-topics span {
+.demo-topics span,
+.demo-topics button {
   display: grid;
   place-items: center;
   min-height: 39px;
@@ -544,6 +584,19 @@
   color: var(--chip-ink);
   background: var(--chip);
   overflow-wrap: anywhere;
+}
+
+.demo-topics button {
+  border-top: 0;
+  border-bottom: 0;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+
+.demo-topics button:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--chip) 70%, var(--ink) 12%);
 }
 
 .demo-topics span[aria-current] {
@@ -737,7 +790,8 @@
     gap: 1px;
   }
 
-  .demo-topics span {
+  .demo-topics span,
+  .demo-topics button {
     font-size: .68rem;
   }
 }
@@ -747,9 +801,6 @@
     grid-template-columns: 1fr;
   }
 
-  .demo-scenarios .chip {
-    width: fit-content;
-  }
 
   .demo-status {
     max-width: 10ch;
@@ -789,7 +840,7 @@
     align-items: center;
     flex-direction: column;
     gap: 22px;
-    --screen-h: min(var(--stage-h), (95vw - 24px) / 1.6);
+    --screen-h: min(var(--stage-h), (95vw - 24px) / (1120 / 720));
   }
 
   /* Stacked, the phone no longer has to match the laptop's height: show it near real size. */
@@ -871,7 +922,8 @@
     grid-template-columns: minmax(0, 1fr) 178px;
   }
 
-  .demo-topics span:not([aria-current]) {
+  .demo-topics span:not([aria-current]),
+  .demo-topics button {
     display: none;
   }
 

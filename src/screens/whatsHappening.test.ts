@@ -26,6 +26,7 @@ it('explains joining, the held minute, the alert and the recovery poll', () => {
   const code = 'DB4K'
   expect(story()).toEqual({ student: 'Class code DB4K is ready.', teacher: '31 in class.' })
   join()
+  send({ type: 'clock', action: 'seek', code, minute: 23 })
   expect(story().student).toContain('I’m lost')
   expect(story().teacher).toBe('7 of 32 lost. No alert.')
   tap()

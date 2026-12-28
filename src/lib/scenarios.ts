@@ -361,7 +361,7 @@ function hallScenario(): Scenario {
       HALL_SIM.seed + 1,
       'hall',
     ),
-    startMinute: 33,
+    startMinute: 30, // a short run-up, so the clock visibly moves before the class waits for you
     holdAt: 33,
     msPerMinute: 4000,
     autoStart: true,
@@ -381,7 +381,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     seedTaps: DBMS_TAPS,
     seedAttempts: demoAttempts(DBMS, DBMS_TAPS, 402),
     seedExplanations: DBMS_EXPLANATIONS,
-    startMinute: 23,
+    startMinute: 20, // a short run-up, so the clock visibly moves before the class waits for you
     holdAt: 23,
     msPerMinute: 5000,
     autoStart: true,
@@ -395,7 +395,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     seedTaps: LAB_TAPS,
     seedAttempts: demoAttempts(LAB, LAB_TAPS, 7),
     seedExplanations: LAB_EXPLANATIONS,
-    startMinute: 22,
+    startMinute: 19, // a short run-up, so the clock visibly moves before the class waits for you
     holdAt: 22,
     msPerMinute: 4000,
     autoStart: true,
@@ -417,7 +417,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     sim: ids(29),
     seedTaps: [],
     seedExplanations: [],
-    startMinute: 14,
+    startMinute: 11, // a short run-up, so the clock visibly moves before the class waits for you
     holdAt: 14,
     msPerMinute: 5000,
     autoStart: true,

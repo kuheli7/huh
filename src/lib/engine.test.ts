@@ -52,19 +52,30 @@ describe('demo playback', () => {
     }
   })
 
-  it('stops at the tap even across a seek, speed change, pause and resume', () => {
+  it('stops at the tap point when seeking from before it, across a speed change', () => {
     const room = freshRoom(DB)
     room.clock.startMinute = 10
     const state = run([
       [{ type: 'join', code, anonId: ME }, T0],
       [seek(42), T0],
       [speed(2000), T0],
-      [seek(50), T0],
-      [{ type: 'clock', code, action: 'pause' }, T0],
-      [seek(30), T0],
-      [{ type: 'clock', code, action: 'play' }, T0],
     ], { ...initialEngine(), rooms: { [code]: room } })
     expect(teacherView(state, code, T0 + 100 * MS)).toMatchObject({ holding: true, minute: DB.holdAt })
+  })
+
+  it('goes on without the tap when the visitor presses Play or Next while it waits', () => {
+    const waiting = run([[{ type: 'join', code, anonId: ME }, T0], [seek(DB.holdAt!), T0]])
+    expect(teacherView(waiting, code, T0 + 100 * MS)).toMatchObject({ holding: true, minute: DB.holdAt })
+    const played = reduce(waiting, { type: 'clock', code, action: 'play' }, T0 + MS).state
+    expect(teacherView(played, code, T0 + 3 * MS)).toMatchObject({ holding: false, minute: DB.holdAt! + 2 })
+    const skipped = reduce(waiting, seek(30), T0 + MS).state
+    expect(teacherView(skipped, code, T0 + MS)).toMatchObject({ holding: false, minute: 30 })
+  })
+
+  it('moves an early tap to the moment the demo was waiting for, so it always counts there', () => {
+    const s = run([[{ type: 'join', code, anonId: ME }, T0], [{ type: 'tap', code, anonId: ME, id: 't-early' }, T0 + MS]])
+    expect(teacherView(s, code, T0 + MS)).toMatchObject({ minute: DB.holdAt, alert: true })
+    expect(studentView(s, code, ME, T0 + MS)?.lastTap?.minute).toBe(DB.holdAt)
   })
 
   it('changes speed from the current minute and preserves pause and acknowledgement history', () => {
@@ -124,7 +135,7 @@ describe('the live count', () => {
 
   it('does not alert on the background noise before the spike', () => {
     const v = teacherView(initialEngine(), 'DB4K', T0)!
-    expect(v.minute).toBe(23)
+    expect(v.minute).toBe(DB.holdAt! - 3)
     expect(v.alert).toBe(false)
     expect(v.bars.some((b) => b.hot)).toBe(false)
   })
@@ -177,7 +188,8 @@ describe('the three use cases', () => {
     const now = T0 + 100 * sc.msPerMinute
     const s = run([[{ type: 'join', code, anonId: ME }, T0]])
     const before = teacherView(s, code, now)!
-    expect(teacherView(s, code, T0)).toEqual(before)
+    // After a 3-minute run-up the demo waits here, however long the visitor takes.
+    expect(teacherView(s, code, T0 + 3 * sc.msPerMinute)).toEqual(before)
     expect(before).toMatchObject({ size, minute: sc.holdAt, holding: true, threshold, lost: threshold - 1, alert: false })
     expect(before.bars.some((bar) => bar.hot)).toBe(false)
     const tap = reduce(s, { type: 'tap', code, anonId: ME, id: 't-1' }, now)

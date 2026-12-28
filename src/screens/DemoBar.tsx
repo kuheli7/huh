@@ -7,11 +7,16 @@ import { useDemoCommand } from './useDemoCommand'
 import './demo.css'
 
 /** Preview the class with one visitor without joining the actual room. */
-export function DemoClassSize({ code }: { code: string }) {
+export function useClassSize(code: string) {
   const [size] = useState(() => {
     const { state } = reduce(initialEngine(), { type: 'join', code, anonId: 'preview' }, 0)
     return teacherView(state, code, 0)?.size
   })
+  return size
+}
+
+export function DemoClassSize({ code }: { code: string }) {
+  const size = useClassSize(code)
   return size === undefined ? null : <span className="chip">{shownCount(size)} students</span>
 }
 

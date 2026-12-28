@@ -32,8 +32,12 @@ it.each([
   [QUIET_CODE, ['Mode']],
 ] as const)('steps through %s in lecture order and stops at the exam', (code, topics) => {
   const { view, send, markup } = player(code)
+  expect(demoSteps(view()).next?.label).toBe('Your turn')
+  send(demoSteps(view()).next!.command)
   expect(markup()).toContain('Waiting for your tap')
-  expect(markup()).toMatch(/class="demo-next" disabled/)
+  // Nothing is locked while the demo waits: Next and Play both go on without the tap.
+  expect(markup()).not.toMatch(/class="demo-next" disabled/)
+  expect(markup()).toContain('aria-label="Go on without tapping"')
   send({ type: 'tap', code, anonId, id: 'tap' })
   for (const label of [...topics, 'End class', '3 weeks later', 'Exam']) {
     const { next } = demoSteps(view())

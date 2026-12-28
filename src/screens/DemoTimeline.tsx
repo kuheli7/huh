@@ -37,7 +37,7 @@ function merged(events: { at: number; label: string; upcoming?: boolean }[]) {
   return [...byMinute.values()]
 }
 
-function LecturePlot({ student, teacher: v }: Views) {
+function LecturePlot({ student, teacher: v, onSeek }: Views & { onSeek?: (minute: number) => void }) {
   const { lecture, bars, minute, threshold, ackMinutes, holdAt } = v
   const { length, topics } = lecture
   const time = (m: number) => clockLabel(lecture, m)
@@ -85,7 +85,11 @@ function LecturePlot({ student, teacher: v }: Views) {
         })}
       </div>
       <div className="demo-topics">
-        {topics.map((t) => (
+        {topics.map((t) => t.start > minute && !v.over ? (
+          // Topics ahead of the playhead jump there. The lecture is live, so going back is Restart.
+          <button key={t.start} type="button" style={{ width: position(t.end - t.start) }} title={`Jump to ${t.name}`}
+            disabled={!onSeek} onClick={() => onSeek?.(t.start)}>{t.name}</button>
+        ) : (
           <span key={t.start} style={{ width: position(t.end - t.start) }} title={t.name}
             aria-current={!v.over && t.start === v.topic.start ? 'step' : undefined}>{t.name}</span>
         ))}
@@ -102,10 +106,10 @@ export default function DemoTimeline({ student, teacher: v, onRestart }: Views &
   const { next, tail } = demoSteps(v)
   const { code, lecture, minute, msPerMinute, over, inGrace } = v
   const speed = speeds.reduce((a, b) => Math.abs(a - msPerMinute) < Math.abs(b - msPerMinute) ? a : b)
-  const waiting = v.holdAt !== null && minute >= v.holdAt
-  const playing = v.running && !inGrace
+  // While the demo waits for the tap, time is not moving: Play goes on without it.
+  const playing = v.running && !inGrace && !v.holding
   const status = v.holding ? 'Waiting for your tap' : !v.running && !over ? 'Paused' : ''
-  const playLabel = playing ? 'Pause' : 'Play'
+  const playLabel = playing ? 'Pause' : v.holding ? 'Go on without tapping' : 'Play'
 
   // In the player, allow one beat for the reason picker instead of the
   // standalone app's full grace period. A teacher response also resumes time.
@@ -135,7 +139,7 @@ export default function DemoTimeline({ student, teacher: v, onRestart }: Views &
         </div>
         <div className="demo-advance">
           {next && (
-            <button type="button" className="demo-next" disabled={pending || waiting}
+            <button type="button" className="demo-next" disabled={pending}
               onClick={() => send(next.command)}>
               <span>Next: {next.label}</span><ChevronsRight size={20} aria-hidden />
             </button>
@@ -159,10 +163,11 @@ export default function DemoTimeline({ student, teacher: v, onRestart }: Views &
       </div>
       {note && <p role="alert" className="muted">{note}</p>}
       <div className="demo-track">
-        <LecturePlot teacher={v} student={student} />
+        <LecturePlot teacher={v} student={student}
+          onSeek={pending ? undefined : (to) => send({ type: 'clock', code, action: 'seek', minute: to })} />
         <div className="demo-tail" role="group" aria-label="After the lecture">
           {tail.map(({ label, reached, command }) => (
-            <button key={label} type="button" disabled={pending || reached || v.holdAt !== null || tail[2].reached}
+            <button key={label} type="button" disabled={pending || reached || tail[2].reached}
               data-reached={reached} onClick={() => send(command)}>{label}</button>
           ))}
         </div>

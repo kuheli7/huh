@@ -268,8 +268,13 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       const recent = room.taps.find((t) => t.anonId === cmd.anonId && t.minute > minute - WINDOW)
       if (recent) return no(state, 'already counted in this 2-minute window')
       let clock = room.clock
-      if (clock.holdAt !== null) clock = { ...clock, holdAt: null, startMinute: minute, startedAt: now + GRACE_MS, running: true }
-      return put({ ...room, taps: [...room.taps, { id: cmd.id, anonId: cmd.anonId, minute }], clock }, `tap at minute ${minute}`)
+      let at = minute
+      if (clock.holdAt !== null) {
+        // A tap during the demo's run-up jumps to the scripted moment, so it always counts there.
+        at = Math.max(minute, clock.holdAt)
+        clock = { ...clock, holdAt: null, startMinute: at, startedAt: now + GRACE_MS, running: true }
+      }
+      return put({ ...room, taps: [...room.taps, { id: cmd.id, anonId: cmd.anonId, minute: at }], clock }, `tap at minute ${at}`)
     }
 
     case 'undo': {
@@ -353,9 +358,11 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
         if (!Number.isInteger(cmd.minute) || cmd.minute <= minute || cmd.minute > lecture.length) {
           return no(state, 'choose a later minute within the lecture')
         }
-        const startMinute = Math.min(cmd.minute, c.holdAt ?? lecture.length)
-        if (startMinute === minute) return ok(state, 'waiting for a tap')
-        return put({ ...room, clock: { ...c, startMinute, startedAt: now } }, `jumped to minute ${startMinute}`)
+        // While the demo waits for the tap, moving on skips it. Before that point, a seek still stops there.
+        const waiting = c.holdAt !== null && minute >= c.holdAt
+        const holdAt = waiting ? null : c.holdAt
+        const startMinute = Math.min(cmd.minute, holdAt ?? lecture.length)
+        return put({ ...room, clock: { ...c, holdAt, startMinute, startedAt: now } }, `jumped to minute ${startMinute}`)
       }
       if (cmd.action === 'speed') {
         const { msPerMinute } = cmd
@@ -367,7 +374,9 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       }
       if (cmd.action === 'play') {
         if (over) return no(state, 'the lecture is over')
-        return put({ ...room, clock: { ...c, running: true, startedAt: now, startMinute: minute } }, 'clock running')
+        // Play while the demo waits for the tap goes on without it.
+        const holdAt = c.holdAt !== null && minute >= c.holdAt ? null : c.holdAt
+        return put({ ...room, clock: { ...c, holdAt, running: true, startedAt: now, startMinute: minute } }, 'clock running')
       }
       if (cmd.action === 'pause') return put({ ...room, clock: { ...c, running: false, startMinute: minute } }, 'clock paused')
       if (cmd.action !== 'end') return no(state, 'unknown clock action')

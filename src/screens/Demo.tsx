@@ -1,11 +1,11 @@
-import { Maximize2, Minimize2 } from 'lucide-react'
+import { Maximize2, Minimize2, Users } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Logo, ThemeToggle } from '../components/ui'
 import { scenarioFor, type TeacherView } from '../lib/engine'
 import { ease, reducedMotion } from '../lib/motion'
-import { ALERT_DEMOS, QUIET_CODE, SCENARIOS } from '../lib/scenarios'
+import { ALERT_DEMOS, QUIET_CODE, SCENARIOS, type Scenario } from '../lib/scenarios'
 import { go, myCode, myId, setMyCode, useEngine, useNow, useServerLog, useStudentView, useTeacherView, type LogEntry } from '../lib/store'
-import { DemoClassSize } from './DemoBar'
+import { useClassSize } from './DemoBar'
 import DemoTimeline from './DemoTimeline'
 import { DemoGuide } from './Teacher'
 import { whatsHappening } from './whatsHappening'
@@ -24,7 +24,8 @@ function Screen({ title, src, phone, onLoad }: {
 }) {
   const screen = useRef<HTMLDivElement>(null)
   const [expanded, setExpanded] = useState(false)
-  const [width, height] = phone ? [390, 844] : [1280, 800]
+  // The teacher app is laid out at 1120x720: the same space then shows it larger and easier to read.
+  const [width, height] = phone ? [390, 844] : [1120, 720]
   useLayoutEffect(() => {
     const container = screen.current!
     const observer = new ResizeObserver(([{ contentRect }]) => {
@@ -157,6 +158,27 @@ function ServerLog({ code, frames, v }: { code: string; frames: React.RefObject<
   )
 }
 
+/** One demo class: its name and size. The purpose shows on hover or focus, and to screen readers. */
+function ClassOption({ sc, pressed }: { sc: Scenario; pressed: boolean }) {
+  const size = useClassSize(sc.code)
+  const about = `demo-about-${sc.code}`
+  return (
+    <button type="button" aria-pressed={pressed} aria-describedby={about}
+      onClick={() => {
+        setMyCode(sc.code)
+        go(`/demo?code=${sc.code}`)
+      }}>
+      <strong>{sc.lecture.course}: {sc.lecture.title}</strong>
+      {size !== undefined && (
+        <span className="demo-size"><Users size={14} aria-hidden />{size}</span>
+      )}
+      <span className="demo-tip" id={about} role="tooltip">
+        {size !== undefined && `${size} students. `}{sc.purpose}.
+      </span>
+    </button>
+  )
+}
+
 export default function Demo() {
   const code = myCode()
   return <DemoRoom key={code} code={code} />
@@ -198,15 +220,7 @@ function DemoRoom({ code }: { code: string }) {
       <div className="demo-scenarios" role="group" aria-labelledby="demo-picker">
         <span id="demo-picker">Pick a demo class</span>
         {classes.map((sc) => (
-          <button key={sc.code} type="button" aria-pressed={code === sc.code}
-            onClick={() => {
-              setMyCode(sc.code)
-              go(`/demo?code=${sc.code}`)
-            }}>
-            <strong>{sc.lecture.course}: {sc.lecture.title}</strong>
-            <DemoClassSize code={sc.code} />
-            <span className="demo-tag">{sc.purpose}</span>
-          </button>
+          <ClassOption key={sc.code} sc={sc} pressed={code === sc.code} />
         ))}
       </div>
       <div className="frames" ref={frames}>
