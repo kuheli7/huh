@@ -18,7 +18,7 @@ Join with a class code and tap **I’m lost**. The phone saves the topic and tim
 
 The teacher sees a rolling two-minute count and a timeline by topic. Each student counts once per window. Below three, positive counts read **A few** and the reason breakdown stays hidden. A spike triggers an alert with a suggestion based on the most common reason.
 
-When the teacher chooses **Going over it again**, recent tappers get **Better now?** The teacher sees group totals for who feels better and who is still lost. **Next topic** updates the timeline if the teacher gets ahead of schedule. **Mark for recap** saves a topic even if it never triggers an alert.
+When the teacher chooses **Going over it again**, students who tapped in the last few minutes see that on their phones, and a minute later get **Better now?** The teacher sees group totals for who feels better and who is still lost. **Next topic** updates the timeline if the teacher gets ahead of schedule. **Mark for recap** saves a topic even if it never triggers an alert.
 
 ### 2. Get a classmate’s explanation after class
 
@@ -28,7 +28,7 @@ Huh invites a classmate who didn’t tap during a flagged topic to explain it in
 
 ### 3. Try the idea again before the exam
 
-Huh schedules checks three days after class, three weeks after class and two days before the exam, when those dates fit. On topics with an application question, choose an answer and see why it works or where it goes wrong. The teacher sees how many answered and how many got it right. **Still fuzzy** brings a topic back in two days, or sooner if the exam is close.
+Huh schedules checks three days after class, three weeks after class and two days before the exam, when those dates fit. On topics with a question, the question comes before any explanation, and it uses a new case, not the lecture's own example. Choose an answer, see why each option is right or wrong, and try again. The teacher sees how many got it right first time, so a retry after reading the answer doesn't count. Teachers can write a question for any topic when they set up a lecture. **Still fuzzy** brings a topic back in two days, or sooner if the exam is close.
 
 ## Try three classes
 
@@ -36,8 +36,8 @@ All demo data is synthetic. Each class size below includes you as the first visi
 
 | Class | Size | What to try |
 | --- | ---: | --- |
-| [DB4K · Database lecture](https://kuheli7.github.io/huh/#/demo?code=DB4K) | 32 | Join on the phone. Wait for 10:23 and tap during *Partial dependency*. Your tap takes the count from 7 to 8 and triggers the alert. Try **Going over it again**. |
-| [LAB7 · Operating systems lab](https://kuheli7.github.io/huh/#/demo?code=LAB7) | 12 | Look for **A few** on the timeline, then tap at 14:22 during *Banker’s algorithm*. |
+| [DB4K · Database lecture](https://kuheli7.github.io/huh/#/demo?code=DB4K) | 32 | Join on the phone. The class waits at 10:23 on *Partial dependency* with 7 of 32 lost; your tap makes 8 and triggers the alert. A guide line walks you through the rest: **Going over it again**, **Better now?**, a classmate's explanation, then **Jump 3 weeks** and the question. |
+| [LAB7 · Operating systems lab](https://kuheli7.github.io/huh/#/demo?code=LAB7) | 12 | Look for **A few** on the timeline. The lab waits during *Banker’s algorithm* with 3 of 12 lost; your tap makes 4. |
 | [ECO1 · Economics hall](https://kuheli7.github.io/huh/#/demo?code=ECO1) | 180 | Watch *Cross-price elasticity* trigger an alert even though fewer than 20% of the room tap. |
 
 For the full DB4K walkthrough, answer **Better now?** and let the clock advance to see the simulated replies. End class and have the teacher check the explanation about roll number and subject. Find it in **My lost moments**, jump three weeks and try the application question. Keep the student tab open throughout.
