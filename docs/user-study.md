@@ -1,5 +1,7 @@
 # A 15-minute usability session for Huh
 
+The first round uses a shorter 6-to-8-minute version of this session, printed as a two-page script.
+
 Invite 6 to 10 students and 1 or 2 teachers or teaching assistants. Run one session per person. This is a small convenience sample. It can show where people hesitate and what they understand about the interface. It cannot show learning gains or predict adoption.
 
 ## Before each session
