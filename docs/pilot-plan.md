@@ -20,10 +20,10 @@ Seven days after each topic, both sections answer the same two new application q
 Taps can't show who was lost and stayed quiet. At the end of every lecture, both sections fill in a one-minute paper slip without names:
 
 1. Which topic lost you most, if any?
-2. Did you tell anyone, or tap?
+2. What did you do: tap, save it just for yourself, ask someone, or nothing? (Without Huh: ask someone, or nothing.)
 3. If not, why not?
 
-The share of lost students who tapped comes from these slips, not from the app. **If fewer than 4 in 10 did, I stop and rethink.**
+The share of lost students who tapped comes from these slips, not from the app, and only from lectures that used Huh. **If fewer than 4 in 10 did, I stop and rethink.**
 
 ## What the teacher does
 
@@ -35,14 +35,14 @@ An observer sits in on two lectures per section and notes the time of each alert
 | --- | --- | --- |
 | Can students signal unaided? | Tap within 5 seconds of being asked, no help | 9 in 10 |
 | Do they know who sees it? | Say correctly what the teacher sees | 9 in 10 |
-| Do they come back? | Reopen a saved moment before the exam | 3 in 10 |
+| Do they come back? | Reopen a saved moment before the exam. The app counts answers, not visits, and forgets them with the class. So students who saved one are asked, and can show the moment if they want to | 3 in 10 |
 | Do classmates explain at all? | Topics that set off an alert and get an explanation before the next class | half |
 | Do they write questions? | Explained topics with a classmate's question the teacher verified | half |
 | What does it cost the teacher? | Minutes a week on setup and checking, from a diary | under 15 |
 
 ## What would change my mind
 
-- Scores no better after seven days: the practice questions aren't doing their job, so I'd change those before anything else.
+- Scores no better after seven days: I'd first check how many lost students tapped, how many topics got an explanation, and how many moments were reopened. Only if those are healthy would I blame the practice questions.
 - Fewer than half of those topics get an explanation: classmates need a reason to write one, so credit for helping would come before anything else on the list.
 - Students lost but not tapping: the button isn't as safe as it looks.
 - More than one false alert every two lectures: I'd raise the threshold, or let the teacher turn the alert off and keep only the saved moments.
