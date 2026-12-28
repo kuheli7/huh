@@ -312,7 +312,7 @@ export function TeacherResponse({ v }: { v: TeacherView }) {
       )}
       {recovery && (
         <p className="t-recovery" aria-live="polite" aria-atomic="true">
-          Asked <strong>{recovery.askedLabel.toLowerCase()}</strong> who tapped recently:{' '}
+          Asked {recovery.askedLabel === 'A few' ? '' : 'the '}<strong>{recovery.askedLabel.toLowerCase()}</strong> who tapped in the last 6 minutes:{' '}
           <strong><RollingCount label={recovery.betterLabel.toLowerCase()} /></strong> clearer,{' '}
           <strong><RollingCount label={recovery.stillLabel.toLowerCase()} /></strong> still lost
         </p>
@@ -474,7 +474,7 @@ function RevisitRow({ m, lecture, size, send, initiallyOpen }: RevisitRowProps) 
         {m.questionResults.map((result, i) => result.answeredLabel !== '0' && (
           <span key={i}>
             {m.questionResults.length > 1 && `Question ${i + 1} · `}
-            Right first time: <strong><RollingCount label={result.firstCorrectLabel.toLowerCase()} /></strong> of <RollingCount label={result.answeredLabel.toLowerCase()} />
+            Right first time: <strong><RollingCount label={result.firstCorrectLabel.toLowerCase()} /></strong> of {result.answeredLabel === 'A few' ? '' : 'the '}<RollingCount label={result.answeredLabel.toLowerCase()} /> who answered
           </span>
         ))}
       </p>

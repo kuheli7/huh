@@ -18,7 +18,7 @@ export function whatsHappening(student: StudentView | null, teacher: TeacherView
       ? `${teacher.revisit.length} ${teacher.revisit.length === 1 ? 'topic' : 'topics'} to revisit.`
       : 'No topics to revisit.'
     const results = row && row.answeredLabel !== '0'
-      ? `Right first time: ${row.firstCorrectLabel.toLowerCase()} of ${row.answeredLabel.toLowerCase()}.`
+      ? `Right first time: ${row.firstCorrectLabel.toLowerCase()} of ${row.answeredLabel === 'A few' ? '' : 'the '}${row.answeredLabel.toLowerCase()} who answered.`
       : summary
     if (day >= student.examDay) {
       return { student: `Exam day, ${student.fuzzy} still fuzzy.`, teacher: results }
@@ -41,7 +41,7 @@ export function whatsHappening(student: StudentView | null, teacher: TeacherView
   if (recovery && ack !== undefined && ack === teacher.minute) {
     return {
       student: student.acked ? 'The teacher is going over it again.' : `${topic.name} is live.`,
-      teacher: `Checking back with ${recovery.askedLabel.toLowerCase()} students.`,
+      teacher: `Checking back with ${recovery.askedLabel === 'A few' ? '' : 'the '}${recovery.askedLabel.toLowerCase()} who tapped in the last 6 minutes.`,
     }
   }
   if (recovery && (student.askBetter || teacher.acked)) {

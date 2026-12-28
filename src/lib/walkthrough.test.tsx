@@ -46,7 +46,7 @@ it('shows who was polled and guides the visitor through the retry and self-ratin
   send({ type: 'ack', code })
   const poll = teacher(now + 2 * SCENARIOS[code].msPerMinute)
   const result = renderToStaticMarkup(<TeacherResponse v={poll} />).replace(/<[^>]*>/g, '')
-  expect(result).toContain('Asked 11 who tapped recently: 5 clearer, 5 still lost')
+  expect(result).toContain('Asked the 11 who tapped in the last 6 minutes: 5 clearer, 5 still lost')
   send({ type: 'clock', code, action: 'pause' })
   expect(guide('/class')).toBe('Press Play to continue')
   send({ type: 'clock', code, action: 'end' })
@@ -83,14 +83,28 @@ it('names each available Next step through the quiet class and exam', async () =
 
 it('shows the saved reason and starts recall without giving away the key idea', async () => {
   const { Moments, Review } = await import('../screens/Student')
-  const code = QUIET_CODE
-  const { send, student } = walkthrough(code)
+  // A lecture whose topics have no practice questions: the moment comes back as recall.
+  const code = 'RCAL'
+  const lecture = { ...SCENARIOS.DB4K.lecture, topics: SCENARIOS.DB4K.lecture.topics.map((t) => ({ ...t, check: undefined })) }
+  let state = reduce(initialEngine(), { type: 'create', code, lecture, simulate: false, students: 30 }, now).state
+  const send = (cmd: Command) => {
+    const result = reduce(state, cmd, now)
+    expect(result.ok).toBe(true)
+    state = result.state
+  }
+  const student = () => studentView(state, code, anonId, now)!
+  send({ type: 'join', code, anonId })
+  send({ type: 'tap', code, anonId, id: 'tap' })
   send({ type: 'reason', code, id: 'tap', anonId, reason: 'example' })
   send({ type: 'day', code, day: 21 })
   const view = student()
   vi.mocked(myCode).mockReturnValue(code)
   vi.mocked(useStudentView).mockReturnValue(view)
+  expect(renderToStaticMarkup(<Moments />)).toContain('Why normalise')
+  // The reason shows in the moment's details.
+  window.location.hash = '#/moments?topic=Why+normalise'
   expect(renderToStaticMarkup(<Moments />)).toContain('You said: the example')
+  window.location.hash = ''
   const review = renderToStaticMarkup(<Review />)
   expect(review).toContain('Before you look: in one line, what was this about?')
   expect(review).toContain('<input')

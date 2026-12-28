@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest'
 import { initialEngine, reduce, studentView, teacherView, type Command } from '../lib/engine'
-import { QUIET_CODE } from '../lib/scenarios'
+import { QUIET_CODE, SCENARIOS } from '../lib/scenarios'
 import { whatsHappening } from './whatsHappening'
 
-function room(code = 'DB4K') {
-  let state = initialEngine()
+function room(code = 'DB4K', setup: Command[] = []) {
+  let state = setup.reduce((s, cmd) => reduce(s, cmd, 0).state, initialEngine())
   const anonId = 'visitor'
   const now = 100_000
   function send(cmd: Command) {
@@ -55,19 +55,29 @@ it('uses the actual question results and the student’s own exam count', () => 
   const row = teacher().revisit[0]
   expect(story('/review')).toEqual({
     student: 'Practice question on Partial dependency.',
-    teacher: `Right first time: ${row.firstCorrectLabel} of ${row.answeredLabel}.`,
+    teacher: `Right first time: ${row.firstCorrectLabel} of the ${row.answeredLabel} who answered.`,
   })
   send({ type: 'day', code, day: 25 })
   expect(story().student).toBe('Exam day, 1 still fuzzy.')
 })
 
-it('keeps small counts private and describes recall without inventing a quiz', () => {
+it('keeps small counts private, and the quiet moment still comes back as a question', () => {
   const { story, send, join, tap } = room(QUIET_CODE)
   join()
   tap()
   expect(story().teacher).toBe('A few lost. No alert.')
   send({ type: 'day', code: QUIET_CODE, day: 21 })
-  expect(story('/review')).toEqual({ student: 'Quick recall on Median.', teacher: 'No topics to revisit.' })
+  expect(story('/review')).toEqual({ student: 'Practice question on Median.', teacher: 'No topics to revisit.' })
+})
+
+it('describes recall without inventing a quiz when a topic has no question', () => {
+  const code = 'RCAL'
+  const lecture = { ...SCENARIOS.DB4K.lecture, topics: SCENARIOS.DB4K.lecture.topics.map((t) => ({ ...t, check: undefined })) }
+  const { story, send, join, tap } = room(code, [{ type: 'create', code, lecture, simulate: false, students: 30 }])
+  join()
+  tap()
+  send({ type: 'day', code, day: 21 })
+  expect(story('/review').student).toBe('Quick recall on Why normalise.')
 })
 
 it('shows the live topic when the visitor has no saved tap', () => {
