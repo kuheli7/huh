@@ -6,7 +6,9 @@ import { reducedMotion } from '../lib/motion'
 import { SCENARIOS } from '../lib/scenarios'
 import './howitworks.css'
 
-const { lecture, seedTaps, startMinute, sim } = SCENARIOS.DB4K
+const { lecture, seedTaps, sim } = SCENARIOS.DB4K
+// The story's tap lands where the demo waits for one, not where its run-up starts.
+const startMinute = SCENARIOS.DB4K.holdAt ?? SCENARIOS.DB4K.startMinute
 const topic = lecture.topics.find((t) => t.name === 'Partial dependency')!
 const [question] = questionsFor(topic.check)
 const explanation = 'If the key is (roll no, subject), name only needs roll no.'
