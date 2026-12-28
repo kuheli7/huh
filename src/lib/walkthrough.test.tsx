@@ -51,6 +51,11 @@ it('shows who was polled and guides the visitor through the retry and self-ratin
   expect(guide('/class')).toBe('Press Play to continue')
   send({ type: 'clock', code, action: 'end' })
   expect(guide('/class')).toBe('Press Verify on the roll no explanation')
+  // Skipping Verify must not leave the guide stuck once practice is due.
+  send({ type: 'day', code, day: 21 })
+  expect(guide('/class')).toBe('Open My moments on the phone')
+  expect(guide('/moments')).toBe('Tap Check now on the phone')
+  send({ type: 'day', code, day: 0 })
   send({ type: 'check', code, id: 'db-x2' })
   expect(guide('/moments')).toBe('Press Next: 3 weeks later')
   expect(student().moments[0].explanations[0].text).toContain('roll no')

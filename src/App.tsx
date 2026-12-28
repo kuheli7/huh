@@ -1,5 +1,7 @@
-import { myCode, useNow, useRoute } from './lib/store'
-import { classKey, findKept, keptView, useKept } from './lib/kept'
+import { useEffect } from 'react'
+import { unpack } from './lib/carry'
+import { myCode, myId, useNow, useRoute } from './lib/store'
+import { classKey, findKept, keptView, restoreKept, useKept } from './lib/kept'
 import { live, liveAvailable } from './lib/remote'
 import { LiveRoom } from './screens/LiveRoom'
 import { OpenTeacher } from './screens/TeacherPhone'
@@ -25,6 +27,7 @@ export default function App() {
   // The library needs no room watch. A dated link must still open the right
   // lecture if a newer class is now using its four-character code.
   if (!embed && (path === '/moments' || path === '/review')) {
+    if (params.has('keep')) return <RestoreMoment key={query} params={params} />
     const code = params.get('code')?.toUpperCase()
     if (!code && path === '/moments' && (live || classes.length)) return <KeptMoments />
     if (!code && path === '/review' && classes.length) return <KeptReview />
@@ -84,6 +87,24 @@ export default function App() {
       {screen}
     </>
   )
+}
+
+/** A calendar reminder's link carries its moment, so it still opens after the browser has cleared its storage. */
+function RestoreMoment({ params }: { params: URLSearchParams }) {
+  const link = params.toString()
+  useEffect(() => {
+    let current = true
+    const rest = new URLSearchParams(link)
+    const packed = rest.get('keep') ?? ''
+    rest.delete('keep')
+    void unpack(packed, myId()).then((k) => {
+      if (!current) return
+      if (k) restoreKept(k)
+      window.location.replace(`#/moments?${rest}`)
+    })
+    return () => { current = false }
+  }, [link])
+  return <p className="sr-only" role="status">Opening your moment</p>
 }
 
 function KeptReview() {

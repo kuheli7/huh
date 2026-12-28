@@ -44,6 +44,7 @@ export function practiceCalendar(lecture: Lecture, topic: string, days: number[]
       'DTEND;VALUE=DATE:' + date(day + 1),
       'SUMMARY:Huh: practise ' + escapeText(topic),
       'DESCRIPTION:' + escapeText(link),
+      'URL:' + link,
       'END:VEVENT',
     )
   }

@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Huh: I'm lost, quietly",
+  "short_name": "Huh",
+  "description": "One quiet tap when a lecture loses you.",
+  "lang": "en",
+  "start_url": "./#/join",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#bcdaf0",
+  "theme_color": "#bcdaf0",
+  "icons": [
+    { "src": "icons/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "My moments", "url": "./#/moments" },
+    { "name": "Set up a lecture", "url": "./#/teacher/new" }
+  ]
+}

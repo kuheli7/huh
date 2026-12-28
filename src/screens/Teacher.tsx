@@ -266,13 +266,16 @@ export function DemoGuide({ student, teacher, phonePath, revealed }: {
     }
     const row = teacher && [...teacher.revisit, ...teacher.quiet].find((m) => m.topic.name === moment.topic.name)
     const explanations = row?.explanations.filter((e) => !e.hidden) ?? []
+    // Once practice is due, only a question that still needs approval should hold it up.
+    const waiting = !moment.check && explanations.some((e) => e.suggested) && !explanations.some((e) => e.checked)
+    if (moment.due && !waiting) return phonePath === '/moments' ? 'Tap Check now on the phone' : 'Open My moments on the phone'
     const rollNo = explanations.find((e) => e.id === 'db-x2')
     if (rollNo && !rollNo.checked) return 'Press Verify on the roll no explanation'
     if (explanations.length && !explanations.some((e) => e.checked)) {
       return explanations.some((e) => e.suggested) ? 'Press Verify to approve the explanation and its question' : 'Press Verify in Revisit next class'
     }
     if (phonePath !== '/moments' && phonePath !== '/review') return 'Open My moments on the phone'
-    return moment.due ? 'Tap Check now on the phone' : 'Press Next: 3 weeks later'
+    return 'Press Next: 3 weeks later'
   }
   if (student.askBetter) return 'Answer Better now? on the phone'
   if (student.holding) return "Tap I'm lost now"

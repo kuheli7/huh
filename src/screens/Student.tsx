@@ -25,7 +25,8 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Art, Bell, Logo, ThemeToggle } from '../components/ui'
 import type { Command, EarlierMomentView, ExplanationView, Keepsake, StudentMomentView, StudentView } from '../lib/engine'
-import { classKey, hasKept, isStored, keptView, practise, removeKept, useKept } from '../lib/kept'
+import { pack } from '../lib/carry'
+import { classKey, findKept, hasKept, isStored, keptView, practise, removeKept, useKept } from '../lib/kept'
 import { practiceCalendar, remainingDays } from '../lib/calendar'
 import { CHECK_LIMITS, MEDIA_COUNT, MEDIA_TYPES, REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, daysBetween, validCheck, type Check as Question, type Media, type Reason } from '../lib/lecture'
 import { deleteMedia, getMediaUrl, prepareFile, recordVoice, releaseMediaUrl, saveMedia, type Draft } from '../lib/media'
@@ -1033,6 +1034,9 @@ export function Moments() {
   return <MomentsFor v={v} />
 }
 
+// Only WebKit has this property. It is true in an app opened from the home screen, which keeps its storage.
+const clearsStorage = (navigator as { standalone?: boolean }).standalone === false
+
 function MomentsFor({ v, local }: { v: StudentView; local?: boolean }) {
   const topic = selectedTopic()
   const selected = [...v.moments, ...v.earlierMoments].find((m) => topicName(m) === topic)
@@ -1051,7 +1055,9 @@ function MomentsFor({ v, local }: { v: StudentView; local?: boolean }) {
             <Art name="mascot-book" className="moment-art" width={640} height={640} />
           </div>
           {(live || local) && <small className="muted">
-            {isStored(v.code, v.lecture.date) ? 'Saved on this phone.' : 'Test class. It may be cleared after a day.'}
+            {!isStored(v.code, v.lecture.date) ? 'Test class. It may be cleared after a day.'
+              : clearsStorage ? 'Saved on this phone. Safari can clear it after a week away, so open a moment and add it to your calendar.'
+                : 'Saved on this phone.'}
           </small>}
           {checks.length > 0 && (
             <div className="due">
@@ -1120,10 +1126,12 @@ function Checked({ own }: { own?: boolean }) {
 function CalendarLink({ v, m }: { v: StudentView; m: StudentMomentView }) {
   const days = remainingDays(v.lecture, v.day, m.nextDue)
   if (!days.length) return null
-  function download() {
+  async function download() {
     const url = new URL(location.origin + location.pathname)
     if (live) url.search = liveSearch
-    url.hash = momentHref(v, m.topic.name).split('#')[1]
+    const kept = findKept(v.code, v.lecture.date)
+    const packed = kept?.lecture.topics.some((t) => t.name === m.topic.name) && await pack(kept, m.topic.name)
+    url.hash = momentHref(v, m.topic.name).split('#')[1] + (packed ? '&keep=' + packed : '')
     const text = practiceCalendar(v.lecture, m.topic.name, days, url.href, new Date())
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }))

@@ -96,6 +96,25 @@ export function removeKept(k: Keepsake) {
   write(classes.filter((entry) => classKey(entry) !== classKey(k)))
 }
 
+/** Puts back a moment carried by a reminder link. A copy that is already here has newer practice, so it wins. */
+export function restoreKept(k: Keepsake) {
+  const saved = findKept(k.lecture.code, k.lecture.date)
+  const [topic] = k.lecture.topics
+  if (SCENARIOS[k.lecture.code] || saved?.lecture.topics.some((t) => t.name === topic.name)) return
+  removed.delete(classKey(k))
+  const own = <T extends { anonId: string }>(list: T[]) => list.map((entry) => ({ ...entry, anonId: saved?.me ?? k.me }))
+  const next: Saved = {
+    lecture: { ...k.lecture, topics: [...saved?.lecture.topics ?? [], topic].sort((a, b) => a.start - b.start) },
+    me: saved?.me ?? k.me,
+    taps: [...saved?.taps ?? [], ...own(k.taps)],
+    explanations: [...saved?.explanations ?? [], ...k.explanations],
+    reviews: [...saved?.reviews ?? [], ...own(k.reviews)].sort((a, b) => a.day - b.day),
+    attempts: [...saved?.attempts ?? [], ...own(k.attempts)].sort((a, b) => (a.day ?? 0) - (b.day ?? 0)),
+  }
+  const list = [next, ...classes.filter((entry) => entry !== saved)]
+  write(list.sort((a, b) => b.lecture.date.localeCompare(a.lecture.date)).slice(0, LIMIT))
+}
+
 /** The server says this student has no lost moment in the class any more: they undid their only tap. */
 export function forgetKept(code: string, date: string, me: string) {
   const saved = findKept(code, date)
