@@ -1,4 +1,5 @@
-import { useRoute } from './lib/store'
+import { myCode, useNow, useRoute } from './lib/store'
+import { classKey, findKept, keptView, useKept } from './lib/kept'
 import { live, liveAvailable } from './lib/remote'
 import { LiveRoom } from './screens/LiveRoom'
 import { OpenTeacher } from './screens/TeacherPhone'
@@ -8,7 +9,7 @@ import How from './screens/How'
 import DemoBar from './screens/DemoBar'
 import Landing from './screens/Landing'
 import Setup from './screens/Setup'
-import { Explain, InClass, Join, Moments, Review } from './screens/Student'
+import { Explain, InClass, Join, KeptMoments, KeptRoom, Moments, Review } from './screens/Student'
 import { TeacherLive, TeacherSummary } from './screens/Teacher'
 
 /** Inside the side-by-side demo the screens run in frames: no demo bar there. */
@@ -17,7 +18,19 @@ const inFrame = new URLSearchParams(window.location.search).has('frame')
 export default function App() {
   const route = useRoute()
   const [path, query = ''] = route.split('?')
-  const embed = inFrame || new URLSearchParams(query).has('embed')
+  const params = new URLSearchParams(query)
+  const embed = inFrame || params.has('embed')
+  const classes = useKept()
+
+  // The library needs no room watch. A dated link must still open the right
+  // lecture if a newer class is now using its four-character code.
+  if (!embed && (path === '/moments' || path === '/review')) {
+    const code = params.get('code')?.toUpperCase()
+    if (!code && path === '/moments' && (live || classes.length)) return <KeptMoments />
+    if (!code && path === '/review' && classes.length) return <KeptReview />
+    const kept = code && findKept(code, params.get('date'))
+    if (kept) return <KeptRoom key={path + classKey(kept)} kept={kept} review={path === '/review'} />
+  }
 
   let screen
   switch (path) {
@@ -71,4 +84,11 @@ export default function App() {
       {screen}
     </>
   )
+}
+
+function KeptReview() {
+  const classes = useKept()
+  const now = useNow(60_000)
+  const kept = findKept(myCode()) ?? classes.find((k) => keptView(k, now).moments.some((m) => m.due)) ?? classes[0]
+  return <KeptRoom key={classKey(kept)} kept={kept} review />
 }

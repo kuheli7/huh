@@ -27,7 +27,11 @@ export function useTheme(): [Theme, () => void] {
   const theme = useSyncExternalStore(subscribeTheme, readTheme)
   const toggle = () => {
     const next = readTheme() === 'dark' ? 'light' : 'dark'
-    localStorage.setItem(THEME_KEY, next)
+    try {
+      localStorage.setItem(THEME_KEY, next)
+    } catch {
+      // Still switch themes in this tab.
+    }
     applyTheme(next)
   }
   return [theme, toggle]

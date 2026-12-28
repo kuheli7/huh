@@ -225,6 +225,59 @@ function practiceFor(sc: Scenario, room: Room, anonId: string, topic: string, da
   return { reviews, check: questions[questionIndex], questionIndex, source, attempts }
 }
 
+// A finished live class, projected onto one student's topics. Keep the question
+// bank for later visits, but only the winning verified suggestion, if any.
+export interface Keepsake {
+  lecture: Lecture
+  me: string
+  taps: Tap[]
+  explanations: (Pick<Explanation, 'id' | 'topic' | 'text' | 'teacher' | 'check'> & { checked: boolean })[]
+  reviews: Review[]
+  attempts: Attempt[]
+}
+
+export function keepsakeFor(state: EngineState, code: string, me: string, now: number): Keepsake | undefined {
+  const sc = scenarioFor(state, code)
+  if (!sc || sc.autoStart) return
+  const room = state.rooms[sc.code]
+  if (!room || currentMinute(room.clock, now, sc.lecture.length) < sc.lecture.length) return
+  const taps = room.taps.filter((t) => t.anonId === me)
+  if (!taps.length) return
+  const lecture = effectiveLecture(sc, room)
+  const names = new Set(taps.map((t) => tapTopic(lecture, t).name))
+  const topics = lecture.topics.filter((t) => names.has(t.name))
+  const visible = explanationViews(sc, room, me).filter((e) => !e.mine && !e.hidden && names.has(e.topic))
+  const explanations: Keepsake['explanations'] = []
+  for (const topic of topics) {
+    const { questions, source } = topicQuestions(sc, room, topic.name)
+    if (!source && questions.length) topic.check = questions
+    // Preserve ranking without copying votes or their authors.
+    for (const { id, text, teacher, checked } of explanationsFor(visible, topic.name)) {
+      explanations.push({ id, topic: topic.name, text, teacher, checked, ...(id === source && { check: questions[0] }) })
+    }
+  }
+  const mine = (entry: Review | Attempt) => entry.anonId === me && names.has(entry.topic)
+  return {
+    lecture: { ...lecture, topics }, me, taps, explanations,
+    reviews: room.reviews.filter(mine), attempts: (room.attempts ?? []).filter(mine),
+  }
+}
+
+export function fromKeepsake(kept: Keepsake): EngineState {
+  const { lecture, me, taps, explanations, reviews, attempts } = kept
+  const state = initialEngine()
+  state.custom[lecture.code] = { lecture, students: 1, simulate: false }
+  const room = freshRoom(scenarioFor(state, lecture.code)!)
+  room.clock.startMinute = lecture.length
+  state.rooms[lecture.code] = {
+    ...room, joined: [me], taps, reviews, attempts,
+    checked: explanations.filter((e) => e.checked).map((e) => e.id),
+    explanations: explanations.map(({ id, topic, text, teacher, check }) =>
+      ({ id, topic, text, teacher, check, anonId: '', helped: [] })),
+  }
+  return state
+}
+
 // ---------- Commands ----------
 
 export type Command =

@@ -34,6 +34,12 @@ A topic only one or two students tapped never sets off the alert, but it isn't d
 
 Huh schedules checks three days after class, three weeks after class and two days before the exam, when those dates fit. A due question uses a new example. Explanations stay closed until you try it. Choose **Show them now** to read them first. Choose an answer, see why each option is right or wrong, and try again. The teacher sees how many got it right first time, so a retry after reading the answer doesn't count. Teachers can write a question for any topic when they set up a lecture. Where they didn't, a classmate who explains the topic can suggest one, and students get it only after the teacher presses **Verify**. **Still fuzzy** brings a topic back in two days, or sooner if the exam is close.
 
+### Keep practising after a live class
+
+Open **My moments** from the join screen in the same browser. Once the phone receives the end of class, it keeps your tapped topics and dates, taps including private ones, visible explanations, practice questions with answers and reasons, reviews and attempts. It keeps the newest 40 classes. **Add to calendar** downloads reminders for the remaining practice days.
+
+While connected, the phone receives updates such as a teacher verifying or hiding an explanation. If the server forgets the class or is unreachable, practice uses the last copy on the phone. Answers then stay on that phone. The site still needs to load. Another browser won't have the copy, and clearing site data removes it.
+
 ## Try four classes
 
 All demo data is synthetic. Each class size below includes you as the first visitor. The demo page is a player: **Play** and **Pause**, a speed menu (1 minute = 5, 2, 1 or 0.5 s), **Next** to skip to the next moment, **Back** to the start of a topic, and a timeline you can click, drag or zoom to jump anywhere.
@@ -55,13 +61,13 @@ For the full DB4K walkthrough, answer **Better now?** and let the clock advance 
 - The [alert](src/lib/lecture.ts) needs at least four students, 5% of the class and four times the usual level. Huh takes the median of two-minute counts ending before the current window starts and sets a minimum baseline of 1% of the class.
 - The [seeded simulator](src/lib/sim.ts) varies ability, topic difficulty, participation, stray taps and delays.
 - The hosted [demo](src/lib/store.ts) runs the engine in the browser with simulated latency. Tabs share state through `localStorage` and `BroadcastChannel`.
-- Classes you start yourself run on a real [Node WebSocket server](server/index.ts), the same engine, so separate phones can join. It sends each connection only its role’s view. `npm run server` runs it locally.
+- Classes you start yourself run on a real [Node WebSocket server](server/index.ts), the same engine, so separate phones can join. Each connection gets its role’s view. After class, students who tapped also get their own practice copy. `npm run server` runs it locally.
 
 ## Privacy
 
 No sign-up is required. The tab sends a random ID with actions such as taps and answers. The teacher view omits student IDs and receives counts, reason categories, explanations and check aggregates. Positive tap, reason and check counts under 3 display as **A few**. Reasons stay hidden until at least three students tap. Some totals, including room size, are exact.
 
-Small rooms and identifying details in explanation text can still reveal someone. Notes stay in this browser profile, keyed by class and topic. Anyone sharing that profile could read them or inspect the hosted demo’s locally stored room. The WebSocket server keeps rooms in memory. Use synthetic data on a trusted network.
+Small rooms and identifying details in explanation text can still reveal someone. Notes stay in this browser profile, keyed by class and topic. Anyone sharing that profile could read them, inspect saved moments and answer keys or inspect the hosted demo’s locally stored room. The WebSocket server keeps rooms in memory. Use synthetic data on a trusted network.
 
 ## Evaluation
 

@@ -17,6 +17,7 @@ import {
   type TeacherView,
 } from './engine'
 import { remote } from './remote'
+import { hasKept, reloadKept } from './kept'
 import { DEFAULT_CODE } from './scenarios'
 
 // v3: built-in demo rooms changed shape (they open at the held minute), so earlier saved rooms are dropped.
@@ -50,7 +51,14 @@ try {
 
 let state: EngineState = load()
 const listeners = new Set<() => void>()
-const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('huh-v3')
+function openChannel() {
+  try {
+    return typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('huh-v3')
+  } catch {
+    return null
+  }
+}
+const channel = openChannel()
 
 function emit() {
   for (const fn of listeners) fn()
@@ -134,6 +142,7 @@ channel?.addEventListener('message', (e: MessageEvent<Msg>) => {
 })
 
 window.addEventListener('storage', (e) => {
+  reloadKept(e.key)
   if (e.key === KEY) {
     state = load()
     emit()
@@ -221,15 +230,25 @@ export function codeExists(code: string): boolean {
 
 // ---------- Identity ----------
 
+let tabId: string | undefined
+let tabCode: string | undefined
+
 /** One anonymous student per browser profile, including after the tab closes. */
 export function myId(): string {
-  let id = localStorage.getItem(ME_KEY)
-  if (!id) {
+  if (tabId) return tabId
+  try {
     // Preserve moments from a tab that was already open before the storage change.
-    id = sessionStorage.getItem(ME_KEY) ?? `v-${crypto.getRandomValues(new Uint32Array(2)).reduce((s, n) => s + n.toString(36), '')}`.slice(0, 14)
-    localStorage.setItem(ME_KEY, id)
+    tabId = localStorage.getItem(ME_KEY) ?? sessionStorage.getItem(ME_KEY) ?? undefined
+  } catch {
+    // Storage may be blocked entirely.
   }
-  return id
+  tabId ??= `v-${crypto.getRandomValues(new Uint32Array(2)).reduce((s, n) => s + n.toString(36), '')}`.slice(0, 14)
+  try {
+    localStorage.setItem(ME_KEY, tabId)
+  } catch {
+    // Keep the same identity for this tab.
+  }
+  return tabId
 }
 
 export function newId(prefix: string): string {
@@ -238,11 +257,22 @@ export function newId(prefix: string): string {
 
 /** The class code this tab is in. */
 export function myCode(): string {
-  return routeCode() ?? sessionStorage.getItem(CODE_KEY) ?? DEFAULT_CODE
+  const code = routeCode() ?? tabCode
+  if (code) return code
+  try {
+    return sessionStorage.getItem(CODE_KEY) ?? DEFAULT_CODE
+  } catch {
+    return DEFAULT_CODE
+  }
 }
 
 export function setMyCode(code: string): void {
-  sessionStorage.setItem(CODE_KEY, code.toUpperCase())
+  tabCode = code.toUpperCase()
+  try {
+    sessionStorage.setItem(CODE_KEY, tabCode)
+  } catch {
+    // The route and in-memory class code still work.
+  }
 }
 
 // ---------- Routing ----------
@@ -294,5 +324,6 @@ export function useRoute(): string {
 }
 
 export function go(path: string): void {
-  window.location.hash = path
+  // Keep the demo's skip button inside its class when the library is present.
+  window.location.hash = path === '/moments' && !remote.enabled && hasKept() ? path + '?code=' + myCode() : path
 }

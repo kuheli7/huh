@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { useSyncExternalStore } from 'react'
-import type { Command, Result, StudentView, TeacherView } from './engine'
+import type { Command, Keepsake, Result, StudentView, TeacherView } from './engine'
+import { keep } from './kept'
 import { newTeacherKey, validTeacherKey } from './teacherKey'
 
 const browser = globalThis as { window?: { location: { search: string } } }
@@ -28,7 +29,7 @@ export function teacherKey(code: string) {
 type ServerMsg =
   | { kind: 'result'; ref: number; ok: boolean; note: string; correct?: boolean }
   | { kind: 'teacher'; code: string; view: TeacherView | null; note?: string }
-  | { kind: 'student'; code: string; anonId: string; view: StudentView | null; note?: string }
+  | { kind: 'student'; code: string; anonId: string; view: StudentView | null; note?: string; keepsake?: Keepsake }
 
 // Free hosting sleeps after 15 minutes without a message coming in. A quiet lecture must not end that way.
 const KEEP_AWAKE = 4 * 60_000
@@ -56,6 +57,7 @@ function connection(anonId?: string) {
   const watches = new Map<string, string>()
   const candidates = new Map<string, string>()
   const views = new Map<string, TeacherView | StudentView | null>()
+  const current = new Set<string>()
   const errors = new Map<string, string>()
   let reconnecting = false
   let active: { socket: WebSocket; pending: Map<number, Request> } | undefined
@@ -72,6 +74,7 @@ function connection(anonId?: string) {
 
     socket.addEventListener('open', () => {
       opened = true
+      current.clear()
       reconnecting = false
       emit()
       // The join form can submit before the student screen subscribes.
@@ -91,6 +94,11 @@ function connection(anonId?: string) {
         if (candidate && msg.view) remember(code, candidate)
         candidates.delete(code)
         views.set(code, msg.view)
+        current.add(code)
+        if (msg.kind === 'student' && msg.view?.over && !msg.view.demo && msg.keepsake &&
+            msg.keepsake.me === anonId && msg.keepsake.lecture.code === code && msg.keepsake.lecture.date === msg.view.lecture.date) {
+          keep(msg.keepsake)
+        }
         if (msg.view) errors.delete(code)
         else {
           errors.set(code, msg.note ?? `No class has the code ${code}.`)
@@ -168,7 +176,11 @@ function connection(anonId?: string) {
   function status(code: string) {
     return errors.get(code) ?? (!views.has(code) ? connecting : reconnecting ? 'Reconnecting' : '')
   }
-  return { watch, send, views, status, close }
+  function connectedView(code: string) {
+    if (!active || active.socket.readyState !== WebSocket.OPEN || !current.has(code)) return null
+    return views.get(code) ?? null
+  }
+  return { watch, send, views, status, connectedView, close }
 }
 
 const connections = new Map<string | undefined, ReturnType<typeof connection>>()
@@ -213,6 +225,17 @@ export const remote = {
   },
   useStudent(code: string, anonId: string): StudentView | null {
     return useView<StudentView>(code, anonId)
+  },
+  // A saved class is usable immediately. Only switch to a current server view
+  // after the watch succeeds, never a stale view left over from a disconnect.
+  useConnectedStudent(code: string, anonId: string) {
+    const client = live ? forRole(anonId) : null
+    try {
+      client?.watch(code)
+    } catch {
+      // The browser may block the socket before it can emit a close event.
+    }
+    return useSyncExternalStore(subscribe, () => (client?.connectedView(code) as StudentView | null) ?? null)
   },
   close() {
     for (const client of connections.values()) client.close()

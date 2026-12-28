@@ -24,12 +24,14 @@ import {
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Art, Bell, Logo, ThemeToggle } from '../components/ui'
-import type { Command, EarlierMomentView, ExplanationView, StudentMomentView, StudentView } from '../lib/engine'
+import type { Command, EarlierMomentView, ExplanationView, Keepsake, StudentMomentView, StudentView } from '../lib/engine'
+import { classKey, hasKept, isStored, keptView, practise, removeKept, useKept } from '../lib/kept'
+import { practiceCalendar, remainingDays } from '../lib/calendar'
 import { CHECK_LIMITS, MEDIA_COUNT, MEDIA_TYPES, REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, daysBetween, validCheck, type Check as Question, type Media, type Reason } from '../lib/lecture'
 import { deleteMedia, getMediaUrl, prepareFile, recordVoice, releaseMediaUrl, saveMedia, type Draft } from '../lib/media'
 import { changeView } from '../lib/motion'
 import { setNote, useNote, useRecall } from '../lib/notes'
-import { connecting, live, liveAvailable } from '../lib/remote'
+import { connecting, live, liveAvailable, liveSearch, remote } from '../lib/remote'
 import { DEFAULT_CODE, SCENARIOS } from '../lib/scenarios'
 import {
   codeExists,
@@ -40,6 +42,7 @@ import {
   newId,
   routeCode,
   setMyCode,
+  useNow,
   useStudentView,
 } from '../lib/store'
 import './student.css'
@@ -93,12 +96,23 @@ function ErrorLine({ error }: { error: string }) {
 }
 
 // A link may specify a different class from the one saved in this tab.
-function studentHref(path: string, topic?: string) {
-  const code = routeCode()
+function routeDate() {
+  return new URLSearchParams(window.location.hash?.split('?')[1]).get('date')
+}
+
+function studentHref(path: string, topic?: string, v?: StudentView) {
+  const code = routeCode() ?? (hasKept() ? myCode() : null)
+  const date = v && live && !v.demo ? v.lecture.date : routeDate()
   const query = new URLSearchParams()
   if (code) query.set('code', code)
+  if (date && (path === 'moments' || path === 'review')) query.set('date', date)
   if (topic) query.set('topic', topic)
   return query.size ? `#/${path}?${query}` : `#/${path}`
+}
+
+function momentHref(v: StudentView, topic: string) {
+  const params = new URLSearchParams({ code: v.code, date: v.lecture.date, topic })
+  return (live || !liveAvailable ? '' : '?live') + '#/moments?' + params
 }
 
 function selectedTopic() {
@@ -144,7 +158,7 @@ function Tabs({ tab, v }: { tab: Tab; v: StudentView }) {
   return (
     <nav className="tabs" aria-label="Student">
       {items.map(({ id, label, Icon, dot }) => (
-        <a key={id} href={studentHref(id)} className="tab" aria-current={tab === id ? 'page' : undefined}>
+        <a key={id} href={studentHref(id, undefined, v)} className="tab" aria-current={tab === id ? 'page' : undefined}>
           <span className="tab-icon">
             <Icon size={22} aria-hidden />
             {dot && (
@@ -260,12 +274,21 @@ function JoinForm({ initial }: { initial: string }) {
         <button type="button" className="link center" disabled={sending} onClick={() => changeCode(DEFAULT_CODE)}>
           Use the demo code
         </button>
+        {window.parent === window && !SCENARIOS[initial] && <MyMomentsLink />}
         <p className="lock-line">
           <Lock size={16} aria-hidden /> {live ? 'No name. Class data is held on the server.' : 'No name, no sign-up.'}
         </p>
       </form>
     </Shell>
   )
+}
+
+function MyMomentsLink() {
+  const classes = useKept()
+  const now = useNow(60_000)
+  if (!classes.length) return null
+  const due = classes.reduce((n, k) => n + keptView(k, now).moments.filter((m) => m.due).length, 0)
+  return <a className="link center" href="#/moments">My moments{due > 0 && `, ${due} due`}</a>
 }
 
 // ---------- In class ----------
@@ -463,7 +486,7 @@ function ClassOver({ v, error }: { v: StudentView; error: string }) {
         <ErrorLine error={error} />
         {v.recap && <Recap topics={v.recap} />}
         {/* A student who got lost comes for their own moment first. */}
-        <a className={mine ? 'btn block' : 'btn ghost block'} href={studentHref('moments')}>
+        <a className={mine ? 'btn block' : 'btn ghost block'} href={studentHref('moments', undefined, v)}>
           My lost moments
         </a>
         <a className={mine ? 'btn ghost block' : 'btn block'} href={studentHref('explain')}>
@@ -608,7 +631,7 @@ function ExplainScreen({ v }: { v: StudentView }) {
               <p className="muted">
                 {sentTopic ? 'It goes to the classmates who got lost there.' : 'New moments show up after each class.'}
               </p>
-              <a className="btn ghost block" href={studentHref('moments')}>
+              <a className="btn ghost block" href={studentHref('moments', undefined, v)}>
                 My lost moments
               </a>
               <SentExplanations v={v} />
@@ -895,7 +918,7 @@ function when(v: StudentView, m: ListedMoment) {
     : `${agoLabel(v.day)} · ${clockLabel(v.lecture, m.minute)}`
 }
 
-// Only ids and choices live on this device. Never cache explanation text or attachments.
+// Earlier demo classes only need ids and choices.
 function readProgress(v: StudentView, m: EarlierMomentView): number[] {
   try {
     const data = JSON.parse(localStorage.getItem(practiceKey(v, m)) ?? '[]')
@@ -946,17 +969,80 @@ function hasNew(v: StudentView, m: ListedMoment) {
   }
 }
 
+export function KeptMoments() {
+  const classes = useKept()
+  const now = useNow(60_000)
+  const [confirm, setConfirm] = useState('')
+  return (
+    <Shell right={<a className="link" href="#/join">Join a class</a>}>
+      <div className="stack moment-list">
+        <div className="moment-heading">
+          <h1>My moments</h1>
+          <Art name="mascot-book" className="moment-art" width={640} height={640} />
+        </div>
+        {!classes.length && <p className="muted">No moments on this phone.</p>}
+        {classes.map((k) => {
+          const v = keptView(k, now)
+          const key = classKey(k)
+          return (
+            <section key={key}>
+              <h2>{v.lecture.course} · {dateLabel(v.lecture, 0)} {v.lecture.date.slice(0, 4)}</h2>
+              {v.moments.map((m) => <MomentRow key={m.topic.name} v={v} m={m} href={momentHref(v, m.topic.name)} />)}
+              {confirm !== key ? (
+                <button type="button" className="link" onClick={() => setConfirm(key)}>Remove from this phone</button>
+              ) : (
+                <div className="card stack">
+                  <p>Remove this class and its practice history?</p>
+                  <div className="row two">
+                    <button type="button" className="btn small ghost" onClick={() => setConfirm('')}>Cancel</button>
+                    <button type="button" className="btn small" onClick={() => {
+                      removeKept(k)
+                      setConfirm('')
+                      if (classes.length === 1) go('/join')
+                    }}>Remove</button>
+                  </div>
+                </div>
+              )}
+            </section>
+          )
+        })}
+      </div>
+    </Shell>
+  )
+}
+
+export function KeptRoom({ kept, review }: { kept: Keepsake; review: boolean }) {
+  const now = useNow(60_000)
+  const server = remote.useConnectedStudent(kept.lecture.code, myId())
+  // Don't replace feedback mid-retry if a sleeping server wakes up.
+  const [startedLocally, setStartedLocally] = useState(false)
+  const online = !(review && startedLocally) && server?.isJoined && server.me === kept.me && server.lecture.date === kept.lecture.date
+  const v = online ? server : keptView(kept, now)
+  function practiseHere(cmd: PracticeCommand) {
+    setStartedLocally(true)
+    return practise(kept, cmd, Date.now())
+  }
+  return review
+    ? <ReviewFor v={v} local={online ? undefined : practiseHere} />
+    : <MomentsFor v={v} local={!online} />
+}
+
 export function Moments() {
   const v = useStudentView(myCode())
   if (!v?.isJoined) return <Join />
+  return <MomentsFor v={v} />
+}
+
+function MomentsFor({ v, local }: { v: StudentView; local?: boolean }) {
   const topic = selectedTopic()
   const selected = [...v.moments, ...v.earlierMoments].find((m) => topicName(m) === topic)
   const checks = v.moments.filter((m) => m.due)
 
   return (
-    <Shell v={v} tab="moments">
-      {selected ? <MomentDetails key={topic} v={v} m={selected} /> : (
+    <Shell v={v} tab={local ? undefined : 'moments'}>
+      {selected ? <MomentDetails key={topic} v={v} m={selected} local={local} /> : (
         <div className="stack moment-list">
+          {local && <BackToMoments all />}
           <div className="moment-heading">
             <div>
               <h1>My moments</h1>
@@ -964,7 +1050,9 @@ export function Moments() {
             </div>
             <Art name="mascot-book" className="moment-art" width={640} height={640} />
           </div>
-          {live && <small className="muted">Test class. It may be cleared after a day.</small>}
+          {(live || local) && <small className="muted">
+            {isStored(v.code, v.lecture.date) ? 'Saved on this phone.' : 'Test class. It may be cleared after a day.'}
+          </small>}
           {checks.length > 0 && (
             <div className="due">
               <strong aria-live="polite">{checks.length} {checks.length === 1 ? 'moment' : 'moments'} to check</strong>
@@ -993,12 +1081,12 @@ export function Moments() {
   )
 }
 
-function MomentRow({ v, m, next }: { v: StudentView; m: ListedMoment; next?: boolean }) {
+function MomentRow({ v, m, next, href }: { v: StudentView; m: ListedMoment; next?: boolean; href?: string }) {
   const count = m.explanations.length
   const answered = 'date' in m && answeredEarlier(v, m)
   const due = 'date' in m ? !answered : m.due
   return (
-    <a className={`moment${next ? ' next-check' : ''}`} href={studentHref('moments', topicName(m))}>
+    <a className={`moment${next ? ' next-check' : ''}`} href={href ?? studentHref('moments', topicName(m))}>
       <span className="moment-meta">
         {when(v, m)}
         {due && <span className="practice-due">Practice due</span>}
@@ -1021,15 +1109,32 @@ function MomentRow({ v, m, next }: { v: StudentView; m: ListedMoment; next?: boo
   )
 }
 
-function BackToMoments() {
-  return <a className="moment-back" href={studentHref('moments')}><ArrowLeft size={18} aria-hidden />My moments</a>
+function BackToMoments({ all }: { all?: boolean }) {
+  return <a className="moment-back" href={all ? '#/moments' : studentHref('moments')}><ArrowLeft size={18} aria-hidden />My moments</a>
 }
 
 function Checked({ own }: { own?: boolean }) {
   return <span className="student-checked"><BadgeCheck size={17} aria-hidden /> {own ? 'From your teacher' : 'Verified by your teacher'}</span>
 }
 
-function MomentDetails({ v, m }: { v: StudentView; m: ListedMoment }) {
+function CalendarLink({ v, m }: { v: StudentView; m: StudentMomentView }) {
+  const days = remainingDays(v.lecture, v.day, m.nextDue)
+  if (!days.length) return null
+  function download() {
+    const url = new URL(location.origin + location.pathname)
+    if (live) url.search = liveSearch
+    url.hash = momentHref(v, m.topic.name).split('#')[1]
+    const text = practiceCalendar(v.lecture, m.topic.name, days, url.href, new Date())
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }))
+    a.download = 'huh-practice.ics'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+  return <button type="button" className="link" onClick={download}>Add to calendar</button>
+}
+
+function MomentDetails({ v, m, local }: { v: StudentView; m: ListedMoment; local?: boolean }) {
   const earlier = 'date' in m
   const name = topicName(m)
   const available = earlier || v.over
@@ -1041,7 +1146,7 @@ function MomentDetails({ v, m }: { v: StudentView; m: ListedMoment }) {
 
   return (
     <article className="stack moment-detail">
-      <BackToMoments />
+      <BackToMoments all={local || (v.over && !!routeDate())} />
       <div>
         <h1>{name}</h1>
         <p className="muted">{when(v, m)}{m.reason && <> · You said: {REASON_LABEL[m.reason].toLowerCase()}</>}</p>
@@ -1051,6 +1156,7 @@ function MomentDetails({ v, m }: { v: StudentView; m: ListedMoment }) {
           {answered ? 'See practice answer' : earlier ? 'Start practice' : 'Check now'}
         </a>
       ) : available && m.nextDue !== null && <p className="muted">Practice on {dateLabel(v.lecture, m.nextDue)}</p>}
+      {!earlier && !v.demo && (live || local) && <CalendarLink v={v} m={m} />}
       {available && waiting && (
         <div>
           <p className="muted">Try it first. The key idea and explanations open after.</p>
@@ -1068,7 +1174,7 @@ function MomentDetails({ v, m }: { v: StudentView; m: ListedMoment }) {
                   <p>{e.text}</p>
                   {e.checked && <Checked />}
                 </div>
-              )) : m.explanations.map((e) => <ExplanationRow key={e.id} v={v} e={e} />)}
+              )) : m.explanations.map((e) => <ExplanationRow key={e.id} v={v} e={e} local={local} />)}
             </section>
           )}
           {!earlier && !m.explanations.length && m.topic.slide && <p className="muted">No explanations yet.</p>}
@@ -1089,7 +1195,7 @@ function KeyIdea({ moment }: { moment: StudentMomentView }) {
   return <p className="muted">{noMaterials}</p>
 }
 
-function ExplanationRow({ v, e }: { v: StudentView; e: ExplanationView }) {
+function ExplanationRow({ v, e, local }: { v: StudentView; e: ExplanationView; local?: boolean }) {
   const { send, sending, error } = useCommand()
   useOpened(seenKey(v, e.id))
   return (
@@ -1097,7 +1203,7 @@ function ExplanationRow({ v, e }: { v: StudentView; e: ExplanationView }) {
       <p>{e.text}</p>
       <ExplanationMedia explanation={e} />
       {e.teacher || e.checked ? <Checked own={e.teacher} /> : <span className="muted">Not verified yet</span>}
-      <div className="expl-row">
+      {!local && <div className="expl-row">
         <span className="chip" aria-live="polite" aria-atomic="true">
           Helped {e.helped}
         </span>
@@ -1110,7 +1216,7 @@ function ExplanationRow({ v, e }: { v: StudentView; e: ExplanationView }) {
         >
           {e.helpedByMe && <Check size={16} aria-hidden />} This helped
         </button>
-      </div>
+      </div>}
       <ErrorLine error={error} />
     </div>
   )
@@ -1166,9 +1272,16 @@ function NoteBox({ code, topic }: { code: string; topic: string }) {
 export function Review() {
   const code = myCode()
   const v = useStudentView(code)
-  const { send, sending, error } = useCommand()
   if (!v?.isJoined) return <Join />
+  return <ReviewFor v={v} />
+}
 
+type PracticeCommand = Extract<Command, { type: 'answer' | 'review' }>
+
+function ReviewFor({ v, local }: { v: StudentView; local?: (cmd: PracticeCommand) => boolean }) {
+  const { send, sending, error } = useCommand()
+  const code = v.code
+  const practice = async (cmd: PracticeCommand) => local ? local(cmd) : send(cmd)
   const topic = selectedTopic()
   const earlier = topic
     ? v.earlierMoments.find((m) => m.topic === topic)
@@ -1184,8 +1297,9 @@ export function Review() {
   const pending = v.earlierMoments.find((m) => !answeredEarlier(v, m))
 
   return (
-    <Shell v={v} tab="moments" band={<Art name="mascot-sit" className={current ? 'band-art check-art' : 'band-art'} width={640} height={640} />}>
+    <Shell v={v} tab={local ? undefined : 'moments'} band={<Art name="mascot-sit" className={current ? 'band-art check-art' : 'band-art'} width={640} height={640} />}>
       <div className="stack">
+        {local && <BackToMoments all />}
         {current ? (
           <>
             <h1>{current.check ? 'Quick check' : 'Quick recall'}</h1>
@@ -1194,8 +1308,8 @@ export function Review() {
               v={v}
               current={current}
               sending={sending}
-              onChoice={(choice) => send({ type: 'answer', code, anonId: v.me, topic: current.topic.name, choice })}
-              onAnswer={(answer) => send({ type: 'review', code, anonId: v.me, topic: current.topic.name, answer })}
+              onChoice={(choice) => practice({ type: 'answer', code, anonId: v.me, topic: current.topic.name, choice })}
+              onAnswer={(answer) => practice({ type: 'review', code, anonId: v.me, topic: current.topic.name, answer })}
             />
           </>
         ) : (
@@ -1214,7 +1328,7 @@ export function Review() {
           </>
         )}
         <ErrorLine error={error} />
-        {hasMoments && v.day < 21 && (
+        {hasMoments && v.day < 21 && (v.demo || (!live && !local)) && (
           <button
             type="button"
             className="btn ghost block"

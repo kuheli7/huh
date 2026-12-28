@@ -5,6 +5,7 @@ import { WebSocket, WebSocketServer } from 'ws'
 import {
   currentMinute,
   initialEngine,
+  keepsakeFor,
   reduce,
   scenarioFor,
   studentView,
@@ -12,13 +13,14 @@ import {
   TEACHER_COMMANDS,
   type Command,
   type Result,
+  type Room,
   MAX_LIMIT,
 } from '../src/lib/engine'
 import { SCENARIOS } from '../src/lib/scenarios'
 import { validTeacherKey } from '../src/lib/teacherKey'
 import { PRIVACY_FLOOR, REASONS, validCheck, validMedia, validSlide } from '../src/lib/lecture'
 
-type Watch = { role: 'teacher'; code: string } | { role: 'student'; code: string; anonId: string }
+type Watch = { role: 'teacher'; code: string } | { role: 'student'; code: string; anonId: string; lastKept?: Room }
 type Fields = Record<string, unknown>
 const object = (v: unknown): v is Fields => typeof v === 'object' && v !== null && !Array.isArray(v)
 const string = (v: unknown): v is string => typeof v === 'string'
@@ -202,10 +204,21 @@ export function startServer(port: number, {
   function push(socket: WebSocket, watch: Watch, now: number) {
     if (socket.readyState !== WebSocket.OPEN) return
     const { code } = watch
-    const msg = watch.role === 'teacher'
-      ? { kind: 'teacher', code, view: teacherView(state, code, now) }
-      : { kind: 'student', code, anonId: watch.anonId, view: studentView(state, code, watch.anonId, now) }
-    socket.send(JSON.stringify(msg))
+    if (watch.role === 'teacher') {
+      socket.send(JSON.stringify({ kind: 'teacher', code, view: teacherView(state, code, now) }))
+      return
+    }
+    const { anonId } = watch
+    const view = studentView(state, code, anonId, now)
+    // Other rooms' clocks can trigger a broadcast every second. A room
+    // changes by replacement, including on verification, hiding or practice.
+    const room = state.rooms[code.toUpperCase()]
+    let keepsake
+    if (view?.over && !view.demo && room !== watch.lastKept) {
+      keepsake = keepsakeFor(state, code, anonId, now)
+      watch.lastKept = room
+    } else if (!view?.over) watch.lastKept = undefined
+    socket.send(JSON.stringify({ kind: 'student', code, anonId, view, keepsake }))
   }
 
   // Send the final "over" view even when the last running clock reaches its end between ticks.

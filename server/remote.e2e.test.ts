@@ -150,6 +150,53 @@ it('creates a live class and shows private counts as students join and tap on se
   })
 })
 
+it('restores practice on day 21 after hosted expiry, without sending offline answers', async () => {
+  await server.close()
+  server = startServer(0, { hosted: true })
+  vi.stubGlobal('window', { location: { search: `?server=ws://127.0.0.1:${server.port}` } })
+  vi.resetModules()
+  remote = (await import('../src/lib/remote')).remote
+  const phone = await import('../src/lib/kept')
+  const code = 'SAVE'
+  const topic = 'Parity'
+  const check = { question: 'Even?', options: ['1', '2'], answer: 1, why: ['Odd', 'A pair'] }
+  const lecture = {
+    ...SCENARIOS.LAB7.lecture, code, date: '2026-12-01', examDate: '2027-01-10',
+    topics: [{ name: topic, start: 0, end: SCENARIOS.LAB7.lecture.length, slide: '', check }],
+  }
+  const now = Date.parse(lecture.date)
+  const later = now + 21 * 86_400_000
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+  await remote.send({ type: 'create', code, lecture, simulate: false, students: 5 })
+  await remote.send({ type: 'join', code, anonId })
+  await remote.send({ type: 'tap', code, anonId, id: 'tap' })
+  await remote.send({ type: 'clock', code, action: 'end' })
+  await expect.poll(() => phone.findKept(code)?.me).toBe(anonId)
+  const answer = { type: 'answer', topic, code, anonId } as const
+  await remote.send({ ...answer, choice: 1 })
+  await remote.send({ type: 'review', topic, code, anonId, answer: 'yes' })
+  await expect.poll(() => phone.findKept(code)?.reviews.length).toBe(1)
+  expect(phone.findKept(code)?.attempts).toHaveLength(1)
+  remote.close()
+  clock.mockReturnValue(later)
+  vi.resetModules()
+  remote = (await import('../src/lib/remote')).remote
+  await expect.poll(() => remote.useStatus(code, anonId)).toBe('No class has the code SAVE.')
+  const sends = vi.spyOn(WebSocket.prototype, 'send')
+  const reloaded = await import('../src/lib/kept')
+  const saved = reloaded.findKept(code)!
+  const moment = () => reloaded.keptView(reloaded.findKept(code)!, later).moments[0]
+  expect(moment()).toMatchObject({ due: true, attempts: 0 })
+  expect(moment().check).not.toHaveProperty('answer')
+  reloaded.practise(saved, { ...answer, choice: 0 }, later)
+  expect(moment()).toMatchObject({ attempts: 1, lastCorrect: false, check })
+  reloaded.practise(saved, { ...answer, choice: 1 }, later)
+  expect(moment()).toMatchObject({ attempts: 2, lastCorrect: true })
+  reloaded.practise(saved, { type: 'review', topic, code, anonId, answer: 'fuzzy' }, later)
+  expect(moment()).toMatchObject({ due: false, nextDue: 23 })
+  expect(sends).not.toHaveBeenCalled()
+})
+
 it('keeps saved teacher keys bound to the original server when a link changes the endpoint', async () => {
   const code = 'AB12'
   const lecture = { ...SCENARIOS.LAB7.lecture, code }

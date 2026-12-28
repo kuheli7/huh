@@ -21,7 +21,7 @@ afterEach(async () => {
 
 type Message =
   | { kind: 'teacher'; code: string; view: TeacherView | null }
-  | { kind: 'student'; code: string; anonId: string; view: StudentView | null }
+  | { kind: 'student'; code: string; anonId: string; view: StudentView | null; keepsake?: engine.Keepsake }
   | { kind: 'result'; ref: number; ok: boolean; note: string; correct?: boolean }
 
 async function connect() {
@@ -326,6 +326,34 @@ it('limits messages per socket and rejects ordinary frames above 4 KiB', async (
 function createRoom(code: string): Command {
   return { type: 'create', code, lecture: { ...SCENARIOS.LAB7.lecture, code }, simulate: false, students: 12 }
 }
+
+it('sends the finished keepsake and moderation changes only to the student who tapped', async () => {
+  const code = 'SAVE'
+  const t = await connect()
+  await t.command(createRoom(code), key)
+  t.send({ kind: 'watch', role: 'teacher', code, key })
+  const s = await student('reader', code)
+  const a = await student('writer', code)
+  await s.command({ type: 'tap', code, anonId: 'reader', id: 'tap' })
+  expect(await s.next('student')).not.toHaveProperty('keepsake')
+  await t.command({ type: 'clock', code, action: 'end' }, key)
+  const ended = await s.next('student')
+  expect(ended.keepsake?.explanations).toEqual([])
+  const topic = ended.view!.moments[0].topic.name
+  const id = 'response'
+  await a.command({ type: 'explain', code, id, anonId: 'writer', topic, text: 'A new explanation' })
+  expect((await s.next('student')).keepsake?.explanations).toMatchObject([{ id, checked: false }])
+  await t.command({ type: 'check', code, id }, key)
+  expect((await s.next('student')).keepsake?.explanations).toMatchObject([{ id, checked: true }])
+  await t.command({ type: 'hide', code, id }, key)
+  const hidden = await s.next('student')
+  expect(hidden.keepsake?.explanations).toEqual([])
+  expect(JSON.stringify(hidden)).not.toContain('A new explanation')
+  await t.next('teacher')
+  await a.next('student')
+  expect(JSON.stringify(t.seen)).not.toContain('keepsake')
+  expect(JSON.stringify(a.seen)).not.toContain('keepsake')
+})
 
 it('keeps teacher keys outside commands, engine state, both views and logs', async () => {
   const log = vi.spyOn(console, 'log').mockImplementation(() => {})

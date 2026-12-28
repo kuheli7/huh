@@ -51,7 +51,11 @@ export function setNote(code: string, topic: string, text: string): void {
   notes = { ...notes }
   if (t) notes[key(code, topic)] = t
   else delete notes[key(code, topic)]
-  localStorage.setItem(KEY, JSON.stringify(notes))
+  try {
+    localStorage.setItem(KEY, JSON.stringify(notes))
+  } catch {
+    // Keep the note in memory while storage is unavailable.
+  }
   for (const fn of listeners) fn()
 }
 
