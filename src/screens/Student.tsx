@@ -1141,7 +1141,7 @@ function MomentDetails({ v, m, local }: { v: StudentView; m: ListedMoment; local
   const answered = earlier && answeredEarlier(v, m)
   // Retrieval first: when practice is due, the material waits for a try unless the student asks for it.
   const [peek, setPeek] = useState(false)
-  const waiting = !peek && (earlier ? !answered : m.due && !m.attempts)
+  const waiting = !peek && (earlier ? !answered : m.due && !m.attempts && hasMaterials(m))
   useOpened(earlier ? seenKey(v, m.date) : undefined)
 
   return (
@@ -1187,6 +1187,7 @@ function MomentDetails({ v, m, local }: { v: StudentView; m: ListedMoment; local
 }
 
 const noMaterials = 'No key idea or explanation yet. Ask your teacher about this topic.'
+const hasMaterials = (m: StudentMomentView) => !!m.topic.slide?.trim() || !!m.explanations.length || !!m.check
 
 function KeyIdea({ moment }: { moment: StudentMomentView }) {
   const idea = moment.topic.slide?.trim()
@@ -1499,7 +1500,7 @@ function ReviewCard({
           }} />
         ) : !revealed ? (
           <button type="button" className="btn block" onClick={() => setShowExplanation(true)}>
-            Show the key idea
+            {current.topic.slide?.trim() ? 'Show the key idea' : top ? 'Show the explanation' : 'Next'}
           </button>
         ) : (
           <>
