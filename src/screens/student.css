@@ -402,10 +402,10 @@
 .ex-need {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   flex-basis: 100%;
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 0.92rem;
 }
 
 .ex-need svg {

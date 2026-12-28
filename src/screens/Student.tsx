@@ -736,8 +736,8 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
       <div className="ex-head" aria-live="polite">
         <h1>{prompt.topic.name}</h1>
         <span className="muted">at {clockLabel(v.lecture, prompt.at)}</span>
-        <p className="ex-need">
-          <Users size={22} aria-hidden /> <span><strong>{prompt.peakLabel} classmates</strong> need help with this</span>
+        <p className="ex-need muted">
+          <Users size={17} aria-hidden /> {prompt.peakLabel} classmates need help with this
         </p>
       </div>
       {prompt.topic.slide && <blockquote className="quote ex-idea">{prompt.topic.slide}</blockquote>}
