@@ -606,12 +606,97 @@ describe('after class', () => {
     expect(teacherView(state, code, T0)!.quiet[0].answeredLabel).toBe('0')
   })
 
+  it('asks for an explanation of every topic that set off the alert, not only the three to revisit', () => {
+    const code = 'FOUR'
+    const names = ['One', 'Two', 'Three', 'Four']
+    const lecture = {
+      ...DB.lecture, code, length: 80,
+      topics: names.map((name, i) => ({ name, start: i * 20, end: (i + 1) * 20, slide: '' })),
+    }
+    const PAL = 'v-pal'
+    const crowd = Array.from({ length: 8 }, (_, i) => `v-crowd${i}`)
+    let s = run([
+      [{ type: 'create', code, lecture, simulate: false, students: 30 }, T0],
+      ...[...crowd, PAL].map((anonId): [Command, number] => [{ type: 'join', code, anonId }, T0]),
+    ])
+    names.forEach((_, i) => {
+      s = reduce(s, { type: 'clock', code, action: 'seek', minute: i * 20 + 10 }, T0).state
+      for (const anonId of crowd.slice(0, 5 + i)) s = reduce(s, { type: 'tap', code, anonId, id: `t${i}-${anonId}` }, T0).state
+    })
+    s = reduce(s, { type: 'clock', code, action: 'end' }, T0).state
+    expect(teacherView(s, code, T0)!.revisit.map((m) => m.topic.name)).toEqual(['Four', 'Three', 'Two'])
+    const asked: string[] = []
+    for (let prompt; (prompt = studentView(s, code, PAL, T0)!.prompt) && asked.length < 9;) {
+      asked.push(prompt.topic.name)
+      s = reduce(s, { type: 'explain', code, anonId: PAL, id: `x-${asked.length}`, topic: prompt.topic.name, text: 'Like this one.' }, T0).state
+    }
+    expect(asked).toEqual(['Four', 'Three', 'Two', 'One'])
+    expect(teacherView(s, code, T0)!.quiet.map((m) => [m.topic.name, m.alerted])).toEqual([['One', true]])
+  })
+
+  it('tells the teacher afterwards why each topic lost students, with small counts hidden', () => {
+    const { s, now } = demoWithTap()
+    const over = run([
+      [{ type: 'reason', code: 'DB4K', id: 't-1', anonId: ME, reason: 'example' }, now],
+      [{ type: 'clock', code: 'DB4K', action: 'end' }, now],
+    ], s)
+    const rows = (state: EngineState) => Object.fromEntries(teacherView(state, 'DB4K', now)!.revisit.map((m) => [m.topic.name, m]))
+    // One or two students read "a few", which leaves the server as 1.
+    expect(rows(over)['Partial dependency']).toMatchObject({
+      why: { example: 7, fast: 4, word: 1, track: 0, none: 1 }, nextTime: 'try a different example.',
+    })
+    // No reason stands out here, so there is nothing to recommend.
+    expect(rows(over).BCNF).toMatchObject({ why: { example: 1, word: 1, fast: 1, none: 1 }, nextTime: null })
+    // A tap kept private takes its reason with it.
+    const hidden = run([[{ type: 'private', code: 'DB4K', id: 't-1', anonId: ME, on: true }, now]], run([
+      [{ type: 'reason', code: 'DB4K', id: 't-1', anonId: ME, reason: 'example' }, now],
+    ], s))
+    const after = reduce(hidden, { type: 'clock', code: 'DB4K', action: 'end' }, now).state
+    // Without it there are seven, so no alert either.
+    expect(teacherView(after, 'DB4K', now)!.quiet.find((m) => m.topic.name === 'Partial dependency')!.why!.example).toBe(6)
+    // One student alone never gets a breakdown.
+    const quiet = run([
+      [{ type: 'join', code: QUIET_CODE, anonId: ME }, now],
+      [{ type: 'tap', code: QUIET_CODE, anonId: ME, id: 'q-1' }, now],
+      [{ type: 'clock', code: QUIET_CODE, action: 'end' }, now],
+    ])
+    expect(teacherView(quiet, QUIET_CODE, now)!.quiet[0]).toMatchObject({ why: null, nextTime: null })
+  })
+
+  it('keeps an earlier alert when more students join later', () => {
+    const code = 'LATE'
+    const crowd = Array.from({ length: 80 }, (_, i) => `v-crowd${i}`)
+    const join = (anonId: string): [Command, number] => [{ type: 'join', code, anonId }, T0]
+    let s = run([
+      [{ type: 'create', code, lecture: { ...DB.lecture, code }, simulate: false, students: 80 }, T0],
+      ...crowd.map(join),
+      [{ type: 'clock', code, action: 'play' }, T0],
+      [{ type: 'clock', code, action: 'seek', minute: 22 }, T0],
+      ...crowd.slice(0, 4).map((anonId): [Command, number] => [{ type: 'tap', code, anonId, id: `t-${anonId}` }, T0]),
+    ])
+    expect(teacherView(s, code, T0)).toMatchObject({ alert: true, suggested: 4 })
+    // The next student makes the class big enough to need five taps, but only from the next minute on.
+    s = run([
+      [{ type: 'clock', code, action: 'seek', minute: 40 }, T0],
+      join('v-late'),
+      [{ type: 'clock', code, action: 'seek', minute: 41 }, T0],
+    ], s)
+    const later = teacherView(s, code, T0)!
+    expect(later).toMatchObject({ size: 81, suggested: 5 })
+    expect(later.alerts[22]).toBe(true)
+    expect(later.revisit.map((m) => m.topic.name)).toEqual(['Partial dependency'])
+  })
+
   it("keeps the teacher's own question when there is one", () => {
     const { s, now } = ended()
     const check = { question: 'Mine instead?', options: ['Yes', 'No'], answer: 0 }
-    expect(studentView(s, 'DB4K', 'v-author', now)!.prompt).toMatchObject({ topic: { name: 'Partial dependency' }, canSuggest: false })
-    expect(reduce(s, { ...explain, text: 'Part of the key', check }, now).ok).toBe(false)
-    expect(reduce(s, { ...explain, text: 'Part of the key' }, now).ok).toBe(true)
+    const prompt = (state: EngineState) => studentView(state, 'DB4K', 'v-author', now)!.prompt
+    expect(prompt(s)).toMatchObject({ topic: { name: 'Partial dependency' }, canSuggest: true })
+    const next = reduce(s, { ...explain, text: 'Part of the key' }, now).state
+    expect(prompt(next)).toMatchObject({ topic: { name: 'BCNF' }, canSuggest: false })
+    const second = { ...explain, id: 'x-2', topic: 'BCNF', text: 'Every arrow starts at a key' }
+    expect(reduce(next, { ...second, check }, now).ok).toBe(false)
+    expect(reduce(next, second, now).ok).toBe(true)
   })
 
   it('keeps explanations closed until class is over', () => {
@@ -739,9 +824,9 @@ describe('after class', () => {
 
   it('counts "this helped" once per student and never for your own', () => {
     let { s, now } = ended()
-    s = reduce(s, { type: 'helped', code: 'DB4K', anonId: ME, id: 'db-x1' }, now).state
+    s = reduce(s, { type: 'helped', code: 'DB4K', anonId: ME, id: 'db-x2' }, now).state
     expect(studentView(s, 'DB4K', ME, now)!.moments[0].explanations[0]).toMatchObject({ helped: 6, helpedByMe: true })
-    s = reduce(s, { type: 'helped', code: 'DB4K', anonId: ME, id: 'db-x1' }, now).state
+    s = reduce(s, { type: 'helped', code: 'DB4K', anonId: ME, id: 'db-x2' }, now).state
     expect(studentView(s, 'DB4K', ME, now)!.moments[0].explanations[0].helped).toBe(5)
   })
 
@@ -965,6 +1050,7 @@ describe('revision questions', () => {
   const code = 'DB4K'
   const topic = 'Partial dependency'
   const answer = { type: 'answer', code, anonId: ME, topic, choice: 1 } as const
+  const verify = { type: 'check', code, id: 'db-x2' } as const
 
   it('keeps private questions out of lecture templates sent to create a room', () => {
     for (const sc of Object.values(SCENARIOS)) {
@@ -982,10 +1068,9 @@ describe('revision questions', () => {
       ['Why normalise', 'The orders now disagree about the number'],
       ['Functional dependencies', 'Both rows have the same name'],
       ['1NF', 'One phone number per row, or a separate phones table'],
-      [topic, 'product_name'],
-      [topic, 'course_title'],
       ['Transitive dependency', 'Depot address'],
       ['BCNF', 'Room determines capacity'],
+      [topic, 'product_name'],
       ["Banker's algorithm", 'Grant both to A'],
       ['Cross-price elasticity', '−0.5'],
       ['Tax incidence', 'Buyers'],
@@ -1005,6 +1090,7 @@ describe('revision questions', () => {
       [{ type: 'join', code, anonId: other }, now],
       [{ type: 'tap', code, anonId: other, id: 'other' }, now],
       [{ type: 'clock', code, action: 'end' }, now],
+      [verify, now],
     ], s)
     const before = studentView(ended, code, ME, now)!
     expect(before.moments[0].check?.question).toBe('An order_items table has the key (order_id, product_id). It also stores product_name and quantity. Which column depends on only part of the key?')
@@ -1048,8 +1134,41 @@ describe('revision questions', () => {
     expect(summary(retry)).toMatchObject({ answeredLabel: '14', firstCorrectLabel: '9', correctLabel: '11' })
   })
 
-  it('moves to a fresh question on day 21 and counts first tries per question', () => {
+  it("brings back a classmate's question once the teacher verified it, and says where it came from", () => {
     const { s, now } = demoWithTap()
+    const over = reduce(s, { type: 'clock', code, action: 'end' }, now).state
+    const moment = (state: EngineState) => studentView(state, code, ME, now)!.moments[0]
+    const row = teacherView(over, code, now)!.revisit[0]
+    expect(row.explanations[0]).toMatchObject({ id: 'db-x2', checked: false, suggested: { question: expect.stringContaining('order_items') } })
+    expect(moment(over).check).toBeNull()
+    expect(moment(over).fromClassmate).toBeUndefined()
+    const verified = reduce(over, verify, now).state
+    expect(moment(verified)).toMatchObject({ fromClassmate: true, check: { question: expect.stringContaining('order_items') } })
+    // A visitor who skips Verify still gets the question: the demo's teacher does it before practice is due.
+    const day = (state: EngineState) => reduce(state, { type: 'day', code, day: 21 }, now).state
+    expect(moment(day(over))).toMatchObject({ due: true, fromClassmate: true })
+    expect(day(over).rooms[code].checked).toEqual(['db-x2'])
+    expect(day(verified).rooms[code].checked).toEqual(['db-x2'])
+    // Hiding it is a decision too, so it stays hidden.
+    const hidden = reduce(over, { type: 'hide', code, id: 'db-x2' }, now).state
+    expect(moment(day(hidden)).check).toBeNull()
+  })
+
+  it('moves to a fresh question on day 21 and counts first tries per question', () => {
+    const now = T0
+    const code = 'TWOQ'
+    const answer = { type: 'answer', code, anonId: ME, topic, choice: 1 } as const
+    const check = ['order_items', 'course_enrolments'].map((table, i) => ({
+      question: `Which column of ${table}?`, options: ['a', 'b', 'c'], answer: 1 - i, why: ['1', '2', '3'],
+    }))
+    const lecture = { ...DB.lecture, code, topics: DB.lecture.topics.map((t) => t.name === topic ? { ...t, check } : t) }
+    const s = run([
+      [{ type: 'create', code, lecture, simulate: false, students: 30 }, now],
+      [{ type: 'join', code, anonId: ME }, now],
+      [{ type: 'clock', code, action: 'seek', minute: 23 }, now],
+      [{ type: 'tap', code, anonId: ME, id: 't-1' }, now],
+      [{ type: 'clock', code, action: 'end' }, now],
+    ])
     const day3 = reduce(s, { type: 'day', code, day: 3 }, now).state
     const moment = (state: EngineState) => studentView(state, code, ME, now)!.moments[0]
     expect(moment(day3).check?.question).toContain('order_items')
@@ -1066,8 +1185,8 @@ describe('revision questions', () => {
     expect(right.correct).toBe(true)
     expect(moment(right.state).check?.why).toHaveLength(3)
     expect(right.state.rooms[code].attempts?.map((a) => a.attempt)).toEqual([1, 2, 1])
-    expect(teacherView(right.state, code, now)!.revisit[0].questionResults).toMatchObject([
-      { answeredLabel: '14', firstCorrectLabel: '9' },
+    expect(teacherView(right.state, code, now)!.waiting[0].questionResults).toMatchObject([
+      { answeredLabel: 'A few', firstCorrectLabel: '0' },
       { answeredLabel: 'A few', firstCorrectLabel: 'A few' },
     ])
     // An older room only dates the self-rating, not the attempts.
@@ -1080,7 +1199,7 @@ describe('revision questions', () => {
 
   it('counts distinct students by their latest answer and keeps the self-rating separate', () => {
     const { s, now } = demoWithTap()
-    let state = s
+    let state = reduce(s, verify, now).state
     for (const anonId of ['v-two', 'v-three']) {
       state = run([
         [{ type: 'join', code, anonId }, now],

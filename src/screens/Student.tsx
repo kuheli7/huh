@@ -29,7 +29,7 @@ import type { Command, EarlierMomentView, ExplanationView, Keepsake, StudentMome
 import { pack } from '../lib/carry'
 import { classKey, findKept, hasKept, isStored, keptView, practise, removeKept, useKept } from '../lib/kept'
 import { practiceCalendar, remainingDays } from '../lib/calendar'
-import { CHECK_LIMITS, MEDIA_COUNT, MEDIA_TYPES, REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, daysBetween, validCheck, type Check as Question, type Media, type Reason } from '../lib/lecture'
+import { CHECK_LIMITS, MEDIA_COUNT, MEDIA_TYPES, PRIVACY_FLOOR, REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, daysBetween, shownCount, validCheck, type Check as Question, type Media, type Reason } from '../lib/lecture'
 import { deleteMedia, getMediaUrl, prepareFile, recordVoice, releaseMediaUrl, saveMedia, type Draft } from '../lib/media'
 import { changeView } from '../lib/motion'
 import { setNote, useNote, useRecall } from '../lib/notes'
@@ -51,7 +51,7 @@ import './student.css'
 
 type Tab = 'class' | 'explain' | 'moments'
 
-const REASON_ICON: Record<Reason, LucideIcon> = {
+export const REASON_ICON: Record<Reason, LucideIcon> = {
   fast: Gauge,
   example: Lightbulb,
   word: BookOpen,
@@ -497,6 +497,7 @@ function Saved({
             <span>Something else</span>
           </button>
         </div>
+        {own === null && !tap.private && <p className="muted reason-note">Your teacher sees the reason, never your name.</p>}
         {own !== null && (
           <form className="own-reason" id="own-reason" onSubmit={(e) => {
             e.preventDefault()
@@ -676,9 +677,13 @@ function SentExplanations({ v }: { v: StudentView }) {
           <strong>{e.topic}</strong>
           <p>{e.text}</p>
           <ExplanationMedia explanation={e} />
-          {!!e.media?.length && <span className="media-hint muted">
-            {e.checked ? 'Verified by your teacher' : 'Only you and your teacher can see these attachments.'}
-          </span>}
+          {!!e.media?.length && !e.checked && <span className="media-hint muted">Only you and your teacher can see these attachments.</span>}
+          {(e.helped > 0 || e.checked) && (
+            <p className="expl-credit" aria-live="polite">
+              {e.helped > 0 && <span>Helped {shownCount(e.helped).toLowerCase()} {e.helped >= PRIVACY_FLOOR ? 'classmates' : 'so far'}</span>}
+              {e.checked && <Checked />}
+            </p>
+          )}
         </div>
       ))}
     </section>
@@ -1636,6 +1641,7 @@ function ReviewCard({
     <div className="card review">
       <h2 className="h3">{current.topic.name}</h2>
       <p className="muted">{agoLabel(v.day)}</p>
+      {check && current.fromClassmate && <p className="check-source"><BadgeCheck size={18} aria-hidden /> A classmate’s question, verified by your teacher</p>}
       {check ? (
         <p className="check-question" ref={question} tabIndex={-1}>{check.question}</p>
       ) : <Recall code={v.code} moment={current} revealed={revealed} />}

@@ -281,10 +281,13 @@ export function limitAt(limits: Limit[], minute: number): number | null {
   return limits.findLast((l) => l.minute <= minute)?.students ?? null
 }
 
+/** How many students are in class: one number, or the number at each minute, so a late joiner never undoes an earlier alert. */
+export type ClassSize = number | ((minute: number) => number)
+
 /** For each minute up to `upTo`: is the alert on? */
-export function alertMinutes(taps: Tap[], upTo: number, size: number, d: DetectorConfig = DETECTOR, limits: Limit[] = []): boolean[] {
+export function alertMinutes(taps: Tap[], upTo: number, size: ClassSize, d: DetectorConfig = DETECTOR, limits: Limit[] = []): boolean[] {
   const series = windowSeries(taps, upTo)
-  return series.map((n, m) => n >= (limitAt(limits, m) ?? thresholdAt(series, m, size, d)))
+  return series.map((n, m) => n >= (limitAt(limits, m) ?? thresholdAt(series, m, typeof size === 'number' ? size : size(m), d)))
 }
 
 /** The simple rule the detector is compared with: alert at 20% of the class. */
@@ -296,16 +299,31 @@ export type ReasonCount = Record<Reason | 'none', number>
 
 /** One reason per lost student in the window: the latest one they picked, or none. */
 export function reasonsIn(taps: Tap[], minute: number, window = WINDOW): ReasonCount {
+  return countReasons(taps.filter((t) => t.minute <= minute && t.minute > minute - window))
+}
+
+/** One reason per student, the latest they gave. */
+export function countReasons(taps: Tap[]): ReasonCount {
   const latest = new Map<string, Reason | undefined>()
-  const inWindow = taps
-    .filter((t) => t.minute <= minute && t.minute > minute - window)
-    .sort((a, b) => a.minute - b.minute)
-  for (const t of inWindow) {
+  for (const t of [...taps].sort((a, b) => a.minute - b.minute)) {
     if (!latest.has(t.anonId) || t.reason) latest.set(t.anonId, t.reason ?? latest.get(t.anonId))
   }
   const out: ReasonCount = { fast: 0, example: 0, word: 0, track: 0, none: 0 }
   for (const r of latest.values()) out[r ?? 'none'] += 1
   return out
+}
+
+const NEXT_TIME: Record<Reason, string> = {
+  example: 'try a different example.',
+  fast: 'go slower here.',
+  word: 'define the new word first.',
+  track: 'recap before moving on.',
+}
+
+/** After class: what to change, but only when one reason stands out and enough students gave it. */
+export function nextTime(reasons: ReasonCount): string | null {
+  const [top, second] = [...REASONS].sort((a, b) => reasons[b] - reasons[a])
+  return reasons[top] >= PRIVACY_FLOOR && reasons[top] > reasons[second] ? NEXT_TIME[top] : null
 }
 
 /** What the teacher could do next, from the most common reason. */
@@ -334,7 +352,7 @@ export interface Moment {
 }
 
 /** For each topic so far: its worst 2-minute window, and whether the alert fired. */
-export function topicMoments(lecture: Lecture, taps: Tap[], size: number, upTo = lecture.length, limits: Limit[] = []): Moment[] {
+export function topicMoments(lecture: Lecture, taps: Tap[], size: ClassSize, upTo = lecture.length, limits: Limit[] = []): Moment[] {
   const last = Math.min(upTo, lecture.length - 1)
   const alerts = alertMinutes(taps, last, size, DETECTOR, limits)
   return lecture.topics
@@ -363,7 +381,7 @@ export function topicMoments(lecture: Lecture, taps: Tap[], size: number, upTo =
 export function revisitList(
   lecture: Lecture,
   taps: Tap[],
-  size: number,
+  size: ClassSize,
   upTo = lecture.length,
   marked: string[] = [],
   limits: Limit[] = [],
@@ -406,21 +424,16 @@ export function explainPrompt(
   taps: Tap[],
   explanations: Explanation[],
   anonId: string,
-  size: number,
+  size: ClassSize,
   upTo = lecture.length,
   limits: Limit[] = [],
 ): Moment | undefined {
   const open = (m: Moment) => !m.lost.has(anonId) && !explanations.some((e) => e.anonId === anonId && e.topic === m.topic.name)
-  return revisitList(lecture, taps, size, upTo, [], limits).find(open)
-    // With no alerted topic left to explain, a topic only a few tapped still deserves an explanation.
-    ?? quietMoments(lecture, taps, size, upTo, limits).find(open)
-}
-
-/** Topics someone tapped that set off no alert, most-tapped first. */
-export function quietMoments(lecture: Lecture, taps: Tap[], size: number, upTo = lecture.length, limits: Limit[] = []): Moment[] {
+  // Every topic that set off the alert comes first. After those, one that only a few tapped still deserves an explanation.
   return topicMoments(lecture, taps, size, upTo, limits)
-    .filter((m) => m.peak > 0 && !m.alerted)
-    .sort((a, b) => b.peak - a.peak || a.at - b.at)
+    .filter((m) => m.peak > 0)
+    .sort((a, b) => Number(b.alerted) - Number(a.alerted) || b.peak - a.peak || a.at - b.at)
+    .find(open)
 }
 
 // ---------- Coming back before the exam ----------

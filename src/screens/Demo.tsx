@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Logo, ThemeToggle } from '../components/ui'
 import { scenarioFor, type TeacherView } from '../lib/engine'
 import { ease, reducedMotion } from '../lib/motion'
-import { ALERT_DEMOS, QUIET_CODE, SCENARIOS, type Scenario } from '../lib/scenarios'
+import { ALERT_DEMOS, QUIET_CODE, SCENARIOS, type Board, type Scenario } from '../lib/scenarios'
 import { go, myCode, myId, setMyCode, useEngine, useNow, useServerLog, useStudentView, useTeacherView, type LogEntry } from '../lib/store'
 import { useClassSize } from './useClassSize'
 import DemoTimeline from './DemoTimeline'
@@ -176,6 +176,26 @@ function ServerLog({ code, frames, v }: { code: string; frames: React.RefObject<
   )
 }
 
+/** What the made-up teacher has on the board while the demo waits for a tap. It stands outside both screens: Huh never needs the slides. */
+function OnTheBoard({ board }: { board: Board }) {
+  return (
+    <aside className="demo-board" aria-label="On the board">
+      <h2>On the board</h2>
+      <table>
+        <thead><tr>{board.columns.map((name) => <th key={name} scope="col">{name}</th>)}</tr></thead>
+        <tbody>
+          {board.rows.map((row, y) => (
+            <tr key={y}>
+              {row.map((cell, x) => <td key={x}>{board.marks.some(([r, c]) => r === y && c === x) ? <mark>{cell}</mark> : cell}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>{board.question}</p>
+    </aside>
+  )
+}
+
 /** One demo class: its name and size. The purpose shows on hover or focus, and to screen readers. */
 function ClassOption({ sc, pressed }: { sc: Scenario; pressed: boolean }) {
   const size = useClassSize(sc.code)
@@ -212,6 +232,9 @@ function DemoRoom({ code }: { code: string }) {
   const [phonePath, setPhonePath] = useState('/class')
   const [revealed, setRevealed] = useState(false)
   const story = whatsHappening(student, teacher, phonePath)
+  // From the start of the topic the demo waits on, until the visitor taps there or moves on.
+  const board = student?.isJoined && !student.over && student.holdAt !== null && student.minute <= student.holdAt
+    && student.holdAt < student.topic.end && student.lastTap?.topic !== student.topic.name && SCENARIOS[code]?.board
 
   // Opening My moments changes only the phone's route, not the shared room.
   function watchPhone(frame: HTMLIFrameElement) {
@@ -244,6 +267,7 @@ function DemoRoom({ code }: { code: string }) {
       <div className="frames" ref={frames}>
         <Screen key={`phone-${session}`} phone title="Student's phone" onLoad={watchPhone}
           src={`${base}?frame=phone${serverQuery}#/class?code=${frameCode}`} />
+        {board && <OnTheBoard board={board} />}
         <Screen key={`teacher-${session}`} title="Teacher's laptop"
           src={`${base}?frame=teacher${serverQuery}#/teacher${teacher?.over ? '/summary' : ''}?code=${frameCode}`} />
         <span className="message-dot" aria-hidden />

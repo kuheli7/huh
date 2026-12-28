@@ -344,6 +344,81 @@
   box-shadow: 0 0 0 6px var(--navy);
 }
 
+/* The example beside the button, over the edge of the laptop, only while the demo waits for a tap. */
+.demo-board {
+  position: absolute;
+  z-index: 2;
+  /* The two screens are centred together, so the phone's right edge follows from their widths. */
+  left: calc(50% + (var(--screen-h) * (390 / 844 - 1120 / 720) - var(--gap)) / 2 + 20px);
+  /* Below the teacher's count, which has to stay readable. */
+  top: calc(var(--screen-h) * .375 + 34px);
+  width: 318px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 12px 34px rgb(13 24 56 / 22%);
+  animation: board-in 320ms var(--settle) backwards;
+}
+
+.demo-board::before {
+  content: '';
+  position: absolute;
+  top: 62px;
+  left: -8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: inherit;
+  rotate: 45deg;
+}
+
+.demo-board h2 {
+  margin: 0 0 6px;
+  font: 700 .95rem/1.2 var(--font-display);
+}
+
+.demo-board table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-board th {
+  padding: 4px 8px 6px 0;
+  color: var(--ink-2);
+  font-size: .84rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.demo-board td {
+  padding: 8px 8px 8px 0;
+  border-top: 1px solid var(--edge);
+}
+
+.demo-board mark {
+  margin: -3px -6px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: #ffe08a;
+  color: #0d1838;
+  font-weight: 700;
+}
+
+.demo-board p {
+  margin: 10px 0 0;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+@keyframes board-in {
+  from { opacity: 0; transform: translateX(-10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-board { animation: none; }
+}
+
 /* One band of light behind both screens, the full width of the page, so it shows all the way round them. */
 .frames::before,
 .frames::after {
@@ -887,6 +962,18 @@
   /* Stacked, the phone no longer has to match the laptop's height: show it near real size. */
   .frame.phone {
     --screen-h: min(560px, 72svh);
+  }
+
+  /* Under the phone, so the button doesn't move when the card appears. */
+  .demo-board {
+    position: relative;
+    inset: auto;
+    width: min(340px, 100%);
+  }
+
+  .demo-board::before {
+    top: -8px;
+    left: 50%;
   }
 
   .frame[data-expanded='true'],

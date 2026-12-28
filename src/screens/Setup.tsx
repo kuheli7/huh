@@ -119,7 +119,8 @@ export default function Setup() {
     }
     setTopics(filling ? EXAMPLE.topics.map(({ name, slide, question }) => ({ name, slide, questions: [question] })) : [])
     dropped.current.clear()
-    setFillRoom(filling || undefined)
+    // Real phones and simulated students in one count would be confusing, so that stays a separate choice.
+    setFillRoom(undefined)
     setErrors({})
     setInvalidQuestion(-1)
     setNote('')

@@ -1,7 +1,8 @@
-import { Bookmark, BookmarkCheck, Check, ChevronDown, Copy, Eye, EyeOff, Lightbulb, Lock, Maximize2, Minus, Plus, X } from 'lucide-react'
+import { BadgeCheck, Bookmark, BookmarkCheck, Check, ChevronDown, ChevronRight, CircleHelp, Copy, Eye, EyeOff, Lightbulb, Lock, Maximize2, Minus, Plus, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { encode } from 'uqr'
 import { Art, Logo, RollingCount, ThemeToggle } from '../components/ui'
-import type { Command, RevisitView, StudentView, TeacherView } from '../lib/engine'
+import type { Command, ExplanationView, RevisitView, StudentView, TeacherView } from '../lib/engine'
 import { MAX_LIMIT, TEACHER_ANSWER_MAX } from '../lib/engine'
 import { ease, reducedMotion } from '../lib/motion'
 import { live, liveSearch } from '../lib/remote'
@@ -16,12 +17,11 @@ import {
   clockLabel,
   dateLabel,
   shownCount,
-  type Lecture,
   type Reason,
   type ReasonCount,
 } from '../lib/lecture'
 import { dispatch, go, myCode, newId, useTeacherView } from '../lib/store'
-import { ExplanationMedia } from './Student'
+import { ExplanationMedia, REASON_ICON } from './Student'
 import './teacher.css'
 
 const inDemo = new URLSearchParams(window.location.search).get('frame') === 'teacher'
@@ -186,6 +186,18 @@ function ReasonBars({ reasons, total }: { reasons: ReasonCount | null; total: nu
   )
 }
 
+function QrCode({ text }: { text: string }) {
+  // Two modules of white around it: the projector page is light blue or navy, and phones need the contrast.
+  const { data, size } = encode(text, { border: 2 })
+  const path = data.flatMap((row, y) => row.map((on, x) => on ? `M${x} ${y}h1v1h-1z` : '')).join('')
+  return (
+    <svg className="pj-qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="QR code that opens the join page" shapeRendering="crispEdges">
+      <rect width={size} height={size} fill="#fff" />
+      <path d={path} fill="#0d1838" />
+    </svg>
+  )
+}
+
 function JoinCode({ code }: { code: string }) {
   const projector = useRef<HTMLDialogElement>(null)
   function project(chip: HTMLButtonElement) {
@@ -218,8 +230,9 @@ function JoinCode({ code }: { code: string }) {
         <button type="button" className="icon-btn close" onClick={() => projector.current?.close()} aria-label="Close">
           <X size={22} aria-hidden />
         </button>
-        <p className="pj-line">Open huh and join with</p>
+        <p className="pj-line">{live ? 'Scan, or open huh and type' : 'Open huh and join with'}</p>
         <p className="pj-code">{code}</p>
+        {live && <QrCode text={`${location.origin}${location.pathname}${liveSearch}#/join?code=${code}`} />}
         <p className="pj-line muted">No name, no sign-up. Your name is never sent.</p>
         {live ? <p className="muted">{location.origin}{location.pathname}{liveSearch}#/join</p> : <p className="muted">
           This demo runs in one browser.{' '}
@@ -270,9 +283,9 @@ export function DemoGuide({ student, teacher, phonePath, revealed }: {
     const waiting = !moment.check && explanations.some((e) => e.suggested) && !explanations.some((e) => e.checked)
     if (moment.due && !waiting) return phonePath === '/moments' ? 'Tap Check now on the phone' : 'Open My moments on the phone'
     const rollNo = explanations.find((e) => e.id === 'db-x2')
-    if (rollNo && !rollNo.checked) return 'Press Verify on the roll no explanation'
+    if (rollNo && !rollNo.checked) return 'Press Verify both on the roll no explanation'
     if (explanations.length && !explanations.some((e) => e.checked)) {
-      return explanations.some((e) => e.suggested) ? 'Press Verify to approve the explanation and its question' : 'Press Verify in Revisit next class'
+      return explanations.some((e) => e.suggested) ? 'Press Verify both to approve the explanation and its question' : 'Press Verify in Revisit next class'
     }
     if (phonePath !== '/moments' && phonePath !== '/review') return 'Open My moments on the phone'
     return 'Press Next: 3 weeks later'
@@ -413,6 +426,7 @@ export function TeacherLive() {
           </p>
           <p className="count-line">
             {showSize && 'students '}lost in the last {WINDOW} minutes
+            {!v.demo && v.simulated > 0 && <small>Simulated students are in this count.</small>}
           </p>
         </div>
         {v.holding && <span className="demo-tag">Demo waits here for a student's tap</span>}
@@ -509,131 +523,157 @@ export function TeacherLive() {
 // ---------- After class ----------
 
 /** For a moment no classmate explained, or when the teacher would rather say it themselves. */
-function TeacherAnswer({ m, code, send }: { m: RevisitView; code: string; send: (command: Command) => Promise<boolean> }) {
-  const [open, setOpen] = useState(m.explanations.length === 0)
-  const [text, setText] = useState('')
+function TeacherAnswer({ m, code, draft, onDraft, send }: {
+  m: RevisitView
+  code: string
+  draft: string
+  onDraft: (text: string) => void
+  send: (command: Command) => Promise<boolean>
+}) {
+  const [open, setOpen] = useState(m.explanations.length === 0 || !!draft)
   const [sending, setSending] = useState(false)
   if (m.explanations.some((e) => e.teacher && !e.hidden)) return null
-  if (!open) return <button type="button" className="link rv-own" onClick={() => setOpen(true)}>Answer it yourself</button>
+  if (!open) return <button type="button" className="link after-own" onClick={() => setOpen(true)}>Answer it yourself</button>
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (sending || text.trim().length < 4) return
+    if (sending || draft.trim().length < 4) return
     setSending(true)
-    if (await send({ type: 'teach', code, id: newId('teach'), topic: m.topic.name, text })) setText('')
+    if (await send({ type: 'teach', code, id: newId('teach'), topic: m.topic.name, text: draft })) onDraft('')
     setSending(false)
   }
   return (
-    <form className="rv-answer-form" onSubmit={submit}>
+    <form className="after-answer" onSubmit={submit}>
       <label>
         Your answer
-        <textarea rows={2} maxLength={TEACHER_ANSWER_MAX} value={text} onChange={(event) => setText(event.target.value)} />
+        <textarea rows={2} maxLength={TEACHER_ANSWER_MAX} value={draft} onChange={(event) => onDraft(event.target.value)} />
       </label>
-      <button type="submit" className="btn small" disabled={sending || text.trim().length < 4}>Send to students who got lost</button>
+      <button type="submit" className="btn small" disabled={sending || draft.trim().length < 4}>Send to students who got lost</button>
     </form>
   )
 }
 
-interface RevisitRowProps {
-  over: boolean
-  m: RevisitView
-  lecture: Lecture
-  size: string
-  initiallyOpen: boolean
+function Explanation({ e, label, code, send }: {
+  e: ExplanationView
+  label?: string
+  code: string
   send: (command: Command) => Promise<boolean>
-}
-
-function RevisitRow({ over, m, lecture, size, send, initiallyOpen }: RevisitRowProps) {
-  const [open, setOpen] = useState(initiallyOpen)
-  const { explanations, topic } = m
+}) {
   return (
-    <li className="card revisit">
-      <div className="rv-top">
-        <h2 className="h3">
-          {topic.name}
-          {m.marked && <BookmarkCheck size={20} aria-label="Marked for recap" className="rv-mark" />}
-        </h2>
-        <button type="button" className="icon-btn" aria-expanded={open} aria-label={`Explanations for ${topic.name}`} onClick={() => setOpen(!open)}>
-          <ChevronDown size={20} aria-hidden style={{ transform: open ? 'rotate(180deg)' : undefined }} />
-        </button>
-      </div>
-      <p className="rv-stats" aria-live="polite">
-        {m.alerted && <span className="sr-only">Set off the alert</span>}
-        <span><strong>{m.peakLabel}</strong>{size !== 'a few' && ` of ${size}`} lost</span>
-        <span>at {clockLabel(lecture, m.at)}</span>
-        <span>{explanations.length} {explanations.length === 1 ? 'explanation' : 'explanations'}</span>
-        {m.fuzzyLabel && <span className="fuzzy">{m.fuzzyLabel} still fuzzy</span>}
-        {m.questionResults.map((result, i) => result.answeredLabel !== '0' && (
-          <span key={i}>
-            {m.questionResults.length > 1 && `Question ${i + 1} · `}
-            Right first time: <strong><RollingCount label={result.firstCorrectLabel.toLowerCase()} /></strong> of {result.answeredLabel === 'A few' ? '' : 'the '}<RollingCount label={result.answeredLabel.toLowerCase()} /> who answered
-          </span>
-        ))}
-      </p>
-      {open && (
-        <div className="rv-more">
-          {topic.slide && <blockquote className="quote">{topic.slide}</blockquote>}
-          {explanations.length === 0 && <p className="muted">No explanations yet.</p>}
-          <ul className="rv-expls">
-            {explanations.map((e) => (
-              <li key={e.id} className={e.hidden ? 'is-hidden' : ''}>
-                <div className="rv-explanation">
-                  <p>{e.text}</p>
-                  <ExplanationMedia explanation={e} />
-                  {e.suggested && (
-                    <div className="rv-suggested">
-                      <p><strong>Suggested practice question:</strong> {e.suggested.question}</p>
-                      <ul>
-                        {e.suggested.options.map((option, i) => (
-                          <li key={option}>
-                            {option}{i === e.suggested!.answer && <span className="rv-answer"> (right answer)</span>}
-                          </li>
-                        ))}
-                      </ul>
-                      {!e.checked && <p className="muted">Verifying it also sends out the question.</p>}
-                    </div>
-                  )}
-                </div>
-                <span className="chip" aria-live="polite">Helped {shownCount(e.helped).toLowerCase()}</span>
-                {e.teacher ? <span className="chip">Your answer</span> : (
-                  <button
-                    type="button"
-                    className="link rv-check"
-                    aria-pressed={e.checked}
-                    onClick={() => send({ type: 'check', code: lecture.code, id: e.id })}
-                  >
-                    <Check size={16} aria-hidden /> {e.checked ? 'Verified' : 'Verify'}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="link"
-                  aria-pressed={e.hidden}
-                  onClick={() => send({ type: 'hide', code: lecture.code, id: e.id })}
-                >
-                  {e.hidden ? <Eye size={16} aria-hidden /> : <EyeOff size={16} aria-hidden />} {e.hidden ? 'Show' : 'Hide'}
-                </button>
-              </li>
+    <li className={`${label ? 'best' : ''} ${e.hidden ? 'is-hidden' : ''}`}>
+      {label && <h3>{label}</h3>}
+      <p className="after-text">{e.text}</p>
+      <ExplanationMedia explanation={e} />
+      {e.suggested && (
+        <div className="after-question">
+          <p><strong>Their practice question:</strong> {e.suggested.question}</p>
+          <ul>
+            {e.suggested.options.map((option, i) => (
+              <li key={option}>{option}{i === e.suggested!.answer && <strong> (right answer)</strong>}</li>
             ))}
           </ul>
-          {over && m.peakLabel !== '0' && <TeacherAnswer m={m} code={lecture.code} send={send} />}
         </div>
       )}
+      <div className="after-actions">
+        {!e.teacher && (
+          <button type="button" className="btn small verify" aria-pressed={e.checked}
+            onClick={() => send({ type: 'check', code, id: e.id })}>
+            <Check size={18} aria-hidden /> {e.checked ? 'Verified' : e.suggested ? 'Verify both' : 'Verify'}
+          </button>
+        )}
+        <button type="button" className="link" aria-pressed={e.hidden} onClick={() => send({ type: 'hide', code, id: e.id })}>
+          {e.hidden ? <Eye size={16} aria-hidden /> : <EyeOff size={16} aria-hidden />} {e.hidden ? 'Show' : 'Hide'}
+        </button>
+        {e.helped > 0 && <span className="muted">Helped {shownCount(e.helped).toLowerCase()}</span>}
+      </div>
     </li>
   )
 }
 
-export function TeacherSummary({ compact = false }: { compact?: boolean }) {
+/** Why students got lost on this topic, counted without names. */
+function WhyLost({ why, nextTime }: { why: ReasonCount; nextTime?: string | null }) {
+  const rows = ([...REASONS, 'none'] as (Reason | 'none')[]).filter((r) => why[r]).sort((a, b) => why[b] - why[a])
+  return (
+    <section className="after-why" aria-label="Why students got lost">
+      <h3>Why they got lost</h3>
+      <ul>
+        {rows.map((r) => {
+          const Icon = r === 'none' ? CircleHelp : REASON_ICON[r]
+          return <li key={r}><Icon size={18} aria-hidden /> {r === 'none' ? 'No reason' : REASON_LABEL[r]} <strong>{shownCount(why[r]).toLowerCase()}</strong></li>
+        })}
+      </ul>
+      {nextTime && <p><Lightbulb size={18} aria-hidden /> Next time, {nextTime}</p>}
+    </section>
+  )
+}
+
+function TopicDetail({ m, over, code, draft, onDraft, send }: {
+  m: RevisitView
+  over: boolean
+  code: string
+  draft: string
+  onDraft: (text: string) => void
+  send: (command: Command) => Promise<boolean>
+}) {
+  const [more, setMore] = useState(false)
+  // A hidden explanation makes way for the next best one.
+  const explanations = [...m.explanations].sort((a, b) => Number(a.hidden) - Number(b.hidden))
+  const [best, ...rest] = explanations
+  const results = m.questionResults.filter((result) => result.answeredLabel !== '0')
+  return (
+    <>
+      <h2>{m.topic.name}</h2>
+      {m.topic.slide && <p className="muted">{m.topic.slide}</p>}
+      {m.why && <WhyLost why={m.why} nextTime={m.nextTime} />}
+      {(results.length > 0 || m.fuzzyLabel) && (
+        <p className="after-results" aria-live="polite">
+          {results.map((result, i) => (
+            <span key={i}>
+              {results.length > 1 && `Question ${i + 1}. `}
+              Right first time: <strong><RollingCount label={result.firstCorrectLabel.toLowerCase()} /></strong> of {result.answeredLabel === 'A few' ? '' : 'the '}<RollingCount label={result.answeredLabel.toLowerCase()} /> who answered
+            </span>
+          ))}
+          {m.fuzzyLabel && <span>{m.fuzzyLabel} still fuzzy</span>}
+        </p>
+      )}
+      {best ? (
+        <ul className="after-explanations">
+          {(more ? explanations : [best]).map((e) => (
+            <Explanation key={e.id} e={e} code={code} send={send}
+              label={e !== best ? undefined : e.teacher ? 'Your answer' : e.helped && rest.length ? 'Best explanation' : 'Explanation'} />
+          ))}
+        </ul>
+      ) : <p>No explanations yet.</p>}
+      <div className="after-foot">
+        {rest.length > 0 && (
+          <button type="button" className="after-more" aria-expanded={more} onClick={() => setMore(!more)}>
+            <ChevronDown size={20} aria-hidden /> {more ? 'Show less' : `${rest.length} more ${rest.length === 1 ? 'explanation' : 'explanations'}`}
+          </button>
+        )}
+        {over && m.peakLabel !== '0' && <TeacherAnswer m={m} code={code} draft={draft} onDraft={onDraft} send={send} />}
+      </div>
+    </>
+  )
+}
+
+export function TeacherSummary() {
   const code = myCode()
   const v = useTeacherView(code)
   const { note, send } = useTeacherCommand()
   const [copied, setCopied] = useState(false)
   const [sharing, setSharing] = useState(false)
+  const [picked, setPicked] = useState('')
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [showWaiting, setShowWaiting] = useState(false)
   if (!v) return <NoLecture code={code} />
 
-  const { lecture, revisit } = v
+  const { lecture, revisit, quiet, waiting } = v
   const size = shownCount(v.size).toLowerCase()
-  const posted = [...revisit, ...v.quiet].flatMap((m) => m.explanations).filter((e) => !e.hidden && !e.teacher)
+  const of = size === 'a few' ? '' : ` of ${size}`
   const title = `${lecture.course}: ${lecture.title}, ${dateLabel(lecture, 0)}.`
+  const shown = [...revisit, ...quiet, ...(v.over ? waiting : [])]
+  // Without a pick, open the first topic. The list for topics nobody explained opens itself when there is nothing else.
+  const current = shown.find((m) => m.topic.name === picked) ?? shown[0]
+  const waitingOpen = showWaiting || (current && waiting.includes(current))
 
   const share = async () => {
     const text = [
@@ -653,81 +693,88 @@ export function TeacherSummary({ compact = false }: { compact?: boolean }) {
     setSharing(false)
   }
 
+  const topics = (list: RevisitView[]) => (
+    <ul>
+      {list.map((m) => {
+        const { name } = m.topic
+        const open = m === current
+        const verified = m.explanations.some((e) => !e.hidden && (e.checked || e.teacher))
+        return (
+          <li key={name}>
+            <button type="button" className="after-topic" aria-expanded={open} aria-controls={open ? 'after-detail' : undefined}
+              onClick={() => setPicked(name)}>
+              <strong>
+                {name}
+                {m.marked && <BookmarkCheck size={18} aria-label="Marked for recap" />}
+                {verified && <BadgeCheck size={18} aria-label="Verified" />}
+              </strong>
+              <span>{m.alerted && <span className="sr-only">Set off the alert. </span>}{m.peakLabel}{of} lost at {clockLabel(lecture, m.at)}</span>
+              <ChevronRight size={20} aria-hidden />
+            </button>
+            {open && (
+              <section className="card after-detail" id="after-detail" aria-label={name}>
+                <TopicDetail key={name} m={m} over={v.over} code={code} send={send}
+                  draft={drafts[name] ?? ''} onDraft={(text) => setDrafts((all) => ({ ...all, [name]: text }))} />
+              </section>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+
   return (
-    <div className={compact ? 'compact-summary' : 'summary'}>
-      {!compact && <header className="t-top wide">
-        <Logo />
-        <div className="t-bar-right">
-          <a className="link" href={`#/teacher?code=${code}`}>Live view</a>
-          {live && <small className="muted">Test class. It may be cleared after a day.</small>}
-          <ThemeToggle />
+    <div className="summary after">
+      <header className="after-band">
+        <div className="t-top">
+          <Logo />
+          <div className="t-bar-right">
+            <a className="link" href={`#/teacher?code=${code}`}>Live view</a>
+            {live && <small className="muted">Test class. It may be cleared after a day.</small>}
+            <ThemeToggle />
+          </div>
         </div>
-      </header>}
-      <main className="sum-main">
-        <div className="sum-list">
+        <div className="after-head">
           <h1>Revisit next class</h1>
-          <p className="muted sum-sub" aria-live="polite">
+          <Art name="mascot-book" className="after-art" width={640} height={640} />
+          <div className="after-share">
+            <button type="button" className="btn" onClick={share} disabled={sharing || revisit.length === 0}>
+              <Copy size={18} aria-hidden /> {v.shared ? 'Share recap again' : 'Share recap'}
+            </button>
+            <span role="status">{v.shared && !sharing && (copied ? 'Copied, and sent to the class.' : 'Sent to the class.')}</span>
+          </div>
+          <p className="after-sub" aria-live="polite">
             {title}{' '}
             {v.over
-              ? size === 'a few' ? `${v.lostAnyLabel} got lost at least once.` : `${v.lostAnyLabel} of ${size} students got lost at least once.`
+              ? `${v.lostAnyLabel}${of}${of && ' students'} got lost at least once.`
               : `Lecture still running, ${clockLabel(lecture, v.minute)}.`}
           </p>
-          <DemoTag simulated={v.simulated} />
-          {revisit.length === 0 ? (
-            <p className="card">No moment set off the alert yet.</p>
-          ) : (
+        </div>
+      </header>
+      <main className="after-main">
+        <div className="after-list">
+          {revisit.length ? topics(revisit) : <p className="after-group">No moment set off the alert{v.over ? '' : ' yet'}.</p>}
+          {quiet.length > 0 && (
             <>
-              {v.over && <p className="muted">Students can already read the explanations. Verifying is optional.</p>}
-              <ol className="rv-list">
-                {revisit.map((m, i) => (
-                  <RevisitRow key={`${code}-${m.topic.start}-${m.topic.name}`} over={v.over} m={m} lecture={lecture} size={size}
-                    initiallyOpen={(compact || inDemo) && i === 0} send={send} />
-                ))}
-              </ol>
+              {/* A lecture with more alerts than fit above keeps the rest here, so the title has to cover both. */}
+              <h2 className="after-group">{quiet.some((m) => m.alerted) ? 'Also explained' : 'Explained without an alert'}</h2>
+              {topics(quiet)}
             </>
           )}
-          <p className="muted">Moments you marked are added even when few were lost.</p>
-          {v.quiet.length > 0 && (
-            <section className="sum-quiet" aria-labelledby="sum-quiet">
-              {/* A lecture with more alerts than fit above keeps the rest here, so the title has to cover both. */}
-              <h2 id="sum-quiet">{v.quiet.some((m) => m.alerted) ? 'Also explained' : 'Explained without an alert'}</h2>
-              <p className="muted">{v.quiet.some((m) => m.alerted) ? 'Fewer students tapped these.' : 'Only a few tapped these, and a classmate explained them.'} Verifying is optional.</p>
-              <ol className="rv-list">
-                {v.quiet.map((m, i) => (
-                  <RevisitRow key={`quiet-${code}-${m.topic.start}-${m.topic.name}`} over={v.over} m={m} lecture={lecture} size={size}
-                    initiallyOpen={(compact || inDemo) && !revisit.length && i === 0} send={send} />
-                ))}
-              </ol>
-            </section>
+          {v.over && waiting.length > 0 && (
+            <>
+              <button type="button" className="after-group after-more" aria-expanded={waitingOpen} onClick={() => setShowWaiting(!waitingOpen)}>
+                <ChevronDown size={20} aria-hidden /> Nobody has explained these yet ({waiting.length})
+              </button>
+              {waitingOpen && topics(waiting)}
+            </>
           )}
-          {v.over && v.waiting.length > 0 && (
-            <details className="sum-waiting">
-              <summary>Nobody has explained these yet ({v.waiting.length})</summary>
-              <p className="muted">Classmates are still being asked. You can answer any of them yourself.</p>
-              <ol className="rv-list">
-                {v.waiting.map((m) => (
-                  <RevisitRow key={`waiting-${code}-${m.topic.start}-${m.topic.name}`} over m={m} lecture={lecture} size={size}
-                    initiallyOpen={false} send={send} />
-                ))}
-              </ol>
-            </details>
-          )}
-          {note && <p role="alert" className="card t-notice">{note}</p>}
         </div>
-        <aside className="sum-side" aria-label="This lecture at a glance">
-          <Art name="mascot-book" className="sum-art" width={640} height={640} />
-          <dl className="sum-stats">
-            <div><dt>Got lost at least once</dt><dd>{v.lostAnyLabel}{size !== 'a few' && <span> of {size}</span>}</dd></div>
-            <div><dt>Topics to revisit</dt><dd>{revisit.length}</dd></div>
-            <div><dt>Verified explanations</dt><dd>{posted.filter((e) => e.checked).length}<span> of {posted.length}</span></dd></div>
-          </dl>
-          <button type="button" className="btn block" onClick={share} disabled={sharing || revisit.length === 0}>
-            <Copy size={18} aria-hidden /> {v.shared ? 'Share recap again' : 'Share recap'}
-          </button>
-          <span role="status" className="muted">
-            {v.shared && !sharing && (copied ? 'Copied, and sent to the class.' : 'Sent to the class.')}
-          </span>
-        </aside>
+        <p className="after-note muted">
+          {v.over && shown.length > 0 && 'Students can already read the explanations. Verifying is optional.'}
+          <DemoTag simulated={v.simulated} />
+        </p>
+        {note && <p role="alert" className="card t-notice">{note}</p>}
       </main>
     </div>
   )

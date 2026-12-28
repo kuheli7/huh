@@ -27,6 +27,16 @@ export interface Scenario {
   holdAt?: number // the demo waits here until a real student taps
   msPerMinute: number
   autoStart?: boolean // demo classes start when the first real student joins
+  verifiesLater?: string // the explanation this demo's teacher verifies before practice is due, if the visitor didn't
+  board?: Board // what the demo's teacher has on the board when it waits for a tap
+}
+
+/** The example that loses people. It belongs to the made-up lecture, not to Huh, which never needs the slides. */
+export interface Board {
+  columns: string[]
+  rows: string[][]
+  marks: [row: number, column: number][]
+  question: string
 }
 
 const ids = (n: number, prefix = 's') => Array.from({ length: n }, (_, i) => `${prefix}${String(i + 1).padStart(2, '0')}`)
@@ -35,13 +45,17 @@ function taps(rows: [string, number, Reason?][], prefix: string): Tap[] {
   return rows.map(([anonId, minute, reason], i) => ({ id: `${prefix}-${i}`, anonId, minute, reason }))
 }
 
-function demoAttempts(lecture: Lecture, taps: Tap[], seed: number): Attempt[] {
+function demoAttempts(lecture: Lecture, taps: Tap[], seed: number, suggestions: Explanation[] = []): Attempt[] {
   const random = rng(seed)
   const attempts: Attempt[] = []
   for (const { name: topic, start, end, check: questions } of lecture.topics) {
     // Each simulated student comes back on just one day, so gets the first question.
-    const [check] = questionsFor(questions)
+    const [own] = questionsFor(questions)
+    // Without a question from the teacher, they get the one a classmate suggested.
+    const from = own ? undefined : suggestions.find((e) => e.topic === topic && e.check)
+    const check = own ?? from?.check
     if (!check) continue
+    const source = from && { source: from.id }
     const lost = new Set(taps.filter((t) => t.minute >= start && t.minute < end).map((t) => t.anonId))
     // Randomise who gets each outcome, with stable proportions even in the small lab.
     const students = [...lost].map((anonId) => ({ anonId, rank: random() })).sort((a, b) => a.rank - b.rank)
@@ -50,9 +64,9 @@ function demoAttempts(lecture: Lecture, taps: Tap[], seed: number): Attempt[] {
       const day = i % 4 === 3 ? 21 : 3
       const correct = i >= wrong
       const choice = correct ? check.answer : (check.answer + 1 + Math.floor(random() * (check.options.length - 1))) % check.options.length
-      attempts.push({ anonId, topic, day, attempt: 1, choice, correct })
+      attempts.push({ anonId, topic, day, attempt: 1, choice, correct, ...source })
       if (i < Math.round(wrong / 3)) {
-        attempts.push({ anonId, topic, day, attempt: 2, choice: check.answer, correct: true })
+        attempts.push({ anonId, topic, day, attempt: 2, choice: check.answer, correct: true, ...source })
       }
     })
   }
@@ -120,29 +134,8 @@ const DBMS = demoLecture({
       },
     },
     {
+      // No question from the teacher here: a classmate suggests one with their explanation.
       name: 'Partial dependency', start: 20, end: 30, slide: 'A non-key column depends on only part of a composite key.',
-      check: [
-        {
-          question: 'An order_items table has the key (order_id, product_id). It also stores product_name and quantity. Which column depends on only part of the key?',
-          options: ['quantity', 'product_name', 'None of them'],
-          answer: 1,
-          why: [
-            'Quantity needs both. The same product can be ordered in different amounts on different orders.',
-            'Partial. The name depends on product_id alone, whatever order it is in.',
-            'One column depends on product_id alone.',
-          ],
-        },
-        {
-          question: 'A course_enrolments table has the key (student_id, course_id). It also stores course_title and grade. Which column depends on only part of the key?',
-          options: ['course_title', 'grade', 'Both columns'],
-          answer: 0,
-          why: [
-            'The course ID alone gives the title for every student on the course.',
-            'A grade belongs to one student in one course. It needs both IDs.',
-            'Only the title stays the same for every student on a course.',
-          ],
-        },
-      ],
     },
     {
       name: 'Transitive dependency', start: 30, end: 42, slide: 'A non-key column depends on another non-key column.',
@@ -202,7 +195,7 @@ const DBMS_TAPS = taps(
     ['s29', 23, 'example'],
     ['s10', 24, 'example'],
     ['s26', 24, 'fast'],
-    ['s17', 26, 'fast'],
+    ['s17', 26, 'example'],
     ['s24', 28],
     // Transitive dependency, 10:33 to 10:34.
     ['s02', 33, 'example'],
@@ -223,15 +216,25 @@ const DBMS_TAPS = taps(
 )
 
 const DBMS_EXPLANATIONS: Explanation[] = [
-  { id: 'db-x1', anonId: 's03', topic: 'Partial dependency', text: "It depends on only part of the key, not the whole key, so it's a partial dependency.", helped: ['s01', 's06', 's13', 's15', 's18'] },
+  { id: 'db-x1', anonId: 's03', topic: 'Partial dependency', text: "It depends on only part of the key, not the whole key, so it's a partial dependency.", helped: ['s22', 's26'] },
   {
     id: 'db-x2', anonId: 's16', topic: 'Partial dependency',
-    text: 'If the key is (roll no, subject), student name only needs roll no.', helped: ['s22', 's26'],
+    text: 'If the key is (roll no, subject), student name only needs roll no.', helped: ['s01', 's06', 's13', 's15', 's18'],
     // The walkthrough asks the teacher to release this picture by pressing Verify.
     media: [{
       id: 'db-marks', kind: 'image', name: 'Marks table', mime: 'image/svg+xml', bytes: 1817,
       src: '/demo/marks-table.svg',
     }],
+    check: {
+      question: 'An order_items table has the key (order_id, product_id). It also stores product_name and quantity. Which column depends on only part of the key?',
+      options: ['quantity', 'product_name', 'None of them'],
+      answer: 1,
+      why: [
+        'Quantity needs both. The same product can be ordered in different amounts on different orders.',
+        'Partial. The name depends on product_id alone, whatever order it is in.',
+        'One column depends on product_id alone.',
+      ],
+    },
   },
   { id: 'db-x3', anonId: 's27', topic: 'Partial dependency', text: 'Split the table until every column needs the whole key.', helped: [] },
   { id: 'db-x4', anonId: 's09', topic: 'Transitive dependency', text: 'Roll no gives dept, dept gives HOD. HOD hangs on dept, not on the key.', helped: ['s05'] },
@@ -496,6 +499,12 @@ function hallScenario(): Scenario {
       HALL_SIM.seed + 1,
       'hall',
     ),
+    board: {
+      columns: ['drink', 'price', 'sales'],
+      rows: [['Tea', '+10%', '−8%'], ['Coffee', 'no change', '+5%']],
+      marks: [[1, 2]],
+      question: 'Only tea got dearer. Why does coffee sell more?',
+    },
     startMinute: 30, // a short run-up, so the clock visibly moves before the class waits for you
     holdAt: 33,
     msPerMinute: 5000,
@@ -515,8 +524,15 @@ export const SCENARIOS: Record<string, Scenario> = {
     earlierMoments: DBMS_EARLIER,
     sim: ids(31),
     seedTaps: DBMS_TAPS,
-    seedAttempts: demoAttempts(DBMS, DBMS_TAPS, 402),
+    seedAttempts: demoAttempts(DBMS, DBMS_TAPS, 402, DBMS_EXPLANATIONS),
     seedExplanations: DBMS_EXPLANATIONS,
+    verifiesLater: 'db-x2',
+    board: {
+      columns: ['roll no', 'subject', 'marks', 'name'],
+      rows: [['17', 'Maths', '84', 'Mira'], ['17', 'History', '92', 'Mira']],
+      marks: [[0, 3], [1, 3]],
+      question: "The subject changes. Why doesn't the name?",
+    },
     startMinute: 20, // a short run-up, so the clock visibly moves before the class waits for you
     holdAt: 23,
     msPerMinute: 5000,
@@ -532,6 +548,12 @@ export const SCENARIOS: Record<string, Scenario> = {
     seedTaps: LAB_TAPS,
     seedAttempts: demoAttempts(LAB, LAB_TAPS, 7),
     seedExplanations: LAB_EXPLANATIONS,
+    board: {
+      columns: ['job', 'has', 'may still need'],
+      rows: [['A', '3', '4'], ['B', '2', '2']],
+      marks: [[0, 2]],
+      question: 'Two are free and A asks for two. Why say no?',
+    },
     startMinute: 19, // a short run-up, so the clock visibly moves before the class waits for you
     holdAt: 22,
     msPerMinute: 5000,
@@ -596,6 +618,12 @@ export const SCENARIOS: Record<string, Scenario> = {
         ],
       },
     }],
+    board: {
+      columns: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+      rows: [['9 min', '8 min', '40 min', '5 min', '12 min']],
+      marks: [[0, 0]],
+      question: 'One trip took 40 minutes. Why is the median still 9?',
+    },
     startMinute: 11, // a short run-up, so the clock visibly moves before the class waits for you
     holdAt: 14,
     msPerMinute: 5000,

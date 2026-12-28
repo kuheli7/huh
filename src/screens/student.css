@@ -702,7 +702,7 @@
 
 .media-photo img {
   display: block;
-  max-width: min(100%, 202px);
+  max-width: 202px;
   max-height: 110px;
   border-radius: inherit;
 }
@@ -957,6 +957,26 @@
 
 .check-question {
   font-weight: 550;
+}
+
+.check-source,
+.expl .expl-credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0;
+  font-size: .92rem;
+  font-weight: 650;
+}
+
+.check-source {
+  flex-wrap: nowrap;
+  gap: 7px;
+}
+
+.check-source svg {
+  flex: none;
 }
 
 .review :is(button, [tabindex]) {

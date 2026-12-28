@@ -16,6 +16,8 @@ import {
   nextDue,
   perMinute,
   questionsFor,
+  countReasons,
+  nextTime,
   reasonsIn,
   classroomDate,
   revisitList,
@@ -33,6 +35,7 @@ import {
   type Attempt,
   type Check,
   type Explanation,
+  type ClassSize,
   type Lecture,
   type Limit,
   type Media,
@@ -66,6 +69,7 @@ export interface Room {
   attempts?: Attempt[]
   recovery?: { minute?: number; asked: string[]; replies: { anonId: string; answer: 'yes' | 'no' }[] }
   joined: string[]
+  sizes?: { minute: number; students: number }[] // how many were in class from each minute on, once someone joins late
   marks: string[] // topics marked for the recap
   recapDay: number | null
   acks: number[] // minutes at which the teacher said "going over it again"
@@ -180,6 +184,12 @@ function allExplanations(sc: Scenario, room: Room): Explanation[] {
 
 function size(sc: Scenario, room: Room): number {
   return sc.sim.length + room.joined.length
+}
+
+/** The class size the alert used at each minute. Someone who joins at 10:40 must not change what happened at 10:10. */
+function sizeAt(sc: Scenario, room: Room): ClassSize {
+  const { sizes } = room
+  return sizes ? (minute) => (sizes.findLast((s) => s.minute <= minute) ?? sizes[0]).students : size(sc, room)
 }
 
 function effectiveDay(lecture: Lecture, room: Room, now: number): number {
@@ -348,7 +358,7 @@ export const STAY = 5
 
 function alertOn(sc: Scenario, room: Room, lecture: Lecture, minute: number): boolean {
   const upTo = Math.min(minute, lecture.length - 1)
-  return alertMinutes(visibleTaps(sharedTaps(sc, room), minute), upTo, size(sc, room), DETECTOR, room.limits)[upTo]
+  return alertMinutes(visibleTaps(sharedTaps(sc, room), minute), upTo, sizeAt(sc, room), DETECTOR, room.limits)[upTo]
 }
 
 /** The topic the clock just moved past, if the teacher can still say they're on it. Demo classes keep their script. */
@@ -431,7 +441,11 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       if (sc.autoStart && !clock.running && (clock.startedAt === 0 || (!room.joined.length && clock.holdAt !== null)) && !over) {
         clock = { ...clock, running: true, startedAt: now }
       }
-      return put({ ...room, joined: [...room.joined, cmd.anonId], clock }, 'student joined')
+      const joined = [...room.joined, cmd.anonId]
+      if (!room.clock.startedAt) return put({ ...room, joined, clock }, 'student joined')
+      const before = room.sizes ?? [{ minute: 0, students: size(sc, room) }]
+      const sizes = [...before.filter((s) => s.minute <= minute), { minute: minute + 1, students: sc.sim.length + joined.length }]
+      return put({ ...room, joined, clock, sizes }, 'student joined')
     }
 
     case 'tap': {
@@ -497,7 +511,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
         return no(state, 'Attachment already used.')
       }
       const taps = sharedTaps(sc, room, cmd.anonId)
-      const prompt = explainPrompt(lecture, taps, existing, cmd.anonId, size(sc, room), undefined, room.limits)
+      const prompt = explainPrompt(lecture, taps, existing, cmd.anonId, sizeAt(sc, room), undefined, room.limits)
       if (!prompt || prompt.topic.name !== cmd.topic) return no(state, 'not your moment to explain')
       if (cmd.check && ownQuestions(sc, cmd.topic).length) return no(state, 'Your teacher already wrote a question for this topic.')
       const e: Explanation = { id: cmd.id, anonId: cmd.anonId, topic: cmd.topic, text, helped: [] }
@@ -621,7 +635,10 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       const exam = daysBetween(lecture.date, lecture.examDate)
       const day = Math.max(0, Math.min(exam, Math.round(cmd.day)))
       const clock = over ? room.clock : { ...room.clock, running: false, startMinute: lecture.length, holdAt: null }
-      return put({ ...room, day, clock }, `day ${day}`)
+      // A visitor may skip Verify. The demo's teacher then does it before practice is due.
+      const late = sc.verifiesLater
+      const skipped = late !== undefined && day > 0 && ![...room.checked, ...room.hidden].includes(late)
+      return put({ ...room, day, clock, checked: skipped ? [...room.checked, late] : room.checked }, `day ${day}`)
     }
 
     case 'mark': {
@@ -771,6 +788,9 @@ interface AnswerCounts {
 
 export interface RevisitView extends AnswerCounts {
   topic: Topic
+  /** Why students got lost on the topic, once at least three did. 1 stands for "a few". Older servers don't send it. */
+  why?: ReasonCount | null
+  nextTime?: string | null
   peakLabel: string
   at: number
   alerted: boolean
@@ -870,20 +890,28 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
   const upTo = Math.min(b.minute, b.lecture.length - 1)
   const lostNow = b.over ? 0 : lostIn(taps, b.minute).size
   const series = windowSeries(taps, upTo)
-  const suggested = thresholdAt(series, upTo, b.size)
+  const students = sizeAt(sc, room)
+  const suggested = thresholdAt(series, upTo, typeof students === 'number' ? students : students(upTo))
   const limit = room.limits?.at(-1)?.students ?? null
-  const alerts = alertMinutes(taps, upTo, b.size, DETECTOR, room.limits)
+  const alerts = alertMinutes(taps, upTo, students, DETECTOR, room.limits)
   const counts = perMinute(taps, upTo)
   const exps = explanationViews(sc, room)
   // Counts under the privacy floor leave the server as 1, meaning "a few": a teacher can never tell 1 from 2.
   const few = (n: number) => (n > 0 && n < PRIVACY_FLOOR ? 1 : n)
+  const counted = (r: ReasonCount) => Object.fromEntries(Object.entries(r).map(([k, n]) => [k, few(n)])) as ReasonCount
   const rawReasons = lostNow >= PRIVACY_FLOOR ? reasonsIn(taps, b.minute) : null
-  const revisit = revisitList(b.lecture, taps, b.size, b.minute, room.marks, room.limits)
-  const others = topicMoments(b.lecture, taps, b.size, b.minute, room.limits)
+  const revisit = revisitList(b.lecture, taps, students, b.minute, room.marks, room.limits)
+  const others = topicMoments(b.lecture, taps, students, b.minute, room.limits)
     .filter((m) => m.peak > 0 && !revisit.some((r) => r.topic === m.topic))
     .sort((x, y) => y.peak - x.peak || x.at - y.at)
+  const why = (m: (typeof revisit)[number]) => {
+    if (m.lost.size < PRIVACY_FLOOR) return { why: null, nextTime: null }
+    const reasons = countReasons(taps.filter((t) => tapTopic(b.lecture, t) === m.topic))
+    return { why: counted(reasons), nextTime: nextTime(reasons) }
+  }
   const row = (m: (typeof revisit)[number]): RevisitView => ({
     topic: m.topic,
+    ...why(m),
     peakLabel: shownCount(m.peak),
     at: m.at,
     alerted: m.alerted,
@@ -901,7 +929,7 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
     suggested,
     ownLimit: limit !== null,
     stayOn: b.over ? undefined : justLeft(sc, b.lecture, b.minute)?.from.name,
-    reasons: rawReasons && (Object.fromEntries(Object.entries(rawReasons).map(([k, n]) => [k, few(n)])) as ReasonCount),
+    reasons: rawReasons && counted(rawReasons),
     suggestion: !b.over && alerts[upTo] ? suggestion(reasonsIn(taps, b.minute)) : null,
     acked: room.acks.some((m) => b.minute - m <= 3),
     ackMinutes: [...room.acks],
@@ -929,6 +957,8 @@ export interface StudentMomentView {
   checks: number
   nextDue: number | null
   check: { question: string; options: string[]; answer?: number; why?: string[] } | null
+  /** The question came from a classmate, and the teacher verified it. */
+  fromClassmate?: true
   attempts: number
   lastCorrect: boolean | null
 }
@@ -964,9 +994,9 @@ export function studentView(state: EngineState, code: string, anonId: string, no
   const last = mine.at(-1)
   const exps = explanationViews(sc, room, anonId).filter((e) => !e.hidden)
   const classmates = exps.filter((e) => !e.mine)
-  const prompt = b.over ? explainPrompt(b.lecture, taps, allExplanations(sc, room), anonId, b.size, undefined, room.limits) : undefined
+  const prompt = b.over ? explainPrompt(b.lecture, taps, allExplanations(sc, room), anonId, sizeAt(sc, room), undefined, room.limits) : undefined
   const moments = myMoments(b.lecture, taps, anonId).map((m) => {
-    const { reviews, check, attempts: tries } = practiceFor(sc, room, anonId, m.topic.name, b.day)
+    const { reviews, check, source, attempts: tries } = practiceFor(sc, room, anonId, m.topic.name, b.day)
     // Each visit starts with the question again: a try on day 3 must not open the answer on day 21.
     const attempts = tries.filter((a) => a.day === undefined || a.day === b.day)
     const due = nextDue(b.lecture, reviews)
@@ -980,6 +1010,7 @@ export function studentView(state: EngineState, code: string, anonId: string, no
       checks: reviews.length,
       nextDue: due,
       check: !check ? null : attempts.length ? check : { question: check.question, options: check.options },
+      ...(source && { fromClassmate: true as const }),
       attempts: attempts.length,
       lastCorrect: attempts.at(-1)?.correct ?? null,
     }
@@ -1002,7 +1033,7 @@ export function studentView(state: EngineState, code: string, anonId: string, no
     prompt: prompt ? { topic: prompt.topic, peakLabel: shownCount(prompt.peak), at: prompt.at, canSuggest: !ownQuestions(sc, prompt.topic.name).length } : null,
     recap:
       room.recapDay !== null
-        ? revisitList(b.lecture, visibleTaps(sharedTaps(sc, room), b.minute), b.size, b.lecture.length, room.marks, room.limits).map((m) => m.topic.name)
+        ? revisitList(b.lecture, visibleTaps(sharedTaps(sc, room), b.minute), sizeAt(sc, room), b.lecture.length, room.marks, room.limits).map((m) => m.topic.name)
         : null,
     examDay: daysBetween(b.lecture.date, b.lecture.examDate),
     fuzzy: moments.filter((m) => !m.clear).length,
