@@ -605,6 +605,37 @@
   gap: 6px;
 }
 
+.setup-question {
+  min-width: 0;
+  border-top: 1px solid var(--line);
+}
+
+.setup-question summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--ink-2);
+}
+
+.setup-question summary strong {
+  color: var(--ink);
+}
+
+.setup-question-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.setup-question-fields .link {
+  justify-self: start;
+}
+
+.setup-choice {
+  padding: 12px 12px 0;
+  background: var(--chip);
+  border-radius: var(--r-btn);
+}
+
 .setup-form label {
   font-weight: 650;
 }

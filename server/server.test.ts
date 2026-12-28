@@ -4,10 +4,9 @@ import { WebSocket } from 'ws'
 import type { Command, StudentView, TeacherView } from '../src/lib/engine'
 import { SCENARIOS } from '../src/lib/scenarios'
 
-// The lab starts at zero lost, so one tap moves the teacher's count from 0 to "a few".
-const code = 'LAB7'
 import { startServer } from './index'
 
+const code = 'LAB7'
 let server: ReturnType<typeof startServer>
 beforeEach(() => {
   server = startServer(0)
@@ -48,7 +47,7 @@ async function connect() {
   return { socket, send, next, command, seen }
 }
 
-async function student(anonId: string) {
+async function student(anonId: string, code = 'LAB7') {
   const client = await connect()
   client.send({ kind: 'watch', role: 'student', code, anonId })
   expect((await client.next('student')).view?.me).toBe(anonId)
@@ -90,6 +89,8 @@ it('binds role, room and student identity even after another watch request', asy
 })
 
 it('refuses better from a different student socket without consuming the open question', async () => {
+  const now = Date.now()
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
   const anonId = 'asked-student'
   const asked = await student(anonId)
   const other = await student('other-student')
@@ -98,6 +99,8 @@ it('refuses better from a different student socket without consuming the open qu
   expect((await asked.command({ type: 'tap', code, anonId, id: 'tap-feedback' })).ok).toBe(true)
   expect((await teacher.command({ type: 'ack', code })).ok).toBe(true)
   const feedback = { type: 'better', code, anonId, answer: 'no' } as const
+  expect((await asked.command(feedback)).ok).toBe(false)
+  clock.mockReturnValue(now + SCENARIOS[code].msPerMinute)
   expect(await other.command(feedback)).toMatchObject({ ok: false, note: 'not allowed for this watch' })
   expect((await asked.command(feedback)).ok).toBe(true)
 })
@@ -119,11 +122,15 @@ it('rejects malformed feedback and check answers before running the reducer', as
 })
 
 it('raises the teacher count when a student taps and relays reducer refusals', async () => {
-  const anonId = 'test-student'
-  const s = await student(anonId)
+  const code = 'ZERO'
   const teacher = await connect()
+  const lecture = { ...SCENARIOS.LAB7.lecture, code }
+  expect((await teacher.command({ type: 'create', code, lecture, simulate: false, students: 12 })).ok).toBe(true)
+  const anonId = 'test-student'
+  const s = await student(anonId, code)
   teacher.send({ kind: 'watch', role: 'teacher', code })
   const before = (await teacher.next('teacher')).view!
+  expect(before).toMatchObject({ minute: 0, lost: 0 })
   expect((await s.command({ type: 'tap', code, anonId, id: 'tap-one' })).ok).toBe(true)
   let after = (await teacher.next('teacher')).view!
   while (after.lost === before.lost) after = (await teacher.next('teacher')).view!
@@ -167,7 +174,41 @@ it('ignores garbage and validates nested lecture data before creating a room', a
   expect((await client.next('teacher')).view?.lecture).toEqual(lecture)
 })
 
-it('limits messages per socket and rejects frames above 4 KiB', async () => {
+it('validates teacher questions on the wire and keeps the answer key out of public topics', async () => {
+  const teacher = await connect()
+  const code = 'TEST'
+  const check = { question: 'Which is even?', options: ['3', '4'], answer: 1 }
+  const topic = { name: 'Numbers', start: 0, end: 40, slide: '', check }
+  const lecture = { ...SCENARIOS.LAB7.lecture, code, topics: [topic] }
+  const create = { type: 'create', code, lecture, simulate: false, students: 10 } as const
+  for (const invalid of [null, { answer: [0, 1] }, { options: ['3'] }, { options: ['<b>3</b>', '4'] },
+    { why: ['', 4] }, { question: 'x'.repeat(241) }, { extra: 'unexpected' }]) {
+    const bad = { ...topic, check: invalid && { ...check, ...invalid } }
+    teacher.send({ kind: 'command', ref: 5, cmd: { ...create, lecture: { ...lecture, topics: [bad] } } })
+    expect(await teacher.next('result')).toMatchObject({ ok: false, note: 'invalid command' })
+  }
+  expect((await teacher.command(create)).ok).toBe(true)
+  const s = await student('visitor', code)
+  await s.next('student')
+  expect((await s.command({ type: 'tap', code, anonId: 'visitor', id: 'one' })).ok).toBe(true)
+  const before = (await s.next('student')).view!
+  expect(before.lecture.topics[0]).not.toHaveProperty('check')
+  expect(before.moments[0].check).toEqual({ question: check.question, options: check.options })
+  expect(await s.command({ type: 'answer', code, anonId: 'visitor', topic: topic.name, choice: 1 })).toMatchObject({ correct: true })
+})
+
+it('allows a full lecture of questions to exceed 4 KiB', async () => {
+  const teacher = await connect()
+  const code = 'MANY'
+  const topics = Array.from({ length: 12 }, (_, i) => ({
+    name: 'Topic ' + i, start: i * 5, end: i * 5 + 5, slide: '',
+    check: { question: 'q'.repeat(240), options: ['A', 'B', 'C'], answer: 0, why: ['w'.repeat(160), '', ''] },
+  }))
+  const lecture = { ...SCENARIOS.LAB7.lecture, code, topics, length: 60 }
+  expect((await teacher.command({ type: 'create', code, lecture, simulate: false, students: 10 })).ok).toBe(true)
+})
+
+it('limits messages per socket and rejects ordinary frames above 4 KiB', async () => {
   const spam = await connect()
   const large = await connect()
   const spamClosed = once(spam.socket, 'close')

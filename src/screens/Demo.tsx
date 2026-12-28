@@ -6,10 +6,12 @@ import { ease, reducedMotion } from '../lib/motion'
 import { SCENARIOS } from '../lib/scenarios'
 import { go, myCode, myId, routeCode, setMyCode, useEngine, useNow, useServerLog, useStudentView, useTeacherView, type LogEntry } from '../lib/store'
 import { DemoClassSize, DemoControls } from './DemoBar'
-import { DemoGuide, TeacherResponse } from './Teacher'
+import { DemoGuide, TeacherResponse, TeacherSummary } from './Teacher'
 import './demo.css'
 
 const base = import.meta.env.BASE_URL
+const server = new URLSearchParams(window.location.search).get('server')
+const serverQuery = server ? `&server=${encodeURIComponent(server)}` : ''
 const narrow = window.matchMedia('(width < 900px)')
 
 function subscribeWidth(listener: () => void) {
@@ -37,7 +39,7 @@ function CompactTeacher({ v }: { v: TeacherView }) {
   )
 }
 
-function TeacherScreen({ code }: { code: string }) {
+function TeacherScreen({ code, over }: { code: string; over: boolean }) {
   const screen = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
@@ -51,7 +53,7 @@ function TeacherScreen({ code }: { code: string }) {
 
   return (
     <div className="demo-screen" ref={screen}>
-      <iframe width={1280} height={800} src={`${base}?frame=teacher#/teacher?code=${code}`} title="Teacher's screen" />
+      <iframe width={1280} height={800} src={`${base}?frame=teacher${serverQuery}#/teacher${over ? '/summary' : ''}?code=${code}`} title="Teacher's screen" />
     </div>
   )
 }
@@ -168,6 +170,16 @@ export default function Demo() {
   const student = useStudentView(code)
   const teacher = useTeacherView(code)
   const compact = useSyncExternalStore(subscribeWidth, () => narrow.matches)
+  const [phonePath, setPhonePath] = useState('/class')
+
+  // Opening My moments changes only the phone's route, not the shared room.
+  function watchPhone(frame: HTMLIFrameElement) {
+    const phone = frame.contentWindow
+    if (!phone) return
+    const update = () => setPhonePath(phone.location.hash.slice(1).split('?')[0])
+    update()
+    phone.addEventListener('hashchange', update)
+  }
 
   return (
     <div className="demo">
@@ -198,17 +210,18 @@ export default function Demo() {
         ))}
       </div>
       <DemoControls key={code} full />
-      <p className="demo-guide" role="status"><DemoGuide student={student} teacher={teacher} /></p>
+      <p className="demo-guide" role="status"><DemoGuide student={student} teacher={teacher} phonePath={phonePath} /></p>
       <div className="frames" ref={frames}>
         <figure className="frame phone">
-          <iframe key={code} src={`${base}?frame=phone#/class?code=${frameCode}`} title="Student's phone" />
+          <iframe key={code} src={`${base}?frame=phone${serverQuery}#/class?code=${frameCode}`} title="Student's phone"
+            onLoad={(event) => watchPhone(event.currentTarget)} />
           <figcaption>Student</figcaption>
         </figure>
         {compact ? (
-          teacher && <CompactTeacher key={code} v={teacher} />
+          teacher?.over ? <TeacherSummary key={code} compact /> : teacher && <CompactTeacher key={code} v={teacher} />
         ) : (
           <figure className="frame laptop">
-            <TeacherScreen key={code} code={frameCode} />
+            <TeacherScreen key={code} code={frameCode} over={!!teacher?.over} />
             <figcaption>Teacher</figcaption>
           </figure>
         )}

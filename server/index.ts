@@ -12,7 +12,7 @@ import {
   type Command,
   type Result,
 } from '../src/lib/engine'
-import { REASONS } from '../src/lib/lecture'
+import { REASONS, validCheck } from '../src/lib/lecture'
 
 type Watch = { role: 'teacher'; code: string } | { role: 'student'; code: string; anonId: string }
 type Fields = Record<string, unknown>
@@ -36,7 +36,8 @@ function validLecture(v: unknown) {
   if (!integer(v.length, 5, 240) || !Array.isArray(v.topics)) return false
   let end = 0
   for (const t of v.topics) {
-    if (!object(t) || !only(t, 'name', 'slide', 'start', 'end') || !string(t.name) || !string(t.slide)) return false
+    if (!object(t) || !only(t, 'name', 'slide', 'start', 'end', 'check') || !string(t.name) || !string(t.slide)) return false
+    if (t.check !== undefined && !validCheck(t.check)) return false
     // The engine uses topic names as keys in plain objects.
     if (Object.hasOwn(Object.prototype, t.name) || t.start !== end || !integer(t.end, end + 1, v.length)) return false
     end = t.end
@@ -102,8 +103,19 @@ function authorized(cmd: Command, watch: Watch | undefined, identity: Watch | un
   return watch?.role === 'student' && 'anonId' in cmd && cmd.anonId === watch.anonId
 }
 
+const MESSAGE_LIMIT = 4096
+
+// A full set of topic questions can exceed 4 KiB. Only validated checks get extra space.
+function fitsWithChecks(msg: unknown, bytes: number) {
+  if (!object(msg) || msg.kind !== 'command' || !validCommand(msg.cmd) || msg.cmd.type !== 'create') return false
+  for (const topic of msg.cmd.lecture.topics) {
+    if (topic.check) bytes -= Buffer.byteLength(JSON.stringify(topic.check))
+  }
+  return bytes <= MESSAGE_LIMIT
+}
+
 export function startServer(port: number) {
-  const server = new WebSocketServer({ port, maxPayload: 4096 })
+  const server = new WebSocketServer({ port, maxPayload: 64 * 1024 })
   const watches = new Map<WebSocket, Map<string, Watch>>()
   const logKey = randomBytes(32)
   let state = initialEngine()
@@ -164,11 +176,21 @@ export function startServer(port: number) {
         return
       }
       arrivals.push(now)
-      if (binary) return
+      const bytes = Array.isArray(data) ? data.reduce((sum, part) => sum + part.length, 0) : data.byteLength
+      const large = bytes > MESSAGE_LIMIT
+      if (binary) {
+        if (large) socket.close(1009)
+        return
+      }
       let msg: unknown
       try {
         msg = JSON.parse(data.toString())
       } catch {
+        if (large) socket.close(1009)
+        return
+      }
+      if (large && !fitsWithChecks(msg, bytes)) {
+        socket.close(1009)
         return
       }
       if (!object(msg)) return

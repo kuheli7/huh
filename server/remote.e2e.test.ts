@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { SCENARIOS } from '../src/lib/scenarios'
 
-// The lab starts at zero lost, so one tap moves the teacher's count from 0 to "a few".
-const code = 'LAB7'
 import { startServer } from './index'
 
+const code = 'LAB7'
 // Read the actual client snapshots without mounting a React tree in Node.
 vi.mock('react', () => ({
   useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) => snapshot(),
@@ -40,8 +39,10 @@ it('queues join behind its watch and keeps teacher access on a separate socket',
   expect((await remote.send({ type: 'clock', action: 'pause', code })).ok).toBe(true)
   await expect.poll(() => teacher(code)?.running).toBe(false)
   const before = teacher(code)!.lost
+  expect(before).toBe(3)
   expect((await remote.send({ type: 'tap', code, anonId, id: 'tap-one' })).ok).toBe(true)
   await expect.poll(() => teacher(code)?.lost).toBe(before + 1)
+  expect(teacher(code)?.alert).toBe(true)
   expect(JSON.stringify(teacher(code))).not.toContain('anonId')
   expect(JSON.stringify(teacher(code))).not.toContain(anonId)
   await expect.poll(() => student(code, anonId)?.lastTap?.id).toBe('tap-one')

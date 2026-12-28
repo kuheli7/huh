@@ -1,5 +1,5 @@
-// The demo classes. All students, taps and explanations here are made up.
-import type { Explanation, Lecture, Reason, Tap } from './lecture'
+// The demo classes. All students, taps, explanations and answers here are made up.
+import type { Attempt, Explanation, Lecture, Reason, Tap } from './lecture'
 import { rng, simulateClass, type SimConfig } from './sim'
 
 export interface Scenario {
@@ -9,6 +9,7 @@ export interface Scenario {
   sim: string[] // simulated student ids; the real visitors who join come on top
   seedTaps: Tap[]
   seedExplanations: Explanation[]
+  seedAttempts?: Attempt[]
   startMinute: number // where the demo clock starts
   holdAt?: number // the demo waits here until a real student taps
   msPerMinute: number
@@ -19,6 +20,28 @@ const ids = (n: number, prefix = 's') => Array.from({ length: n }, (_, i) => `${
 
 function taps(rows: [string, number, Reason?][], prefix: string): Tap[] {
   return rows.map(([anonId, minute, reason], i) => ({ id: `${prefix}-${i}`, anonId, minute, reason }))
+}
+
+function demoAttempts(lecture: Lecture, taps: Tap[], seed: number, lostBy?: Map<string, Set<string>>): Attempt[] {
+  const random = rng(seed)
+  const attempts: Attempt[] = []
+  for (const { name: topic, start, end, check } of lecture.topics) {
+    if (!check) continue
+    const lost = lostBy?.get(topic) ?? new Set(taps.filter((t) => t.minute >= start && t.minute < end).map((t) => t.anonId))
+    // Randomise who gets each outcome, with stable proportions even in the small lab.
+    const students = [...lost].map((anonId) => ({ anonId, rank: random() })).sort((a, b) => a.rank - b.rank)
+    const wrong = Math.round(students.length * 0.3)
+    students.forEach(({ anonId }, i) => {
+      const day = i % 4 === 3 ? 21 : 3
+      const correct = i >= wrong
+      const choice = correct ? check.answer : (check.answer + 1 + Math.floor(random() * (check.options.length - 1))) % check.options.length
+      attempts.push({ anonId, topic, day, attempt: 1, choice, correct })
+      if (i < Math.round(wrong / 3)) {
+        attempts.push({ anonId, topic, day, attempt: 2, choice: check.answer, correct: true })
+      }
+    })
+  }
+  return attempts
 }
 
 /** Demo topics double as create-command templates. Keep their local answer keys
@@ -48,39 +71,39 @@ const DBMS = demoLecture({
     {
       name: 'Partial dependency', start: 20, end: 30, slide: 'A non-key column depends on only part of a composite key.',
       check: {
-        question: 'The key is (student_id, course_id). A student has the same name in every course. What does student_name need?',
-        options: ['Both IDs', 'Only student_id', 'Only course_id'],
+        question: 'An order_items table has the key (order_id, product_id). It also stores product_name, quantity and order_date. Which column depends on only part of the key?',
+        options: ['quantity', 'product_name', 'None of them'],
         answer: 1,
         why: [
-          'Adding the course tells you nothing more about the student’s name.',
-          'The student ID alone gives the name, so the dependency is partial.',
-          'Students in the same course can have different names.',
+          'Not partial. Quantity needs both: the same product can be ordered in different amounts on different orders.',
+          'Partial. The name depends on product_id alone, whatever order it is in. order_date is partial too: it depends on order_id alone.',
+          'Two of them depend on only one part of the key.',
         ],
       },
     },
     {
       name: 'Transitive dependency', start: 30, end: 42, slide: 'A non-key column depends on another non-key column.',
       check: {
-        question: 'Each student belongs to one department. Each department has one head. How does student_id determine the head?',
-        options: ['Through the department', 'Through part of student_id', 'It cannot determine the head'],
+        question: 'Each parcel has a tracking ID and goes to one depot. Each depot has one address. What should move out of the parcel table?',
+        options: ['Depot address', 'Tracking ID', 'Depot ID'],
         answer: 0,
         why: [
-          'The student ID gives the department, which gives the head.',
-          'The student ID is a single column, so there is no smaller part of this key.',
-          'Following both links gives exactly one head for each student.',
+          'The tracking ID gives the depot, which gives its address.',
+          'The tracking ID identifies the parcel itself.',
+          'The parcel needs its depot ID to link to the right depot.',
         ],
       },
     },
     {
       name: 'BCNF', start: 42, end: 48, slide: 'Every determinant of a non-trivial dependency must be a superkey.',
       check: {
-        question: 'In BCNF, what must be true if X determines a column outside X?',
-        options: ['X is a single column', 'X is a minimal key', 'X is a superkey'],
+        question: 'A timetable stores room, time and capacity. Each room has one capacity and many time slots. Which dependency breaks BCNF?',
+        options: ['Room and time determine capacity', 'Time determines time', 'Room determines capacity'],
         answer: 2,
         why: [
-          'Several columns can determine a value together.',
-          'A superkey can include extra columns and still satisfy BCNF.',
-          'Every such X must identify a whole row.',
+          'Room and time together identify the whole row.',
+          'A column determining itself is a trivial dependency.',
+          'Room gives capacity but cannot identify a single time slot.',
         ],
       },
     },
@@ -162,13 +185,13 @@ const LAB = demoLecture({
     {
       name: "Banker's algorithm", start: 16, end: 30, slide: 'Grant a request only if a safe order still exists.',
       check: {
-        question: 'A valid request fits the available resources. Granting it would leave no safe order. What should the banker do?',
-        options: ['Grant it now', 'Make the process wait', 'Declare a deadlock'],
+        question: 'Two jobs share four printers. Each holds one and may need three in total. Job A asks for both free printers. What should the banker do?',
+        options: ['Make A wait', 'Grant both to A', 'Declare a deadlock'],
         answer: 1,
         why: [
-          'Having enough resources now does not guarantee every process can finish.',
-          'Wait until granting the request leaves a safe order for all processes.',
-          'An unsafe state means deadlock is possible, but it may never happen.',
+          'A can finish immediately with three printers.',
+          'A can finish and release all three, leaving enough for B.',
+          'A can finish first, so the jobs are not deadlocked.',
         ],
       },
     },
@@ -215,26 +238,26 @@ const HALL = demoLecture({
     {
       name: 'Cross-price elasticity', start: 28, end: 40, slide: 'How demand for one good moves with the price of another.',
       check: {
-        question: 'A rise in the price of tea makes people buy more coffee. What sign is the cross-price elasticity?',
-        options: ['Negative', 'Zero', 'Positive'],
+        question: 'A 10% rise in train fares cuts demand for station parking by 5%. What is the cross-price elasticity of parking demand?',
+        options: ['−2', '+0.5', '−0.5'],
         answer: 2,
         why: [
-          'A negative value would mean people buy less coffee as tea gets pricier.',
-          'Zero would mean the price of tea leaves coffee demand unchanged.',
-          'Both changes are positive, so the goods are substitutes.',
+          'This divides the fare change by the demand change.',
+          'Demand falls as fares rise, so the sign is negative.',
+          'Dividing −5% by 10% gives −0.5.',
         ],
       },
     },
     {
       name: 'Tax incidence', start: 40, end: 50, slide: 'Whoever is less elastic pays more of the tax.',
       check: {
-        question: 'In a competitive market, demand is less elastic than supply. Who bears more of a small tax per unit?',
+        question: 'In a competitive market, a 1% price rise cuts demand by 0.2% and raises supply by 2%. Sellers remit a small tax per unit. Who bears more?',
         options: ['Buyers', 'Sellers', 'Both equally'],
         answer: 0,
         why: [
-          'Buyers find it harder to cut back, so they bear more of the tax.',
-          'Sellers can adjust quantity more easily, so they bear less.',
-          'An even split would require equal elasticities in magnitude.',
+          'Buyers adjust less to price changes, so they bear more.',
+          'Sending the tax to the government does not determine who bears it.',
+          'The two sides respond by different amounts to the same price change.',
         ],
       },
     },
@@ -296,6 +319,7 @@ function hallScenario(): Scenario {
     lecture: HALL,
     sim: sim.ids,
     seedTaps: sim.taps,
+    seedAttempts: demoAttempts(HALL, sim.taps, HALL_SIM.seed + 2, sim.lostBy),
     seedExplanations: generatedExplanations(
       [
         {
@@ -313,7 +337,7 @@ function hallScenario(): Scenario {
       HALL_SIM.seed + 1,
       'hall',
     ),
-    startMinute: 28,
+    startMinute: 33,
     holdAt: 33,
     msPerMinute: 4000,
     autoStart: true,
@@ -327,8 +351,9 @@ export const SCENARIOS: Record<string, Scenario> = {
     lecture: DBMS,
     sim: ids(31),
     seedTaps: DBMS_TAPS,
+    seedAttempts: demoAttempts(DBMS, DBMS_TAPS, 402),
     seedExplanations: DBMS_EXPLANATIONS,
-    startMinute: 19,
+    startMinute: 23,
     holdAt: 23,
     msPerMinute: 5000,
     autoStart: true,
@@ -339,8 +364,9 @@ export const SCENARIOS: Record<string, Scenario> = {
     lecture: LAB,
     sim: ids(11),
     seedTaps: LAB_TAPS,
+    seedAttempts: demoAttempts(LAB, LAB_TAPS, 7),
     seedExplanations: LAB_EXPLANATIONS,
-    startMinute: 17,
+    startMinute: 22,
     holdAt: 22,
     msPerMinute: 4000,
     autoStart: true,

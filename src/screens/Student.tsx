@@ -831,7 +831,7 @@ function ReviewCard({
                       <strong>{option}</strong>
                       {i === check.answer && <span className="chip"><Check size={15} aria-hidden /> Correct</span>}
                       {i === picked && !lastCorrect && <span className="muted"> Your pick</span>}
-                      <p className="muted">{check.why?.[i]}</p>
+                      {check.why?.[i] && <p className="muted">{check.why[i]}</p>}
                     </li>
                   ))}
                 </ul>

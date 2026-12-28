@@ -10,12 +10,39 @@ export const REASON_LABEL: Record<Reason, string> = {
   track: 'Lost track',
 }
 
+export interface Check {
+  question: string
+  options: string[]
+  answer: number
+  why?: string[]
+}
+
+export const CHECK_LIMITS = { question: 240, option: 100, why: 160 }
+
+function plainLine(text: unknown, max: number, optional = false): text is string {
+  return typeof text === 'string' && text.length <= max && (optional || !!text.trim()) &&
+    !/[\p{Cc}\p{Zl}\p{Zp}]|<[^>]*>/u.test(text)
+}
+
+export function validCheck(value: unknown): value is Check {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  if (Object.keys(value).some((key) => !['question', 'options', 'answer', 'why'].includes(key))) return false
+  const { question, options, answer, why } = value as Partial<Check>
+  if (!plainLine(question, CHECK_LIMITS.question) || !Array.isArray(options) || options.length < 2 || options.length > 4) return false
+  if (typeof answer !== 'number' || !Number.isInteger(answer) || answer < 0 || answer >= options.length) return false
+  if (why !== undefined && (!Array.isArray(why) || why.length !== options.length)) return false
+  for (let i = 0; i < options.length; i++) {
+    if (!plainLine(options[i], CHECK_LIMITS.option) || (why && !plainLine(why[i], CHECK_LIMITS.why, true))) return false
+  }
+  return new Set(options.map((s) => s.trim())).size === options.length
+}
+
 export interface Topic {
   name: string
   start: number // minute from the start of the lecture, inclusive
   end: number // exclusive
   slide: string // the line on the slide at that point
-  check?: { question: string; options: string[]; answer: number; why: string[] }
+  check?: Check
 }
 
 export interface Lecture {
@@ -51,6 +78,15 @@ export interface Review {
   topic: string
   day: number // days after the lecture
   answer: 'yes' | 'fuzzy'
+}
+
+export interface Attempt {
+  anonId: string
+  topic: string
+  choice: number
+  correct: boolean
+  attempt?: number // Older saved attempts have only their position in the list.
+  day?: number // Scheduled appearances for simulated classmates.
 }
 
 // ---------- Time ----------

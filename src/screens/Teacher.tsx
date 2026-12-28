@@ -219,13 +219,27 @@ function canRespond(v: TeacherView) {
 }
 
 // Keep the demo's prompt in sync with the action on both teacher layouts.
-export function DemoGuide({ student, teacher }: { student: StudentView | null; teacher: TeacherView | null }) {
+export function DemoGuide({ student, teacher, phonePath }: {
+  student: StudentView | null
+  teacher: TeacherView | null
+  phonePath: string
+}) {
   if (!student?.isJoined) return 'Join the class'
+  if (student.over) {
+    const moment = student.moments.find((m) => m.check)
+    if (!moment) return 'Restart and tap I’m lost to save a question'
+    if (moment.attempts) return 'See Right first time in the teacher summary'
+    const row = teacher?.revisit.find((m) => m.topic.name === moment.topic.name)
+    const explanations = row?.explanations.filter((e) => !e.hidden) ?? []
+    if (explanations.length && !explanations.some((e) => e.checked)) return 'Tick Correct in Revisit next class'
+    if (phonePath !== '/moments' && phonePath !== '/review') return 'Open My moments on the phone'
+    if (student.day < 21) return 'Tap Jump 3 weeks'
+    return phonePath === '/review' ? 'Answer the question on the phone' : 'Tap Check now on the phone'
+  }
   if (student.askBetter) return 'Answer Better now? on the phone'
-  if (student.over) return 'Open My moments on the phone'
   if (student.holding) return "Tap I'm lost now"
   if (teacher && canRespond(teacher)) return 'The alert fired. Tap Going over it again'
-  if (teacher?.recovery) return 'Watch the replies on the teacher screen'
+  if (teacher?.recovery) return teacher.acked ? 'Watch the replies on the teacher screen' : 'Tap End class'
   if (!student.running) return 'Play the lecture clock'
   if (student.lastTap) return 'Watch the count on the teacher screen'
   const holdAt = SCENARIOS[student.code]?.holdAt
@@ -383,11 +397,12 @@ interface RevisitRowProps {
   m: RevisitView
   lecture: Lecture
   size: string
+  initiallyOpen: boolean
   send: (command: Command) => Promise<boolean>
 }
 
-function RevisitRow({ m, lecture, size, send }: RevisitRowProps) {
-  const [open, setOpen] = useState(false)
+function RevisitRow({ m, lecture, size, send, initiallyOpen }: RevisitRowProps) {
+  const [open, setOpen] = useState(initiallyOpen)
   const { explanations, topic } = m
   return (
     <li className="card revisit">
@@ -407,7 +422,7 @@ function RevisitRow({ m, lecture, size, send }: RevisitRowProps) {
         <span>{shownCount(explanations.length)} explanations</span>
         {m.fuzzyLabel && <span className="fuzzy">{m.fuzzyLabel} still fuzzy</span>}
         {m.answeredLabel && m.answeredLabel !== '0' && (
-          <span><strong><RollingCount label={m.correctLabel} /></strong> of <RollingCount label={m.answeredLabel.toLowerCase()} /> answered the check right</span>
+          <span>Right first time: <strong><RollingCount label={m.firstCorrectLabel.toLowerCase()} /></strong> of <RollingCount label={m.answeredLabel.toLowerCase()} /></span>
         )}
       </p>
       {open && (
@@ -444,7 +459,7 @@ function RevisitRow({ m, lecture, size, send }: RevisitRowProps) {
   )
 }
 
-export function TeacherSummary() {
+export function TeacherSummary({ compact = false }: { compact?: boolean }) {
   const code = myCode()
   const v = useTeacherView(code)
   const { note, send } = useTeacherCommand()
@@ -475,14 +490,14 @@ export function TeacherSummary() {
   }
 
   return (
-    <div className="summary">
-      <header className="t-top wide">
+    <div className={compact ? 'compact-summary' : 'summary'}>
+      {!compact && <header className="t-top wide">
         <Logo />
         <div className="t-bar-right">
           <a className="link" href={`#/teacher?code=${code}`}>Live view</a>
           <ThemeToggle />
         </div>
-      </header>
+      </header>}
       <main className="sum-main">
         <div className="sum-list">
           <h1>Revisit next class</h1>
@@ -495,8 +510,9 @@ export function TeacherSummary() {
             <p className="card">No moment set off the alert yet.</p>
           ) : (
             <ol className="rv-list">
-              {revisit.map((m) => (
-                <RevisitRow key={`${code}-${m.topic.start}-${m.topic.name}`} m={m} lecture={lecture} size={size} send={send} />
+              {revisit.map((m, i) => (
+                <RevisitRow key={`${code}-${m.topic.start}-${m.topic.name}`} m={m} lecture={lecture} size={size}
+                  initiallyOpen={(compact || inDemo) && i === 0} send={send} />
               ))}
             </ol>
           )}

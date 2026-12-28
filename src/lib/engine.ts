@@ -20,8 +20,10 @@ import {
   suggestion,
   thresholdAt,
   topicAt,
+  validCheck,
   visibleTaps,
   windowSeries,
+  type Attempt,
   type Explanation,
   type Lecture,
   type Reason,
@@ -51,8 +53,8 @@ export interface Room {
   hidden: string[] // explanation ids the teacher hid
   reviews: Review[]
   // Optional so rooms saved before revision checks and recovery still load.
-  attempts?: { anonId: string; topic: string; choice: number; correct: boolean }[]
-  recovery?: { asked: string[]; replies: { anonId: string; answer: 'yes' | 'no' }[] }
+  attempts?: Attempt[]
+  recovery?: { minute?: number; asked: string[]; replies: { anonId: string; answer: 'yes' | 'no' }[] }
   joined: string[]
   marks: string[] // topics marked for the recap
   recapDay: number | null
@@ -149,16 +151,20 @@ function size(sc: Scenario, room: Room): number {
 }
 
 function effectiveDay(lecture: Lecture, room: Room, now: number): number {
+  if (SCENARIOS[lecture.code]) return room.day
   const today = new Date(now).toISOString().slice(0, 10)
   return Math.max(room.day, daysBetween(lecture.date, today))
 }
 
+// Give the visitor time to pick a reason and see the alert before the window moves.
+const GRACE_MS = 60_000
 // Include taps exactly five minutes ago as well as taps earlier in the ack minute.
 const ACK_WINDOW = 5 + 1
 
-function askBetter(room: Room, anonId: string): boolean {
+function askBetter(room: Room, anonId: string, minute: number): boolean {
   const poll = room.recovery
-  return !!poll && poll.asked.includes(anonId) && !poll.replies.some((r) => r.anonId === anonId)
+  if (!poll || (poll.minute !== undefined && minute <= poll.minute)) return false
+  return poll.asked.includes(anonId) && !poll.replies.some((r) => r.anonId === anonId)
 }
 
 // ---------- Commands ----------
@@ -184,7 +190,7 @@ export type Command =
   | { type: 'nextTopic'; code: string }
   | { type: 'create'; code: string; lecture: Lecture; simulate: boolean; students: number }
 
-/** Commands only the teacher of a room may send. The server checks the teacher key; the demo trusts the tab. */
+/** The server binds a role on the socket's first watch and checks the room for each command. The local demo trusts the tab. */
 export const TEACHER_COMMANDS = new Set<Command['type']>(['clock', 'restart', 'day', 'mark', 'hide', 'check', 'recap', 'ack', 'nextTopic'])
 
 export interface Result {
@@ -205,6 +211,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
     if (SCENARIOS[code] || state.custom[code]) return no(state, 'code already in use')
     const lecture = { ...cmd.lecture, code }
     if (!lecture.topics.length || lecture.length < 5 || lecture.length > 240) return no(state, 'lecture needs topics and 5 to 240 minutes')
+    if (lecture.topics.some((t) => t.check !== undefined && !validCheck(t.check))) return no(state, 'Invalid revision question.')
     const custom = { lecture, simulate: cmd.simulate, students: Math.max(1, Math.min(400, Math.round(cmd.students))) }
     return ok({ ...state, custom: { ...state.custom, [code]: custom } }, `created lecture ${code}`)
   }
@@ -238,7 +245,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       const recent = room.taps.find((t) => t.anonId === cmd.anonId && t.minute > minute - WINDOW)
       if (recent) return no(state, 'already counted in this 2-minute window')
       let clock = room.clock
-      if (clock.holdAt !== null) clock = { ...clock, holdAt: null, startMinute: minute, startedAt: now, running: true }
+      if (clock.holdAt !== null) clock = { ...clock, holdAt: null, startMinute: minute, startedAt: now + GRACE_MS, running: true }
       return put({ ...room, taps: [...room.taps, { id: cmd.id, anonId: cmd.anonId, minute }], clock }, `tap at minute ${minute}`)
     }
 
@@ -280,7 +287,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
 
     case 'better': {
       const poll = room.recovery
-      if (!poll || !askBetter(room, cmd.anonId)) return no(state, 'no open question for you')
+      if (!poll || !askBetter(room, cmd.anonId, minute)) return no(state, 'no open question for you')
       if (cmd.answer !== 'yes' && cmd.answer !== 'no') return no(state, 'choose yes or no')
       const replies = [...poll.replies, { anonId: cmd.anonId, answer: cmd.answer }]
       return put({ ...room, recovery: { ...poll, replies } }, 'feedback recorded')
@@ -294,7 +301,8 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       }
       if (!Number.isInteger(cmd.choice) || cmd.choice < 0 || cmd.choice >= check.options.length) return no(state, 'choose a listed option')
       const correct = cmd.choice === check.answer
-      const attempt = { anonId: cmd.anonId, topic: cmd.topic, choice: cmd.choice, correct }
+      const previous = room.attempts?.filter((a) => a.anonId === cmd.anonId && a.topic === cmd.topic).length ?? 0
+      const attempt = { anonId: cmd.anonId, topic: cmd.topic, choice: cmd.choice, correct, attempt: previous + 1 }
       const attempts = [...(room.attempts ?? []), attempt]
       return { ...put({ ...room, attempts }, 'answer recorded'), correct }
     }
@@ -347,7 +355,9 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       if (over) return no(state, 'the lecture is over')
       // Snapshot before any later tap in this minute. Even two acks in one minute are separate polls.
       const asked = [...lostIn(room.taps, minute, ACK_WINDOW)]
-      return put({ ...room, acks: [...room.acks, minute], recovery: { asked, replies: [] } }, 'teacher is going over it again')
+      // Acknowledging ends the grace period and gives the teacher a full minute to explain.
+      const clock = room.clock.running ? { ...room.clock, startMinute: minute, startedAt: now } : room.clock
+      return put({ ...room, clock, acks: [...room.acks, minute], recovery: { minute, asked, replies: [] } }, 'teacher is going over it again')
     }
 
     case 'nextTopic': {
@@ -432,6 +442,7 @@ export interface RevisitView {
   explanations: ExplanationView[]
   fuzzyLabel: string | null
   answeredLabel: string
+  firstCorrectLabel: string
   correctLabel: string
 }
 
@@ -472,11 +483,23 @@ function recoveryView(sc: Scenario, room: Room, minute: number): TeacherView['re
   }
 }
 
-function answerCounts(room: Room, topic: string) {
-  // A retry replaces this student's result without increasing the number of students.
+function answerCounts(sc: Scenario, room: Room, topic: string, day: number) {
+  // Keep simulated and real students distinct even if their ids happen to match.
   const latest = new Map<string, boolean>()
-  for (const a of room.attempts ?? []) if (a.topic === topic) latest.set(a.anonId, a.correct)
-  return { answeredLabel: shownCount(latest.size), correctLabel: shownCount([...latest.values()].filter(Boolean).length) }
+  let firstCorrect = 0
+  function count(a: Attempt, id: string) {
+    if (a.topic !== topic || (a.day !== undefined && day < a.day)) return
+    const first = a.attempt === undefined ? !latest.has(id) : a.attempt === 1
+    if (first && a.correct) firstCorrect++
+    latest.set(id, a.correct)
+  }
+  for (const a of sc.seedAttempts ?? []) count(a, 'demo:' + a.anonId)
+  for (const a of room.attempts ?? []) count(a, a.anonId)
+  return {
+    answeredLabel: shownCount(latest.size),
+    firstCorrectLabel: shownCount(firstCorrect),
+    correctLabel: shownCount([...latest.values()].filter(Boolean).length),
+  }
 }
 
 export function teacherView(state: EngineState, code: string, now: number): TeacherView | null {
@@ -514,7 +537,7 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
       alerted: m.alerted,
       marked: room.marks.includes(m.topic.name),
       explanations: explanationsFor(exps, m.topic.name),
-      ...answerCounts(room, m.topic.name),
+      ...answerCounts(sc, room, m.topic.name, b.day),
       fuzzyLabel: fuzzyCount(room, m.topic.name) ? shownCount(fuzzyCount(room, m.topic.name)) : null,
     })),
     lostAnyLabel: shownCount(new Set(taps.map((t) => t.anonId)).size),
@@ -584,7 +607,7 @@ export function studentView(state: EngineState, code: string, anonId: string, no
     lastTap: last ? { id: last.id, minute: last.minute, reason: last.reason, topic: topicAt(b.lecture, last.minute).name } : null,
     coolingDown: !!last && !b.over && last.minute > b.minute - WINDOW,
     acked: !!last && room.acks.some((m) => m >= last.minute && m - last.minute <= 5 && b.minute - m <= 3),
-    askBetter: askBetter(room, anonId),
+    askBetter: askBetter(room, anonId, b.minute),
     moments,
     prompt: prompt ? { topic: prompt.topic, peakLabel: shownCount(prompt.peak), at: prompt.at } : null,
     recap:

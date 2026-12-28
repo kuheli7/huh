@@ -21,9 +21,9 @@ function run(cmds: [Command, number][], s: EngineState = initialEngine()): Engin
   return s
 }
 
-/** The DBMS demo: the visitor joins at 10:19 and taps once the clock waits at 10:23. */
+/** The visitor taps as soon as they join at 10:23. */
 function demoWithTap(): { s: EngineState; now: number } {
-  const now = T0 + 10 * MS // the clock has reached the hold at 10:23
+  const now = T0
   const s = run([
     [{ type: 'join', code: 'DB4K', anonId: ME }, T0],
     [{ type: 'tap', code: 'DB4K', anonId: ME, id: 't-1' }, now],
@@ -40,15 +40,13 @@ describe('the live count', () => {
     expect(v.lost).toBe(7)
   })
 
-  it('releases the hold even if the visitor taps a minute early', () => {
-    const now = T0 + 3.5 * MS
-    const s = run([
-      [{ type: 'join', code: 'DB4K', anonId: ME }, T0],
-      [{ type: 'tap', code: 'DB4K', anonId: ME, id: 'early' }, now],
-    ])
-    expect(studentView(s, 'DB4K', ME, now + MS - 1)?.minute).toBe(22)
-    expect(studentView(s, 'DB4K', ME, now + MS)).toMatchObject({ minute: 23, coolingDown: true, holding: false })
-    expect(studentView(s, 'DB4K', ME, now + 2 * MS)).toMatchObject({ minute: 24, coolingDown: false, running: true })
+  it('releases the hold on an immediate tap and counts two lecture minutes of cooldown', () => {
+    const { s, now } = demoWithTap()
+    expect(studentView(s, 'DB4K', ME, now)).toMatchObject({ minute: 23, coolingDown: true, holding: false })
+    const resume = now + 60_000
+    expect(teacherView(s, 'DB4K', resume + MS - 1)).toMatchObject({ minute: 23, alert: true })
+    expect(studentView(s, 'DB4K', ME, resume + MS)).toMatchObject({ minute: 24, coolingDown: true })
+    expect(studentView(s, 'DB4K', ME, resume + 2 * MS)).toMatchObject({ minute: 25, coolingDown: false, running: true })
   })
 
   it('shows 8 of 32 once the visitor taps, with the alert on', () => {
@@ -75,9 +73,9 @@ describe('the live count', () => {
 
   it('does not alert on the background noise before the spike', () => {
     const v = teacherView(initialEngine(), 'DB4K', T0)!
-    expect(v.minute).toBe(19)
+    expect(v.minute).toBe(23)
     expect(v.alert).toBe(false)
-    expect(v.bars.slice(0, 20).some((b) => b.hot)).toBe(false)
+    expect(v.bars.some((b) => b.hot)).toBe(false)
   })
 
   it('never sends a teacher anyone\'s id', () => {
@@ -94,8 +92,13 @@ describe('the live count', () => {
     expect(v.size).toBe(12)
     expect(v.bars.some((b) => b.count === 1 || b.count === 2)).toBe(false)
     expect(v.bars.some((b) => b.count === 'few')).toBe(true)
-    const early = teacherView(s, 'LAB7', T0 + 0)!
-    expect(['A few', '0']).toContain(early.lostLabel)
+    const code = 'ZERO'
+    const quiet = run([
+      [{ type: 'create', code, lecture: DB.lecture, simulate: false, students: 12 }, T0],
+      [{ type: 'join', code, anonId: ME }, T0],
+      [{ type: 'tap', code, anonId: ME, id: 'one' }, T0],
+    ])
+    expect(teacherView(quiet, code, T0)).toMatchObject({ lostLabel: 'A few', bars: [{ count: 'few' }] })
   })
 })
 
@@ -123,6 +126,7 @@ describe('the three use cases', () => {
     const now = T0 + 100 * sc.msPerMinute
     const s = run([[{ type: 'join', code, anonId: ME }, T0]])
     const before = teacherView(s, code, now)!
+    expect(teacherView(s, code, T0)).toEqual(before)
     expect(before).toMatchObject({ size, minute: sc.holdAt, holding: true, threshold, lost: threshold - 1, alert: false })
     expect(before.bars.some((bar) => bar.hot)).toBe(false)
     const tap = reduce(s, { type: 'tap', code, anonId: ME, id: 't-1' }, now)
@@ -228,48 +232,60 @@ describe('in class, the teacher can respond', () => {
   const ack = { type: 'ack', code } as const
   const reply = { type: 'better', code, anonId: ME, answer: 'yes' } as const
 
-  it('asks only prior tappers and accepts one reply per ack, even with two acks in the same minute', () => {
+  it('waits one lecture minute, asks only prior tappers and accepts one reply per ack', () => {
     const { s, now } = demoWithTap()
     expect(teacherView(s, code, now)?.recovery).toBeNull()
     expect(reduce(s, reply, now).ok).toBe(false)
     const other = 'v-other'
     const asked = run([[{ type: 'join', code, anonId: other }, now], [ack, now]], s)
-    expect(studentView(asked, code, ME, now)?.askBetter).toBe(true)
-    expect(studentView(asked, code, other, now)?.askBetter).toBe(false)
-    expect(reduce(asked, { ...reply, anonId: other }, now).ok).toBe(false)
+    expect(studentView(asked, code, ME, now + MS - 1)).toMatchObject({ acked: true, askBetter: false })
+    expect(reduce(asked, reply, now + MS - 1).ok).toBe(false)
+    expect(studentView(asked, code, ME, now + MS)?.askBetter).toBe(true)
+    expect(studentView(asked, code, other, now + MS)?.askBetter).toBe(false)
     const late = reduce(asked, { type: 'tap', code, anonId: other, id: 'late' }, now).state
-    expect(reduce(late, { ...reply, anonId: other }, now).ok).toBe(false)
-    const answered = reduce(late, reply, now)
+    expect(reduce(late, { ...reply, anonId: other }, now + MS).ok).toBe(false)
+    const sameMinute = reduce(late, ack, now).state
+    expect(studentView(sameMinute, code, other, now + MS)?.askBetter).toBe(true)
+    const answered = reduce(late, reply, now + MS)
     expect(answered.ok).toBe(true)
-    expect(studentView(answered.state, code, ME, now)?.askBetter).toBe(false)
-    expect(reduce(answered.state, { ...reply, answer: 'no' }, now).ok).toBe(false)
-    const again = reduce(answered.state, ack, now).state
-    expect(studentView(again, code, other, now)?.askBetter).toBe(true)
-    expect(reduce(again, { ...reply, answer: 'no' }, now).ok).toBe(true)
+    expect(studentView(answered.state, code, ME, now + MS)?.askBetter).toBe(false)
+    expect(reduce(answered.state, { ...reply, answer: 'no' }, now + MS).ok).toBe(false)
+    const again = reduce(answered.state, ack, now + MS).state
+    expect(reduce(again, { ...reply, answer: 'no' }, now + 2 * MS).ok).toBe(true)
+  })
+
+  it('keeps a paused clock paused and honours old polls without a minute', () => {
+    const { s, now } = demoWithTap()
+    const paused = run([[{ type: 'clock', action: 'pause', code }, now], [ack, now]], s)
+    expect(studentView(paused, code, ME, now + 10 * MS)).toMatchObject({ running: false, askBetter: false })
+    delete paused.rooms[code].recovery!.minute
+    expect(studentView(paused, code, ME, now)?.askBetter).toBe(true)
+    expect(reduce(paused, reply, now).ok).toBe(true)
   })
 
   it('includes taps up to five minutes before the latest ack', () => {
     const { s, now } = demoWithTap()
-    const first = reduce(s, ack, now + 5 * MS).state
-    expect(studentView(first, code, ME, now + 5 * MS)?.askBetter).toBe(true)
+    const running = reduce(s, ack, now).state
+    const first = reduce(running, ack, now + 5 * MS).state
+    expect(studentView(first, code, ME, now + 6 * MS)?.askBetter).toBe(true)
     const next = reduce(first, ack, now + 6 * MS).state
-    expect(studentView(next, code, ME, now + 6 * MS)?.askBetter).toBe(false)
-    expect(reduce(next, reply, now + 6 * MS).ok).toBe(false)
+    expect(studentView(next, code, ME, now + 7 * MS)?.askBetter).toBe(false)
+    expect(reduce(next, reply, now + 7 * MS).ok).toBe(false)
   })
 
   it('combines real and seeded replies on the lecture clock without sending student ids', () => {
     const { s, now } = demoWithTap()
     const asked = reduce(s, ack, now).state
     expect(teacherView(asked, code, now)?.recovery).toEqual({ askedLabel: '11', betterLabel: '0', stillLabel: '0' })
-    const answered = reduce(asked, reply, now).state
+    expect(teacherView(asked, code, now + MS)?.recovery?.betterLabel).toBe('A few')
+    const answered = reduce(asked, reply, now + MS).state
     const view = (minutes: number) => teacherView(answered, code, now + minutes * MS)!
-    expect(view(0).recovery).toEqual({ askedLabel: '11', betterLabel: 'A few', stillLabel: '0' })
     expect(view(1).recovery).toEqual({ askedLabel: '11', betterLabel: '3', stillLabel: '5' })
     expect(view(2).recovery).toEqual({ askedLabel: '11', betterLabel: '6', stillLabel: '5' })
     expect(view(5).recovery).toEqual(view(2).recovery)
     expect(JSON.stringify(view(2))).not.toMatch(/"anonId"|"v-me1"|"s\d\d"/)
-    const paused = reduce(answered, { type: 'clock', code, action: 'pause' }, now).state
-    expect(teacherView(paused, code, now + 5 * MS)?.recovery).toEqual(view(0).recovery)
+    const paused = reduce(answered, { type: 'clock', code, action: 'pause' }, now + MS).state
+    expect(teacherView(paused, code, now + 5 * MS)?.recovery).toEqual(view(1).recovery)
   })
 
   it('tells the students who tapped that the teacher is going over it again', () => {
@@ -301,17 +317,17 @@ describe('revision questions', () => {
   it('provides three options and feedback for each option on all six topics', () => {
     const topics = Object.values(SCENARIOS).flatMap((sc) => sc.lecture.topics).filter((t) => t.check)
     expect(topics.map((t) => [t.name, t.check!.options[t.check!.answer]])).toEqual([
-      [topic, 'Only student_id'],
-      ['Transitive dependency', 'Through the department'],
-      ['BCNF', 'X is a superkey'],
-      ["Banker's algorithm", 'Make the process wait'],
-      ['Cross-price elasticity', 'Positive'],
+      [topic, 'product_name'],
+      ['Transitive dependency', 'Depot address'],
+      ['BCNF', 'Room determines capacity'],
+      ["Banker's algorithm", 'Grant both to A'],
+      ['Cross-price elasticity', '−0.5'],
       ['Tax incidence', 'Buyers'],
     ])
     for (const { check } of topics) {
       expect(check!.options).toHaveLength(3)
       expect(check!.why).toHaveLength(3)
-      expect(check!.why.every((line) => line.trim())).toBe(true)
+      expect(check!.why!.every((line) => line.trim())).toBe(true)
     }
   })
 
@@ -341,8 +357,27 @@ describe('revision questions', () => {
     })
     expect(JSON.stringify(studentView(right.state, code, other, now))).not.toMatch(/"answer"|"why"/)
     const teacher = teacherView(right.state, code, now)!
-    expect(teacher.revisit[0]).toMatchObject({ answeredLabel: 'A few', correctLabel: 'A few' })
+    expect(teacher.revisit[0]).toMatchObject({ answeredLabel: 'A few', firstCorrectLabel: '0', correctLabel: 'A few' })
+    const firstTry = reduce(ended, answer, now).state
+    expect(teacherView(firstTry, code, now)?.revisit[0]).toMatchObject({ answeredLabel: 'A few', firstCorrectLabel: 'A few' })
     expect(JSON.stringify(teacher)).not.toMatch(/"anonId"|"v-me1"|"v-other"/)
+  })
+
+  it('adds demo classmates on check days and counts first tries separately from retries', () => {
+    const { s, now } = demoWithTap()
+    const jump = (day: number) => reduce(s, { type: 'day', code, day }, now).state
+    const summary = (state: EngineState) => teacherView(state, code, now)!.revisit[0]
+    expect(summary(jump(2)).answeredLabel).toBe('0')
+    expect(summary(jump(3)).answeredLabel).toBe('10')
+    const later = jump(21)
+    expect(summary(later)).toMatchObject({ answeredLabel: '13', firstCorrectLabel: '9', correctLabel: '10' })
+    const right = reduce(later, answer, now).state
+    expect(summary(right)).toMatchObject({ answeredLabel: '14', firstCorrectLabel: '10', correctLabel: '11' })
+    const retry = run([[{ ...answer, choice: 0 }, now], [answer, now]], later)
+    expect(retry.rooms[code].attempts?.map((a) => a.attempt)).toEqual([1, 2])
+    expect(summary(retry)).toMatchObject({ answeredLabel: '14', firstCorrectLabel: '9', correctLabel: '11' })
+    for (const a of retry.rooms[code].attempts!) delete a.attempt
+    expect(summary(retry)).toMatchObject({ answeredLabel: '14', firstCorrectLabel: '9', correctLabel: '11' })
   })
 
   it('counts distinct students by their latest answer and keeps the self-rating separate', () => {
@@ -358,7 +393,7 @@ describe('revision questions', () => {
     state = run([[answer, now], [answer, now], [{ type: 'review', code, anonId: ME, topic, answer: 'fuzzy' }, now]], state)
     expect(teacherView(state, code, now)?.revisit[0]).toMatchObject({ answeredLabel: '3', correctLabel: '3', fuzzyLabel: 'A few' })
     state = reduce(state, { ...answer, choice: 0 }, now).state
-    expect(teacherView(state, code, now)?.revisit[0]).toMatchObject({ answeredLabel: '3', correctLabel: 'A few' })
+    expect(teacherView(state, code, now)?.revisit[0]).toMatchObject({ answeredLabel: '3', firstCorrectLabel: '3', correctLabel: 'A few' })
   })
 })
 
@@ -366,14 +401,30 @@ describe('coming back before the exam', () => {
   const r = (day: number, answer: Review['answer']): Review => ({ anonId: ME, topic: 'BCNF', day, answer })
   const lecture = DB.lecture
 
-  it('uses calendar days for due dates and review history while keeping a later demo jump', () => {
-    const { s, now } = demoWithTap()
+  it('keeps a fresh demo on day zero even on 15 January 2027', () => {
     const code = 'DB4K'
-    const ended = reduce(s, { type: 'clock', code, action: 'end' }, now).state
+    const now = Date.parse('2027-01-15')
+    expect(teacherView(initialEngine(), code, now)?.day).toBe(0)
+    const ended = run([
+      [{ type: 'join', code, anonId: ME }, now],
+      [{ type: 'tap', code, anonId: ME, id: 'one' }, now],
+      [{ type: 'clock', code, action: 'end' }, now],
+    ])
+    expect(studentView(ended, code, ME, now)).toMatchObject({ day: 0, moments: [{ due: false, nextDue: 3 }] })
+  })
+
+  it('uses calendar days for a teacher-created lecture while keeping a later jump', () => {
+    const code = 'REAL'
     const day = (d: number) => Date.parse(lecture.date) + 86_400_000 * d
+    const ended = run([
+      [{ type: 'create', code, lecture, simulate: false, students: 32 }, day(0)],
+      [{ type: 'join', code, anonId: ME }, day(0)],
+      [{ type: 'tap', code, anonId: ME, id: 'one' }, day(0)],
+      [{ type: 'clock', code, action: 'end' }, day(0)],
+    ])
     expect(studentView(ended, code, ME, day(2))?.moments[0].due).toBe(false)
     expect(studentView(ended, code, ME, day(3))?.moments[0].due).toBe(true)
-    const reviewed = reduce(ended, { type: 'review', code, anonId: ME, topic: 'Partial dependency', answer: 'fuzzy' }, day(3)).state
+    const reviewed = reduce(ended, { type: 'review', code, anonId: ME, topic: 'Why normalise', answer: 'fuzzy' }, day(3)).state
     expect(studentView(reviewed, code, ME, day(4))?.moments[0]).toMatchObject({ due: false, nextDue: 5 })
     expect(studentView(reviewed, code, ME, day(5))?.moments[0].due).toBe(true)
     const jumped = reduce(reviewed, { type: 'day', code, day: 21 }, day(5)).state
@@ -449,6 +500,46 @@ it('keeps the anonymous id and saved moments when a tab closes', async () => {
 })
 
 describe('creating a lecture', () => {
+  const code = 'QUIZ'
+  const check = { question: 'Which is even?', options: ['4', '5', '7'], answer: 0, why: ['4 divides by two.', '', ''] }
+  const create = (question: typeof check): Command => ({
+    type: 'create', code, simulate: false, students: 10,
+    lecture: { ...DB.lecture, code, topics: [{ name: 'Numbers', start: 0, end: 50, slide: '', check: question }] },
+  })
+
+  it('keeps a teacher’s question private and reveals feedback only after an attempt', () => {
+    const created = reduce(initialEngine(), create(check), T0)
+    expect(created.ok).toBe(true)
+    const state = run([
+      [{ type: 'join', code, anonId: ME }, T0],
+      [{ type: 'tap', code, anonId: ME, id: 'tap' }, T0],
+      [{ type: 'day', code, day: 3 }, T0],
+    ], JSON.parse(JSON.stringify(created.state)))
+    const view = studentView(state, code, ME, T0)!
+    expect(view.moments[0].due).toBe(true)
+    expect(view.moments[0].check).toEqual({ question: check.question, options: check.options })
+    expect(JSON.stringify(view)).not.toMatch(/"answer"|"why"/)
+    expect(JSON.stringify(teacherView(state, code, T0))).not.toContain(check.question)
+    const result = reduce(state, { type: 'answer', code, anonId: ME, topic: 'Numbers', choice: 0 }, T0)
+    expect(result.correct).toBe(true)
+    expect(studentView(result.state, code, ME, T0)?.moments[0].check).toEqual(check)
+  })
+
+  it('rejects malformed questions without creating a room', () => {
+    const state = initialEngine()
+    for (const fields of [
+      { question: '  ' }, { question: 'x'.repeat(241) }, { question: '<i>Even?</i>' },
+      { options: ['4'] }, { options: ['4', '5', '7', '9', '1'] }, { options: ['4', '4 ', '7'] },
+      { options: ['4', ' ', '7'] }, { options: ['4', '5', 'x'.repeat(101)] },
+      { answer: -1 }, { answer: 0.5 }, { answer: 3 },
+      { why: ['One line'] }, { why: ['', 'two\nlines', ''] }, { why: ['x'.repeat(161), '', ''] },
+    ]) {
+      const result = reduce(state, create({ ...check, ...fields }), T0)
+      expect(result.ok).toBe(false)
+      expect(result.state).toBe(state)
+    }
+  })
+
   it('makes a joinable room from a teacher\'s topic list', () => {
     const lecture = {
       ...DB.lecture,

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type InputHTMLAttributes } from 'react'
 import { Art, Logo, ThemeToggle } from '../components/ui'
-import { daysBetween, type Lecture } from '../lib/lecture'
+import { CHECK_LIMITS, daysBetween, validCheck, type Check, type Lecture } from '../lib/lecture'
 import { remote } from '../lib/remote'
 import { codeExists, dispatch, go, setMyCode } from '../lib/store'
 import './teacher.css'
@@ -25,6 +25,68 @@ function localDate(now: Date, days = 0) {
 
 type Field = 'course' | 'title' | 'room' | 'length' | 'examDate' | 'topics' | 'students'
 type Errors = Partial<Record<Field, string>>
+type Draft = { name: string; check?: Required<Check> }
+
+function editTopics(previous: Draft[], text: string): Draft[] {
+  // Keep one extra row so the form can flag a list beyond the twelve-topic limit.
+  const names = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(0, 13)
+  // Follow named topics on reorder and keep the draft when editing a name in place.
+  return names.map((name, i) => {
+    if (previous.length === names.length && names.indexOf(name) !== names.lastIndexOf(name)) return { ...previous[i], name }
+    const existing = previous.find((t) => t.name === name)
+    if (existing) return existing
+    if (previous.length === names.length && !names.includes(previous[i].name)) return { ...previous[i], name }
+    return { name }
+  })
+}
+
+function TopicQuestion({ topic, index, error, update }: {
+  topic: Draft
+  index: number
+  error: boolean
+  update: (check?: Required<Check>) => void
+}) {
+  const check = topic.check ?? { question: '', options: ['', '', ''], why: ['', '', ''], answer: -1 }
+  function change(key: 'options' | 'why', i: number, text: string) {
+    update({ ...check, [key]: check[key].map((s, j) => i === j ? text : s) })
+  }
+  return (
+    <details className="setup-question" id={`check-${index}`}>
+      <summary>
+        <strong>{topic.name}</strong> · {topic.check ? 'Edit question' : 'Add a question'}
+      </summary>
+      <div className="setup-question-fields">
+        <label className="setup-field">
+          Question
+          <input value={check.question} maxLength={CHECK_LIMITS.question}
+            onChange={(e) => update({ ...check, question: e.target.value })} />
+        </label>
+        {check.options.map((option, i) => (
+          <div className="setup-choice" key={i}>
+            <div className="setup-pair">
+              <label className="setup-field">
+                Option {i + 1}
+                <input value={option} maxLength={CHECK_LIMITS.option} onChange={(e) => change('options', i, e.target.value)} />
+              </label>
+              <label className="setup-field">
+                Why (optional)
+                <input value={check.why[i]} maxLength={CHECK_LIMITS.why} aria-label={`Why for option ${i + 1}`}
+                  onChange={(e) => change('why', i, e.target.value)} />
+              </label>
+            </div>
+            <label className="setup-toggle">
+              <input type="radio" name={`correct-${index}`} checked={check.answer === i}
+                onChange={() => update({ ...check, answer: i })} />
+              Option {i + 1} is correct
+            </label>
+          </div>
+        ))}
+        {error && <p className="setup-error" role="alert">Use plain text. Enter a question, three different options and one correct answer.</p>}
+        {topic.check && <button className="link" type="button" onClick={() => update()}>Remove question</button>}
+      </div>
+    </details>
+  )
+}
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   name: Field
@@ -46,6 +108,8 @@ export default function Setup() {
   const [today] = useState(() => new Date())
   const [simulate, setSimulate] = useState(true)
   const [errors, setErrors] = useState<Errors>({})
+  const [topics, setTopics] = useState<Draft[]>([])
+  const [invalidQuestion, setInvalidQuestion] = useState(-1)
   const [note, setNote] = useState('')
   const [creating, setCreating] = useState(false)
 
@@ -65,7 +129,6 @@ export default function Setup() {
     const title = value('title')
     const length = Number(value('length'))
     const examDate = value('examDate')
-    const topics = value('topics').split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
     const students = simulate ? Number(value('students')) : 40
     const now = new Date()
     const date = localDate(now)
@@ -77,15 +140,25 @@ export default function Setup() {
     const examDay = daysBetween(date, examDate)
     if (!Number.isFinite(examDay) || examDay < 4) problems.examDate = 'Choose a date at least 4 days from today.'
     if (topics.length < 2 || topics.length > 12) problems.topics = 'Enter 2 to 12 topics, one per line.'
+    else if (new Set(topics.map((t) => t.name)).size !== topics.length) problems.topics = 'Give each topic a different name.'
+    else if (topics.length > length) problems.topics = 'Allow at least one minute per topic.'
     if (simulate && (!Number.isInteger(students) || students < 2 || students > 400)) {
       problems.students = 'Enter a class size from 2 to 400.'
     }
     setNote('')
     setErrors(problems)
+    const invalid = topics.findIndex((t) => t.check && !validCheck(t.check))
+    setInvalidQuestion(invalid)
     const first = Object.keys(problems)[0]
     if (first) {
       const field = form.elements.namedItem(first)
       if (field instanceof HTMLElement) field.focus()
+      return
+    }
+    if (invalid !== -1) {
+      const details = form.querySelector<HTMLDetailsElement>(`#check-${invalid}`)!
+      details.open = true
+      details.querySelector('input')?.focus()
       return
     }
 
@@ -100,8 +173,9 @@ export default function Setup() {
       examDate,
       startHour: now.getHours(),
       startMin: now.getMinutes(),
-      topics: topics.map((name, i) => ({
+      topics: topics.map(({ name, check }, i) => ({
         name,
+        check,
         start: Math.round(i * length / topics.length),
         end: Math.round((i + 1) * length / topics.length),
         slide: '',
@@ -167,9 +241,20 @@ export default function Setup() {
               <textarea
                 id="topics" name="topics" rows={4} required aria-invalid={!!errors.topics}
                 aria-describedby={errors.topics ? 'topics-error' : undefined}
+                onChange={(event) => {
+                  setTopics(editTopics(topics, event.target.value))
+                  setInvalidQuestion(-1)
+                }}
               />
               {errors.topics && <p className="setup-error" id="topics-error" role="alert">{errors.topics}</p>}
             </div>
+            {topics.slice(0, 12).map((topic, index) => (
+              <TopicQuestion key={index} topic={topic} index={index} error={invalidQuestion === index}
+                update={(check) => {
+                  setTopics(topics.map((t, i) => i === index ? { ...t, check } : t))
+                  if (invalidQuestion === index) setInvalidQuestion(-1)
+                }} />
+            ))}
             <div className="setup-simulation">
               <label className="setup-toggle">
                 <input type="checkbox" checked={simulate} onChange={(event) => setSimulate(event.target.checked)} />
