@@ -3,6 +3,7 @@ services:
     name: huh-live
     runtime: node
     plan: free
+    autoDeployTrigger: 'off' # a restart clears running classes, so deploy by hand
     buildCommand: npm ci --omit=dev
     startCommand: npm run start:server
     healthCheckPath: /
