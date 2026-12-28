@@ -1,4 +1,5 @@
 import { ArrowRight, CirclePlay } from 'lucide-react'
+import '@fontsource/caveat/latin-700.css'
 import { useState } from 'react'
 import { Art, Bell, Logo, RollingCount, ThemeToggle } from '../components/ui'
 import { initialEngine, reduce, teacherView } from '../lib/engine'
@@ -6,7 +7,6 @@ import { clockLabel, perMinute } from '../lib/lecture'
 import { ALERT_DEMOS, SCENARIOS } from '../lib/scenarios'
 import { DemoClassSize } from './DemoBar'
 import HowItWorks from './HowItWorks'
-import '@fontsource/caveat/latin-700.css'
 import './landing.css'
 
 // Preview a tap at the busiest minute without joining or changing the visitor's room.
@@ -30,38 +30,11 @@ function scrollToSection(id: 'how' | 'teachers') {
   document.getElementById(id)?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth' })
 }
 
-function ClassStrip({ sample }: { sample: typeof preview }) {
-  // One midpoint between minutes keeps the sparkline dense without adding future minutes.
-  const minutes = sample.bars.map(({ count }) => count === 'few' ? 1 : count)
-  const bars = minutes.flatMap((count, i) => i ? [(minutes[i - 1] + count) / 2, count] : [count])
-  return (
-    <a className="hero-count" href="#/demo">
-      <div>
-        <span className="hero-label">
-          <span className="live-dot" aria-hidden />
-          Class demo<span className="sr-only"> (simulated data)</span>
-        </span>
-        <strong aria-live="polite" aria-atomic="true">
-          <RollingCount label={sample.lostLabel} /> of {sample.size} students are lost
-        </strong>
-      </div>
-      <div className="hero-graph" aria-hidden>
-        {bars.map((count, i) => (
-          <span
-            key={i}
-            style={{ height: `${12 + 88 * count / peak}%`, animationDelay: `${i * 320 / bars.length}ms` }}
-          />
-        ))}
-      </div>
-      <span className="hero-now">Now</span>
-    </a>
-  )
-}
-
 function LecturePreview() {
   return (
     <div className="landing-laptop">
       <div className="card landing-screen">
+        <span className="demo-tag">Simulated class</span>
         <strong>{preview.lostLabel} of {preview.size} lost</strong>
         <p>{preview.topic.name}</p>
         <div className="landing-bars" aria-hidden="true">
@@ -110,8 +83,10 @@ export default function Landing() {
             <h1>
               Wait, what <br />was <em>that?</em>
             </h1>
-            <p className="landing-intro">Tap once to tell your teacher <br />you're lost. Your name stays private.</p>
-            <p className="landing-revision">Your teacher sees the tap in class. Later, it comes back to you as a practice question.</p>
+            <p>
+              <span className="intro-long">Tap when you're lost. Your teacher sees the count, never your name. Later, you get a practice question.</span>
+              <span className="intro-short">Tap when lost. No names. A practice question comes later.</span>
+            </p>
             <div className="landing-actions">
               <a className="btn" href="#/demo">
                 Try the demo <ArrowRight size="1.1em" strokeWidth={3} aria-hidden />
@@ -136,14 +111,16 @@ export default function Landing() {
               <path d="M4 24 21 4 M12 36 44 24 M13 51 40 59" />
             </svg>
             <Bell className="hero-bell" aria-pressed={pressed} onClick={() => setPressed(!pressed)} />
+            <p className="hero-count" role="status" aria-atomic="true">
+              Teacher's screen: <strong><RollingCount label={sample.lostLabel} /> of {sample.size} lost</strong> (simulated)
+            </p>
           </div>
-          <ClassStrip sample={sample} />
         </section>
 
         <HowItWorks />
 
         <section className="landing-classes">
-          <h2>One button, any size of class</h2>
+          <h2>Try a simulated class</h2>
           <div className="landing-scenarios">
             {ALERT_DEMOS.map(({ code, lecture, useCase }) => (
               <article key={code} className="card">

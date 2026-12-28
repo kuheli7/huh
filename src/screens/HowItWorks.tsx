@@ -144,24 +144,39 @@ export default function HowItWorks() {
     <section id="how" className="landing-how" ref={section} data-motion={animate} data-running={visible && !paused}>
       <h2>How it works</h2>
       <div className="story">
-        <div className="story-stage">
-          <Art className="story-mascot" name="mascot-peek" width={640} height={400} />
-          {Previous && animate && (
-            <div
-              key={run - 1}
-              className="story-scene"
-              aria-hidden
-              onAnimationEnd={(event) => {
-                if (event.target === event.currentTarget) setFrame({ step, previous: -1, run })
-              }}
-            >
-              <Previous />
+        <figure className="story-example">
+          <div className="story-stage">
+            <Art className="story-mascot" name="mascot-peek" width={640} height={400} />
+            {Previous && animate && (
+              <div
+                key={run - 1}
+                className="story-scene"
+                aria-hidden
+                onAnimationEnd={(event) => {
+                  if (event.target === event.currentTarget) setFrame({ step, previous: -1, run })
+                }}
+              >
+                <Previous />
+              </div>
+            )}
+            <div key={run} className="story-scene">
+              <Scene />
             </div>
-          )}
-          <div key={run} className="story-scene">
-            <Scene />
           </div>
-        </div>
+          <figcaption>
+            Simulated class
+            {!reduced && (
+              <button
+                type="button"
+                className="icon-btn story-toggle"
+                aria-label={paused ? 'Play the story' : 'Pause the story'}
+                onClick={() => setPlayback(paused ? 'playing' : 'paused')}
+              >
+                {paused ? <Play fill="currentColor" aria-hidden /> : <Pause fill="currentColor" aria-hidden />}
+              </button>
+            )}
+          </figcaption>
+        </figure>
         <div className="story-controls">
           <ol>
             {steps.map(({ label, detail }, i) => (
@@ -194,16 +209,6 @@ export default function HowItWorks() {
               </li>
             ))}
           </ol>
-          {!reduced && (
-            <button
-              type="button"
-              className="icon-btn story-toggle"
-              aria-label={paused ? 'Play the story' : 'Pause the story'}
-              onClick={() => setPlayback(paused ? 'playing' : 'paused')}
-            >
-              {paused ? <Play fill="currentColor" aria-hidden /> : <Pause fill="currentColor" aria-hidden />}
-            </button>
-          )}
           <span className="sr-only" aria-live="polite" aria-atomic="true">{steps[step].label}</span>
         </div>
       </div>
