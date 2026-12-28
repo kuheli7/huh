@@ -305,6 +305,28 @@ describe('after class', () => {
     expect(v.revisit.find((m) => m.topic.name === 'BCNF')!.explanations.some((e) => e.text === 'Every decider is a key.')).toBe(true)
   })
 
+  it('asks for an explanation of a topic only one student tapped, and lets the teacher check it', () => {
+    const code = 'QUIE'
+    const PAL = 'v-pal'
+    const s = run([
+      [{ type: 'create', code, lecture: DB.lecture, simulate: false, students: 30 }, T0],
+      [{ type: 'join', code, anonId: ME }, T0],
+      [{ type: 'join', code, anonId: PAL }, T0],
+      [{ type: 'tap', code, anonId: ME, id: 'alone' }, T0],
+      [{ type: 'clock', code, action: 'end' }, T0],
+    ])
+    expect(teacherView(s, code, T0)!.revisit).toEqual([])
+    expect(studentView(s, code, ME, T0)!.prompt).toBeNull()
+    expect(studentView(s, code, PAL, T0)!.prompt).toMatchObject({ topic: { name: 'Why normalise' }, peakLabel: 'A few' })
+    const explained = reduce(s, { type: 'explain', code, anonId: PAL, id: 'x-pal', topic: 'Why normalise', text: 'Two copies of one fact drift apart.' }, T0)
+    expect(explained.ok).toBe(true)
+    const quiet = teacherView(explained.state, code, T0)!.quiet
+    expect(quiet.map((m) => [m.topic.name, m.alerted, m.explanations.length])).toEqual([['Why normalise', false, 1]])
+    const checked = reduce(explained.state, { type: 'check', code, id: 'x-pal' }, T0).state
+    expect(teacherView(checked, code, T0)!.quiet[0].explanations[0]).toMatchObject({ checked: true })
+    expect(studentView(checked, code, ME, T0)!.moments[0].explanations[0]).toMatchObject({ text: 'Two copies of one fact drift apart.', checked: true })
+  })
+
   it('keeps explanations closed until class is over', () => {
     const { s, now } = demoWithTap()
     const r = reduce(s, { type: 'explain', code: 'DB4K', anonId: 'v-other', id: 'x-1', topic: 'BCNF', text: 'Too early' }, now)

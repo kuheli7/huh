@@ -16,6 +16,7 @@ import {
   perMinute,
   questionsFor,
   reasonsIn,
+  quietMoments,
   revisitList,
   shownCount,
   suggestion,
@@ -576,6 +577,8 @@ export interface TeacherView extends Base {
   alertMinute: number | null
   marks: string[]
   revisit: RevisitView[]
+  /** Topics with no alert that a classmate still explained, so the teacher can check them. */
+  quiet: RevisitView[]
   lostAnyLabel: string
   shared: boolean
 }
@@ -644,6 +647,17 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
   // Counts under the privacy floor leave the server as 1, meaning "a few": a teacher can never tell 1 from 2.
   const few = (n: number) => (n > 0 && n < PRIVACY_FLOOR ? 1 : n)
   const rawReasons = lostNow >= PRIVACY_FLOOR ? reasonsIn(taps, b.minute) : null
+  const revisit = revisitList(b.lecture, taps, b.size, b.minute, room.marks)
+  const row = (m: (typeof revisit)[number]): RevisitView => ({
+    topic: m.topic,
+    peakLabel: shownCount(m.peak),
+    at: m.at,
+    alerted: m.alerted,
+    marked: room.marks.includes(m.topic.name),
+    explanations: explanationsFor(exps, m.topic.name),
+    ...topicResults(sc, room, m.topic.name, b.day),
+    fuzzyLabel: fuzzyCount(room, m.topic.name) ? shownCount(fuzzyCount(room, m.topic.name)) : null,
+  })
   return {
     ...b,
     lost: few(lostNow),
@@ -659,16 +673,10 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
     lostBars: series.map((n) => (n > 0 && n < PRIVACY_FLOOR ? 'few' : n)),
     alertMinute: alerts.indexOf(true) >= 0 ? alerts.indexOf(true) : null,
     marks: room.marks,
-    revisit: revisitList(b.lecture, taps, b.size, b.minute, room.marks).map((m) => ({
-      topic: m.topic,
-      peakLabel: shownCount(m.peak),
-      at: m.at,
-      alerted: m.alerted,
-      marked: room.marks.includes(m.topic.name),
-      explanations: explanationsFor(exps, m.topic.name),
-      ...topicResults(sc, room, m.topic.name, b.day),
-      fuzzyLabel: fuzzyCount(room, m.topic.name) ? shownCount(fuzzyCount(room, m.topic.name)) : null,
-    })),
+    revisit: revisit.map(row),
+    quiet: quietMoments(b.lecture, taps, b.size, b.minute)
+      .filter((m) => !revisit.some((r) => r.topic === m.topic) && exps.some((e) => e.topic === m.topic.name))
+      .map(row),
     lostAnyLabel: shownCount(new Set(taps.map((t) => t.anonId)).size),
     shared: room.recapDay !== null,
   }

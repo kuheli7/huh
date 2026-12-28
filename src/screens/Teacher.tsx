@@ -573,6 +573,18 @@ export function TeacherSummary({ compact = false }: { compact?: boolean }) {
             </ol>
           )}
           <p className="muted">Moments you marked are added even when few were lost.</p>
+          {v.quiet.length > 0 && (
+            <section className="sum-quiet" aria-labelledby="sum-quiet">
+              <h2 id="sum-quiet">Explained without an alert</h2>
+              <p className="muted">Only a few tapped these, and a classmate explained them. Tick the explanations that are right.</p>
+              <ol className="rv-list">
+                {v.quiet.map((m) => (
+                  <RevisitRow key={`quiet-${code}-${m.topic.start}-${m.topic.name}`} m={m} lecture={lecture} size={size}
+                    initiallyOpen={false} send={send} />
+                ))}
+              </ol>
+            </section>
+          )}
           <div className="row">
             <button type="button" className="btn" onClick={share} disabled={sharing || revisit.length === 0}>
               <Copy size={18} aria-hidden /> {v.shared ? 'Share recap again' : 'Share recap'}

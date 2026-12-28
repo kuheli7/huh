@@ -545,6 +545,20 @@
   font-size: 1.1rem;
 }
 
+.sum-quiet {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.sum-quiet h2 {
+  font-size: 1.35rem;
+}
+
+.sum-quiet > p {
+  margin: 0;
+}
+
 .rv-list {
   list-style: none;
   margin: 0;

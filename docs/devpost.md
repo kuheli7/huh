@@ -30,7 +30,7 @@ Three weeks later, Huh asks about a new table: an order_items table keyed by (or
 
 ## When I'm the only one lost
 
-Sometimes nobody else taps, and the teacher never gets an alert. My moment is still saved and comes back later, like any other. Try the [quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM): one student taps, no alert, and the practice question still arrives.
+Sometimes nobody else taps, and the teacher never gets an alert. My moment is still saved and comes back later, like any other, and after class a classmate is still asked to explain that topic, for the teacher to check. Try the [quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM): one student taps, no alert, and the practice question still arrives.
 
 ## Why it matters
 

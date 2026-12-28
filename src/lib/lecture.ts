@@ -383,9 +383,17 @@ export function explainPrompt(
   size: number,
   upTo = lecture.length,
 ): Moment | undefined {
-  return revisitList(lecture, taps, size, upTo).find(
-    (m) => !m.lost.has(anonId) && !explanations.some((e) => e.anonId === anonId && e.topic === m.topic.name),
-  )
+  const open = (m: Moment) => !m.lost.has(anonId) && !explanations.some((e) => e.anonId === anonId && e.topic === m.topic.name)
+  return revisitList(lecture, taps, size, upTo).find(open)
+    // With no alerted topic left to explain, a topic only a few tapped still deserves an explanation.
+    ?? quietMoments(lecture, taps, size, upTo).find(open)
+}
+
+/** Topics someone tapped that set off no alert, most-tapped first. */
+export function quietMoments(lecture: Lecture, taps: Tap[], size: number, upTo = lecture.length): Moment[] {
+  return topicMoments(lecture, taps, size, upTo)
+    .filter((m) => m.peak > 0 && !m.alerted)
+    .sort((a, b) => b.peak - a.peak || a.at - b.at)
 }
 
 // ---------- Coming back before the exam ----------
