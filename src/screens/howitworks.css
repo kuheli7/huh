@@ -366,6 +366,18 @@
   font-size: clamp(17px, 3.6cqw, 5cqh);
 }
 
+[data-theme='dark'] .story-stage {
+  box-shadow: var(--shadow);
+}
+
+[data-theme='dark'] .story-phone {
+  border-color: #3a3f49;
+}
+
+[data-theme='dark'] .story-phone::before {
+  background: #3a3f49;
+}
+
 [data-theme='dark'] .story-practice {
   --correct: #9ce4a9;
   --incorrect: #ff9d99;

@@ -16,7 +16,7 @@ function subscribeTheme(fn: () => void) {
 }
 function applyTheme(t: Theme) {
   document.documentElement.dataset.theme = t
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0a1230' : '#bcdaf0')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0d0f13' : '#bcdaf0')
   for (const fn of themeListeners) fn()
 }
 window.addEventListener('storage', (e) => {

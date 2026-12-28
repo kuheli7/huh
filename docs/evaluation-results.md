@@ -34,6 +34,22 @@ In the comparison tables below, each pair is **recall / false alerts per lecture
 
 We flagged recall below 70% because teachers would miss more than three chances to pause in ten. We flagged more than 0.5 false alerts per lecture because this would interrupt more than once every two classes on average. These cutoffs were judgment calls. Of 576 conditions, 427 fell below the recall target for adaptive, 417 for simple and 576 for fixed. None exceeded the false alert limit. Each condition has just 20 lectures.
 
+## Amendment 4. Post-hoc: a teacher lowers the alert to 3
+
+The live screen lets a teacher choose when to be alerted, with 3 students as the lowest choice. This asks what that choice does in a class of 32, on the same simulated lectures as before. It was run once, after everything else. No other setting was tried, and the suggested rule didn't change.
+
+| Class of 32 | Measure | Suggested rule | Alert at 3 | Change (95% interval) |
+| --- | --- | ---: | ---: | ---: |
+| Normal rooms, 2,880 lectures | Hard topics caught | 24.7% | 48.9% | +24.3 points (23.0 to 25.6) |
+| | Caught within 3 minutes | 15.4% | 33.4% | +18.0 points (16.9 to 19.1) |
+| | False alerts per lecture | 0.007 | 0.091 | +0.084 (0.073 to 0.095) |
+| Noisy rooms, 1,440 lectures | Hard topics caught | 35.2% | 86.0% | +50.7 points (48.4 to 53.0) |
+| | False alerts per lecture | 0.49 | 2.67 | +2.18 (2.08 to 2.29) |
+
+In normal rooms, with few stray taps, 3 catches about twice as many hard topics for about one more false alert every 12 lectures. In noisy rooms it's a bad trade: 2.7 false alerts a lecture, far over our limit of 0.5. The noisy gain is also inflated, because stray taps set off 315 alerts before the hard part began, against 42 with the suggested rule. So 3 stays the teacher's choice, not the default.
+
+Run `npx tsx scripts/alert-at-3.ts` to reproduce it. The script first checks that it gets the published counts for the suggested rule. Intervals come from 2,000 paired bootstrap draws of whole lectures.
+
 ## Amendment 3. Post-hoc: alerts in time to help
 
 A reviewer asked whether alerts came soon enough for a teacher to pause. We defined this measure after seeing the results. We counted each of the original 17,280 hard topics once if a new alert episode started during the topic, from the onset of confusion through three minutes later, inclusive. Consecutive alert minutes form one episode, even across topic boundaries.

@@ -72,6 +72,8 @@ In 11,520 simulated lectures, the alert caught **37%** of the planted hard topic
 
 Most misses come from too few taps: 84% of missed topics never had four students tap within two minutes. That is why every student keeps their own moment, alert or not.
 
+A teacher can lower the alert to 3 students. In a check I added afterwards, for classes of 32, that raised the topics caught from 25% to 49%, for about one more false alert every 12 lectures. In noisy rooms it was a bad trade: 2.7 false alerts a lecture. So it's the teacher's choice, not the default.
+
 | Rule | Hard topics caught | False alerts per lecture | Caught, noisy rooms | False alerts, noisy rooms |
 | --- | ---: | ---: | ---: | ---: |
 | Adaptive (Huh) | 36.8% | 0.021 | 25.6% | 0.54 |

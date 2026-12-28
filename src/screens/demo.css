@@ -125,6 +125,11 @@
   background: var(--ground);
 }
 
+[data-theme='dark'] .demo {
+  --taps: #8e9db3;
+  --navy: #3a3f49;
+}
+
 .demo > * {
   max-width: 1960px;
   margin-inline: auto;
@@ -235,7 +240,7 @@
 }
 
 :root[data-theme='dark'] .demo-scenarios button[aria-pressed='true'] {
-  --picked: #8fb0d8;
+  --picked: #9aa6b8;
 }
 
 .demo-scenarios button:last-child .demo-tip {
@@ -451,7 +456,8 @@
 }
 
 [data-theme='dark'] .laptop .demo-screen {
-  --halo: rgb(92 150 255 / 34%);
+  --halo: rgb(160 172 195 / 17%);
+  box-shadow: 0 0 56px 6px var(--halo);
 }
 
 .message-dot, .message-ring {
@@ -519,6 +525,10 @@
 
 .demo-play:hover:enabled {
   background: #263c71;
+}
+
+[data-theme='dark'] .demo-play:hover:enabled {
+  background: #323843;
 }
 
 .demo-time {

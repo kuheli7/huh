@@ -43,25 +43,25 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* Dark: midnight navy, cream type, lamp yellow */
+/* Dark: soft blue-black, cream type, lamp yellow */
 :root[data-theme='dark'] {
-  --ground: #0a1230;
-  --sky: #101d40;
-  --light: #203257;
+  --ground: #0d0f13;
+  --sky: #13161d;
+  --light: #252a33;
   --grain: 0.045;
-  --sheet: #0e1838;
-  --surface: #131f45;
+  --sheet: #111419;
+  --surface: #181c23;
   --ink: #f6ecd6;
-  --ink-2: #a8c4e2;
-  --line: #24335f;
+  --ink-2: #b4bbc6;
+  --line: #2b3039;
   --edge: color-mix(in srgb, var(--ink) 20%, transparent);
-  --field-edge: #6f8fc0;
-  --chip: #1b2a55;
+  --field-edge: #7d8696;
+  --chip: #232830;
   --chip-ink: #f6ecd6;
   --accent: #f6c42b;
   --accent-2: #ffd659;
-  --on-accent: #0a1230;
-  --bar: #a8c4e2;
+  --on-accent: #0d0f13;
+  --bar: #b4bbc6;
   --bell-hi: #ffd84d;
   --bell-mid: #f2b70f;
   --bell-lo: #a77905;

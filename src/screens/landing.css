@@ -461,7 +461,12 @@ html[data-theme='dark'] .landing-art {
 }
 
 [data-theme='dark'] .landing-screen {
-  --bezel: #33416e;
+  --bezel: #3a3f49;
+  box-shadow: inset 0 0 0 0.25cqw #4d5461;
+}
+
+[data-theme='dark'] .landing-laptop::after {
+  background: linear-gradient(#5b626e, #2b3039);
 }
 
 .landing-footer {

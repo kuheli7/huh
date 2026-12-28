@@ -495,24 +495,84 @@
 }
 
 .phone-dialog {
-  width: min(26rem, calc(100% - 32px));
+  width: min(47rem, calc(100% - 32px));
+  padding: 26px 28px 28px;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 
-.phone-dialog[open] {
+.phone-ways {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 32px;
+  margin-top: 22px;
+}
+
+/* The second row waits for Hide QR, so the window doesn't jump. */
+.phone-scan {
+  display: grid;
+  grid-template-rows: 264px 44px;
+  justify-items: center;
+  align-items: center;
+  gap: 4px;
+}
+
+/* White in dark mode too: phones read dark squares on white best. */
+.phone-qr {
+  display: grid;
+  place-items: center;
+  width: 264px;
+  height: 264px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.hidden-qr {
+  border: 0;
+  background: var(--chip);
+}
+
+.phone-type {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-2);
+}
+
+.phone-type .phone-key {
+  color: var(--ink);
+}
+
+.phone-link {
+  display: block;
+  margin-top: 4px;
+}
+
+@media (width <= 640px) {
+  .phone-dialog {
+    padding: 20px;
+  }
+
+  .phone-ways {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin-top: 16px;
+  }
 }
 
 .phone-dialog::backdrop {
   background: rgb(4 12 35 / 68%);
 }
 
+[data-theme='dark'] .phone-dialog::backdrop {
+  background: rgb(4 5 8 / 72%);
+}
+
 .phone-key {
   display: block;
-  font: 700 clamp(1.4rem, 7.4vw, 2rem) monospace;
+  font: 700 clamp(1.4rem, 7.4vw, 2rem) / 1.25 monospace;
   letter-spacing: 0.16em;
 }
 
@@ -579,8 +639,7 @@
 }
 
 .phone-dialog .qr {
-  width: min(220px, 40dvh);
-  justify-self: center;
+  width: 248px;
 }
 
 .projector:has(.qr) .pj-code {

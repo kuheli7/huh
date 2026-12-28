@@ -10,7 +10,7 @@ import { useWakeLock } from '../lib/useWakeLock'
 export function TeacherPhone({ code, running }: { code: string; running: boolean }) {
   useWakeLock(running)
   const dialog = useRef<HTMLDialogElement>(null)
-  const [feedback, setFeedback] = useState('')
+  const [copied, setCopied] = useState<boolean>()
   const [key, setKey] = useState('')
   const [scan, setScan] = useState(false)
   const address = location.origin + location.pathname + liveSearch
@@ -22,9 +22,9 @@ export function TeacherPhone({ code, running }: { code: string; running: boolean
   async function copy() {
     try {
       await navigator.clipboard.writeText(link)
-      setFeedback('Link copied')
+      setCopied(true)
     } catch {
-      setFeedback('Could not copy. Enter the code and key on your phone.')
+      setCopied(false)
     }
   }
 
@@ -32,7 +32,7 @@ export function TeacherPhone({ code, running }: { code: string; running: boolean
     <>
       <button className="link phone-open" type="button" aria-haspopup="dialog" onClick={() => {
         setKey(saved)
-        setFeedback('')
+        setCopied(undefined)
         dialog.current?.showModal()
       }}>Open on my phone</button>
       <dialog className="card phone-dialog" ref={dialog} aria-labelledby="phone-title" onClose={() => {
@@ -45,14 +45,28 @@ export function TeacherPhone({ code, running }: { code: string; running: boolean
             <X size={22} aria-hidden />
           </button>
         </div>
-        <p>Turn the projector off first. Anyone with the key or its QR code can run your class.</p>
-        <p className="muted">{address}#/teacher/open</p>
-        <p>Class code <strong>{code}</strong></p>
-        <p>Teacher key <strong className="phone-key">{key}</strong></p>
-        {scan && <QrCode text={link} label="QR code that opens this class on your phone" />}
-        <button className="btn block" type="button" onClick={copy}>Copy link</button>
-        <button className="btn ghost block" type="button" aria-expanded={scan} onClick={() => setScan(!scan)}>{scan ? 'Hide QR' : 'Show QR'}</button>
-        <span role="status">{feedback}</span>
+        <p className="muted">Turn the projector off first. Keep this private.</p>
+        <div className="phone-ways">
+          <div className="phone-scan">
+            {/* One button replaces the other, so autoFocus keeps a keyboard user in place. */}
+            {scan ? (
+              <>
+                <div className="phone-qr"><QrCode text={link} label="QR code that opens this class on your phone" /></div>
+                <button className="link" type="button" autoFocus onClick={() => setScan(false)}>Hide QR</button>
+              </>
+            ) : (
+              <div className="phone-qr hidden-qr">
+                <button className="btn" type="button" autoFocus onClick={() => setScan(true)}>Show QR</button>
+              </div>
+            )}
+          </div>
+          <div className="phone-type">
+            <p>Class code <strong className="phone-key">{code}</strong></p>
+            <p>Teacher key <strong className="phone-key">{key}</strong></p>
+            <p><span role="status">{copied === false ? 'Could not copy. Open this link:' : 'Or open this link'}</span> <span className="phone-link">{address.replace(/^https?:\/\//, '')}#/teacher/open</span></p>
+            <button className="btn block" type="button" onClick={copy}><span aria-live="polite">{copied ? 'Link copied' : 'Copy link'}</span></button>
+          </div>
+        </div>
       </dialog>
     </>
   )
