@@ -56,7 +56,7 @@ What Huh adds is the path between them: my tap becomes a classmate's explanation
 
 ## How I built it
 
-React and TypeScript. Everything a class shares goes through one pure function, so the hosted demo and the WebSocket server (`npm run server`) run the same engine. The demo classes live in one browser. A class you start yourself runs on a small live server, so phones and laptops can join with a code or by scanning a QR code, and the teacher can open their view on their own phone with a private key. I've tested that with separate browsers, not in a real room. With 180 [scripted students](https://github.com/kuheli7/huh/blob/main/scripts/load.mjs) all tapping within 3 seconds, my first version kept the last one waiting 12 seconds. Now each class gets one combined update instead of one per tap, and the slowest took 0.6 seconds. 
+React and TypeScript. Everything a class shares goes through one pure function, so the hosted demo and the WebSocket server (`npm run server`) run the same engine. The demo classes live in one browser. A class you start yourself runs on a small live server, so phones and laptops can join with a code or by scanning a QR code, and the teacher can open their view on their own phone with a private key. On my iPhone over mobile data, my tap showed up on the laptop, and the moment was still there after I closed Huh and opened it again. I haven't tried it in a real classroom. With 180 [scripted students](https://github.com/kuheli7/huh/blob/main/scripts/load.mjs) all tapping within 3 seconds, my first version kept the last one waiting 12 seconds. Now each class gets one combined update instead of one per tap, and the slowest took 0.6 seconds. 
 
 There's no login. Each browser keeps a random ID, and from the first tap a student's phone keeps its own copy of their moments, so practice still works after the server forgets the class. It will: classes live in memory, and a restart clears them. Safari can clear that copy after a week without a visit, so a calendar reminder can carry the moment inside its link and bring the question back even on a wiped browser. The limits: a new phone starts empty, and without teacher accounts nobody can reopen an old class. Huh can also be added to a phone's home screen.
 
@@ -96,7 +96,7 @@ Then four weeks in two sections of one course, swapping which weeks use Huh, so 
 
 If fewer than 4 in 10 students who felt lost ever tap, I stop and rethink.
 
-Ideas for later, none of them built:
+Ideas for later, none of them built. [What's next](https://kuheli7.github.io/huh/#/next) shows them on one page with the other plans:
 
 - **What made it click?** A student who was lost and later gets the question right writes one line for those still stuck.
 - **Credit for helping.** A student who explains can choose to add a name or roll number that only the teacher sees. Only explanations that were verified, or that helped at least 3 classmates, would count, and the teacher decides what they're worth. Names would stay separate from taps. This needs teacher accounts and a database.

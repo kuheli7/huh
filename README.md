@@ -128,6 +128,8 @@ AI image tools made the felt creature artwork.
 
 ## Next steps
 
+[What’s next](https://kuheli7.github.io/huh/#/next) shows the plans on one page. None of them is built yet.
+
 Run the short pilot (5 students and 1 teacher, from a two-page version of the [15-minute session](docs/user-study.md)), then a four-week crossover in two sections of one course, as described in the [write-up](docs/devpost.md). Test alert settings for small classes. Add teacher sign-in, keep classes in a database so a restart can't clear them, and connect exam dates to the course calendar. Then pilot Huh in one course and measure how soon teachers respond and how many saved moments students still mark fuzzy before the exam.
 
 Built for ConstructEd 2026.

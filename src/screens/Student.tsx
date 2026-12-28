@@ -583,7 +583,11 @@ function ClassOver({ v, error }: { v: StudentView; error: string }) {
       <div className="stack wide-card over-card">
         <h1>Class is over</h1>
         <Recovery v={v} />
-        <p className="muted">{mine ? 'Look back at what lost you, or help a classmate.' : 'Help a classmate with a part you followed.'}</p>
+        <p className="muted">
+          {!mine ? 'Help a classmate with a part you followed.'
+            // The live server forgets a class once every phone has left, so this can't promise "later tonight".
+            : v.demo ? 'Look back at what lost you, or help a classmate.' : 'New explanations reach this phone while Huh is open.'}
+        </p>
         <ErrorLine error={error} />
         {v.recap && <Recap topics={v.recap} />}
         {/* A student who got lost comes for their own moment first. */}

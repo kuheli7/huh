@@ -10,6 +10,7 @@ import Evaluation from './screens/Evaluation'
 import How from './screens/How'
 import DemoBar from './screens/DemoBar'
 import Landing from './screens/Landing'
+import Next from './screens/Next'
 import Setup from './screens/Setup'
 import { Explain, InClass, Join, KeptMoments, KeptRoom, Moments, Review } from './screens/Student'
 import { TeacherLive, TeacherSummary } from './screens/Teacher'
@@ -69,6 +70,10 @@ export default function App() {
       break
     case '/evaluation':
       screen = <Evaluation />
+      break
+    // Plans only, so no menu or footer links here. The README and the write-up do.
+    case '/next':
+      screen = <Next />
       break
     case '/demo':
       screen = <Demo />
