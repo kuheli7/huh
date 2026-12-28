@@ -211,6 +211,8 @@ textarea {
   border: 0;
   padding: 6px 2px;
   min-height: 44px;
+  /* A button centres its text; a link in a row needs to be told, or the two sit on different lines. */
+  align-content: center;
   font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 2px;
