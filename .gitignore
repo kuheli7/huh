@@ -31,3 +31,7 @@ env.yaml
 # Local design-check tools
 .taste-skill/
 .playwright-mcp/
+
+# Screenshots and clips are review material, not part of the app
+shots/
+.playwright-mcp/
