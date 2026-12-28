@@ -29,6 +29,7 @@ import {
   visibleTaps,
   windowSeries,
   type Attempt,
+  type Check,
   type Explanation,
   type Lecture,
   type Media,
@@ -175,8 +176,23 @@ function askBetter(room: Room, anonId: string, minute: number): boolean {
 
 // Advance on a later visit, never on a retry. Skipping day 3 still leaves the
 // first question for day 21. A review also dates attempts saved before day tracking.
+function ownQuestions(sc: Scenario, topic: string): Check[] {
+  return questionsFor(sc.lecture.topics.find((t) => t.name === topic)?.check)
+}
+
+/** The teacher's questions for a topic. Without any, a classmate's suggested question counts once the teacher ticks it.
+ * The first one ticked stays, so a later tick never swaps the question under students who already answered. */
+function topicQuestions(sc: Scenario, room: Room, topic: string): { questions: Check[]; source?: string } {
+  const questions = ownQuestions(sc, topic)
+  if (questions.length) return { questions }
+  const suggested = room.explanations.filter((e) => e.topic === topic && e.check && !room.hidden.includes(e.id))
+  const source = room.checked.find((id) => suggested.some((e) => e.id === id))
+  const check = suggested.find((e) => e.id === source)?.check
+  return check ? { questions: [check], source } : { questions: [] }
+}
+
 function practiceFor(sc: Scenario, room: Room, anonId: string, topic: string, day: number) {
-  const questions = questionsFor(sc.lecture.topics.find((t) => t.name === topic)?.check)
+  const { questions, source } = topicQuestions(sc, room, topic)
   const mine = (entry: Review | Attempt) => entry.anonId === anonId && entry.topic === topic
   const reviews = room.reviews.filter(mine)
   const history = (room.attempts ?? []).filter(mine)
@@ -185,8 +201,8 @@ function practiceFor(sc: Scenario, room: Room, anonId: string, topic: string, da
     if (entry.day !== undefined && entry.day < day) priorDays.add(entry.day)
   }
   const questionIndex = questions.length ? priorDays.size % questions.length : 0
-  const attempts = history.filter((a) => (a.questionIndex ?? 0) === questionIndex)
-  return { reviews, check: questions[questionIndex], questionIndex, attempts }
+  const attempts = history.filter((a) => (a.questionIndex ?? 0) === questionIndex && a.source === source)
+  return { reviews, check: questions[questionIndex], questionIndex, source, attempts }
 }
 
 // ---------- Commands ----------
@@ -196,7 +212,7 @@ export type Command =
   | { type: 'tap'; code: string; anonId: string; id: string }
   | { type: 'undo'; code: string; anonId: string; id: string }
   | { type: 'reason'; code: string; anonId: string; id: string; reason: Reason }
-  | { type: 'explain'; code: string; anonId: string; id: string; topic: string; text: string; media?: Media[] }
+  | { type: 'explain'; code: string; anonId: string; id: string; topic: string; text: string; media?: Media[]; check?: Check }
   | { type: 'helped'; code: string; anonId: string; id: string }
   | { type: 'better'; code: string; anonId: string; answer: 'yes' | 'no' }
   | { type: 'answer'; code: string; anonId: string; topic: string; choice: number }
@@ -325,6 +341,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       const text = cmd.text.trim().replace(/\s+/g, ' ')
       if (!over) return no(state, 'explaining opens after class')
       if (cmd.media !== undefined && !validMedia(cmd.media)) return no(state, 'Invalid attachment.')
+      if (cmd.check !== undefined && (Array.isArray(cmd.check) || !validCheck(cmd.check))) return no(state, 'Invalid practice question.')
       const min = cmd.media?.length ? 3 : 4
       if (text.length < min || text.length > 160) return no(state, `Use ${min} to 160 characters.`)
       const existing = allExplanations(sc, room)
@@ -338,8 +355,13 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       const taps = allTaps(sc, room)
       const prompt = explainPrompt(lecture, taps, existing, cmd.anonId, size(sc, room))
       if (!prompt || prompt.topic.name !== cmd.topic) return no(state, 'not your moment to explain')
+      if (cmd.check && ownQuestions(sc, cmd.topic).length) return no(state, 'Your teacher already wrote a question for this topic.')
       const e: Explanation = { id: cmd.id, anonId: cmd.anonId, topic: cmd.topic, text, helped: [] }
       if (cmd.media?.length) e.media = cmd.media.map((m) => ({ ...m }))
+      if (cmd.check) {
+        const { question, options, answer, why } = cmd.check
+        e.check = { question: question.trim(), options: options.map((o) => o.trim()), answer, ...(why ? { why: why.map((w) => w.trim()) } : {}) }
+      }
       return put({ ...room, explanations: [...room.explanations, e] }, `explanation for ${cmd.topic}`)
     }
 
@@ -364,14 +386,15 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
 
     case 'answer': {
       const day = effectiveDay(lecture, room, now)
-      const { check, questionIndex, attempts: previous } = practiceFor(sc, room, cmd.anonId, cmd.topic, day)
+      const { check, questionIndex, source, attempts: previous } = practiceFor(sc, room, cmd.anonId, cmd.topic, day)
       if (!check) return no(state, 'no question for this topic')
       if (!room.taps.some((t) => t.anonId === cmd.anonId && tapTopic(lecture, t).name === cmd.topic)) {
         return no(state, 'this topic is not in your moments')
       }
       if (!Number.isInteger(cmd.choice) || cmd.choice < 0 || cmd.choice >= check.options.length) return no(state, 'choose a listed option')
       const correct = cmd.choice === check.answer
-      const attempt = { anonId: cmd.anonId, topic: cmd.topic, day, questionIndex, choice: cmd.choice, correct, attempt: previous.length + 1 }
+      const attempt: Attempt = { anonId: cmd.anonId, topic: cmd.topic, day, questionIndex, choice: cmd.choice, correct, attempt: previous.length + 1 }
+      if (source) attempt.source = source
       const attempts = [...(room.attempts ?? []), attempt]
       return { ...put({ ...room, attempts }, 'answer recorded'), correct }
     }
@@ -478,6 +501,8 @@ export interface ExplanationView {
   mine: boolean
   media?: Media[]
   mediaPending?: boolean
+  /** A classmate's suggested practice question, shown to the teacher and its author only, never to the students it is for. */
+  suggested?: { question: string; options: string[]; answer: number }
 }
 
 function explanationViews(sc: Scenario, room: Room, anonId?: string): ExplanationView[] {
@@ -495,6 +520,9 @@ function explanationViews(sc: Scenario, room: Room, anonId?: string): Explanatio
     if (e.media?.length && !view.hidden) {
       if (anonId === undefined || view.mine || view.checked) view.media = e.media
       else view.mediaPending = true
+    }
+    if (e.check && (anonId === undefined || view.mine)) {
+      view.suggested = { question: e.check.question, options: [...e.check.options], answer: e.check.answer }
     }
     return view
   })
@@ -604,12 +632,12 @@ function recoveryView(sc: Scenario, room: Room, minute: number): TeacherView['re
   }
 }
 
-function answerCounts(sc: Scenario, room: Room, topic: string, day: number, questionIndex: number): AnswerCounts {
+function answerCounts(sc: Scenario, room: Room, topic: string, day: number, questionIndex: number, source?: string): AnswerCounts {
   // Keep simulated and real students distinct even if their ids happen to match.
   const latest = new Map<string, boolean>()
   let firstCorrect = 0
   function count(a: Attempt, id: string) {
-    if (a.topic !== topic || (a.questionIndex ?? 0) !== questionIndex || (a.day !== undefined && day < a.day)) return
+    if (a.topic !== topic || a.source !== source || (a.questionIndex ?? 0) !== questionIndex || (a.day !== undefined && day < a.day)) return
     const first = a.attempt === undefined ? !latest.has(id) : a.attempt === 1
     if (first && a.correct) firstCorrect++
     latest.set(id, a.correct)
@@ -624,8 +652,8 @@ function answerCounts(sc: Scenario, room: Room, topic: string, day: number, ques
 }
 
 function topicResults(sc: Scenario, room: Room, topic: string, day: number) {
-  const questions = questionsFor(sc.lecture.topics.find((t) => t.name === topic)?.check)
-  const questionResults = questions.map((_, i) => answerCounts(sc, room, topic, day, i))
+  const { questions, source } = topicQuestions(sc, room, topic)
+  const questionResults = questions.map((_, i) => answerCounts(sc, room, topic, day, i, source))
   // Keep the original labels for clients that show just one result.
   const latest = questionResults.findLast((q) => q.answeredLabel !== '0') ?? questionResults[0]
   return { questionResults, ...(latest ?? { answeredLabel: '0', firstCorrectLabel: '0', correctLabel: '0' }) }
@@ -710,7 +738,8 @@ export interface StudentView extends Base {
   moments: StudentMomentView[]
   readonly earlierMoments: readonly EarlierMomentView[]
   myExplanations?: ExplanationView[]
-  prompt: { topic: Topic; peakLabel: string; at: number } | null
+  /** canSuggest: the teacher wrote no question for this topic, so the explainer may offer one. */
+  prompt: { topic: Topic; peakLabel: string; at: number; canSuggest: boolean } | null
   recap: string[] | null
   examDay: number
   fuzzy: number
@@ -759,7 +788,7 @@ export function studentView(state: EngineState, code: string, anonId: string, no
       check: { question: check.question, options: [...check.options] },
     })),
     myExplanations: b.over ? exps.filter((e) => e.mine) : [],
-    prompt: prompt ? { topic: prompt.topic, peakLabel: shownCount(prompt.peak), at: prompt.at } : null,
+    prompt: prompt ? { topic: prompt.topic, peakLabel: shownCount(prompt.peak), at: prompt.at, canSuggest: !ownQuestions(sc, prompt.topic.name).length } : null,
     recap:
       room.recapDay !== null
         ? revisitList(b.lecture, taps, b.size, b.lecture.length, room.marks).map((m) => m.topic.name)

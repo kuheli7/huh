@@ -327,6 +327,60 @@ describe('after class', () => {
     expect(studentView(checked, code, ME, T0)!.moments[0].explanations[0]).toMatchObject({ text: 'Two copies of one fact drift apart.', checked: true })
   })
 
+  it("uses a classmate's suggested question only after the teacher ticks it, and never swaps it under earlier answers", () => {
+    const code = 'SUGG'
+    const [PAL, KIM] = ['v-pal', 'v-kim']
+    const topic = 'Why normalise'
+    const lecture = { ...DB.lecture, topics: DB.lecture.topics.map((t) => ({ ...t, check: undefined })) }
+    const check = { question: 'A phone number is stored in two tables. What can go wrong?', options: ['It takes no space', 'One copy goes stale'], answer: 1 }
+    const s = run([
+      [{ type: 'create', code, lecture, simulate: false, students: 30 }, T0],
+      ...[ME, PAL, KIM].map((anonId) => [{ type: 'join', code, anonId }, T0] as [Command, number]),
+      [{ type: 'tap', code, anonId: ME, id: 'alone' }, T0],
+      [{ type: 'clock', code, action: 'end' }, T0],
+    ])
+    expect(studentView(s, code, PAL, T0)!.prompt).toMatchObject({ canSuggest: true })
+    const from = (anonId: string, id: string, c = check) => ({ type: 'explain', code, anonId, id, topic, text: 'Two copies drift apart.', check: c }) as const
+    expect(reduce(s, from(PAL, 'x-bad', { ...check, answer: 2 }), T0).ok).toBe(false)
+
+    const step = (state: EngineState, cmd: Command) => {
+      const r = reduce(state, cmd, T0)
+      expect(r.ok).toBe(true)
+      return r.state
+    }
+    const mine = (state: EngineState) => studentView(state, code, ME, T0)!.moments[0]
+    let state = step(step(s, from(PAL, 'x-pal')), from(KIM, 'x-kim', { ...check, question: 'Which copy is right?' }))
+
+    // Unticked: the teacher and its author see it, the student it is for does not.
+    expect(teacherView(state, code, T0)!.quiet[0].explanations[0].suggested).toEqual(check)
+    expect(mine(state).check).toBeNull()
+    expect(JSON.stringify(studentView(state, code, ME, T0))).not.toContain(check.question)
+    expect(reduce(state, { type: 'answer', code, anonId: ME, topic, choice: 1 }, T0).ok).toBe(false)
+
+    // Ticked: a practice question like any other, with the answer held back until a try.
+    state = step(state, { type: 'check', code, id: 'x-pal' })
+    expect(mine(state).check).toEqual({ question: check.question, options: check.options })
+    state = step(state, { type: 'answer', code, anonId: ME, topic, choice: 0 })
+    expect(mine(state).check).toMatchObject({ answer: 1 })
+    expect(teacherView(state, code, T0)!.quiet[0].questionResults).toHaveLength(1)
+    expect(teacherView(state, code, T0)!.quiet[0].answeredLabel).toBe('A few')
+
+    // A second tick changes nothing. Taking back the first moves on, without its answers.
+    state = step(state, { type: 'check', code, id: 'x-kim' })
+    expect(mine(state).check?.question).toBe(check.question)
+    state = step(state, { type: 'check', code, id: 'x-pal' })
+    expect(mine(state).check).toEqual({ question: 'Which copy is right?', options: check.options })
+    expect(teacherView(state, code, T0)!.quiet[0].answeredLabel).toBe('0')
+  })
+
+  it("keeps the teacher's own question when there is one", () => {
+    const { s, now } = ended()
+    const check = { question: 'Mine instead?', options: ['Yes', 'No'], answer: 0 }
+    expect(studentView(s, 'DB4K', 'v-author', now)!.prompt).toMatchObject({ topic: { name: 'Partial dependency' }, canSuggest: false })
+    expect(reduce(s, { ...explain, text: 'Part of the key', check }, now).ok).toBe(false)
+    expect(reduce(s, { ...explain, text: 'Part of the key' }, now).ok).toBe(true)
+  })
+
   it('keeps explanations closed until class is over', () => {
     const { s, now } = demoWithTap()
     const r = reduce(s, { type: 'explain', code: 'DB4K', anonId: 'v-other', id: 'x-1', topic: 'BCNF', text: 'Too early' }, now)

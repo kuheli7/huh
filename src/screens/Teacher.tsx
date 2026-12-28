@@ -467,9 +467,9 @@ function RevisitRow({ m, lecture, size, send, initiallyOpen }: RevisitRowProps) 
       </div>
       <p className="rv-stats" aria-live="polite">
         {m.alerted && <span className="sr-only">Set off the alert</span>}
-        <span><strong>{m.peakLabel}</strong> of {size} lost</span>
+        <span><strong>{m.peakLabel}</strong>{size !== 'a few' && ` of ${size}`} lost</span>
         <span>at {clockLabel(lecture, m.at)}</span>
-        <span>{shownCount(explanations.length)} explanations</span>
+        <span>{explanations.length} {explanations.length === 1 ? 'explanation' : 'explanations'}</span>
         {m.fuzzyLabel && <span className="fuzzy">{m.fuzzyLabel} still fuzzy</span>}
         {m.questionResults.map((result, i) => result.answeredLabel !== '0' && (
           <span key={i}>
@@ -488,6 +488,19 @@ function RevisitRow({ m, lecture, size, send, initiallyOpen }: RevisitRowProps) 
                 <div className="rv-explanation">
                   <p>{e.text}</p>
                   <ExplanationMedia explanation={e} />
+                  {e.suggested && (
+                    <div className="rv-suggested">
+                      <p><strong>Suggested practice question:</strong> {e.suggested.question}</p>
+                      <ul>
+                        {e.suggested.options.map((option, i) => (
+                          <li key={option}>
+                            {option}{i === e.suggested!.answer && <span className="rv-answer"> (right answer)</span>}
+                          </li>
+                        ))}
+                      </ul>
+                      {!e.checked && <p className="muted">Ticking Correct approves the question too.</p>}
+                    </div>
+                  )}
                 </div>
                 <span className="chip" aria-live="polite">Helped {shownCount(e.helped).toLowerCase()}</span>
                 <button

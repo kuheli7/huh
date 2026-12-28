@@ -23,7 +23,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Art, Bell, Logo, ThemeToggle } from '../components/ui'
 import type { Command, EarlierMomentView, ExplanationView, StudentMomentView, StudentView } from '../lib/engine'
-import { MEDIA_COUNT, MEDIA_TYPES, REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, daysBetween, type Media, type Reason } from '../lib/lecture'
+import { CHECK_LIMITS, MEDIA_COUNT, MEDIA_TYPES, REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, daysBetween, validCheck, type Check as Question, type Media, type Reason } from '../lib/lecture'
 import { deleteMedia, getMediaUrl, prepareFile, recordVoice, releaseMediaUrl, saveMedia, type Draft } from '../lib/media'
 import { changeView } from '../lib/motion'
 import { setNote, useNote, useRecall } from '../lib/notes'
@@ -604,6 +604,19 @@ function ExplainScreen({ v }: { v: StudentView }) {
 
 type Pending = Draft & { key: string }
 
+const NO_SUGGESTION = { question: '', right: '', wrong: '', wrong2: '' }
+
+/** Empty is fine (undefined). Half filled in is null. The right answer lands in a random place. */
+function suggestedCheck(s: typeof NO_SUGGESTION): Question | null | undefined {
+  const [question, right, ...wrong] = [s.question, s.right, s.wrong, s.wrong2].map((line) => line.trim())
+  const others = wrong.filter(Boolean)
+  if (!question && !right && !others.length) return undefined
+  const answer = Math.floor(Math.random() * (others.length + 1))
+  const options = [...others.slice(0, answer), right, ...others.slice(answer)]
+  const check = { question, options, answer }
+  return validCheck(check) ? check : null
+}
+
 function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
   v: StudentView
   prompt: NonNullable<StudentView['prompt']>
@@ -612,6 +625,8 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
 }) {
   const [text, setText] = useState('')
   const [drafts, setDrafts] = useState<Pending[]>([])
+  const [suggestion, setSuggestion] = useState(NO_SUGGESTION)
+  const [suggestionError, setSuggestionError] = useState('')
   const [busy, setBusy] = useState<'' | 'preparing' | 'microphone' | 'recording' | 'sending'>('')
   const [mediaError, setMediaError] = useState('')
   const [elapsed, setElapsed] = useState(0)
@@ -657,6 +672,11 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!ready) return
+    const check = prompt.canSuggest ? suggestedCheck(suggestion) : undefined
+    if (check === null) {
+      setSuggestionError('Add a question, its right answer and at least one different wrong answer, or clear all four.')
+      return
+    }
     setBusy('sending')
     setMediaError('')
     const media: Media[] = []
@@ -665,11 +685,12 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
       for (const { blob, info } of drafts) media.push({ ...info, id: await saveMedia(blob) })
       sent = await send({
         type: 'explain', code: v.code, anonId: v.me, id: newId('x'),
-        topic: prompt.topic.name, text, media: media.length ? media : undefined,
+        topic: prompt.topic.name, text, media: media.length ? media : undefined, check,
       })
       if (sent) {
         setDrafts([])
         setText('')
+        setSuggestion(NO_SUGGESTION)
         setSentTopic(prompt.topic.name)
       }
     } catch {
@@ -766,6 +787,37 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
           </div>
         ))}
       </div>
+      {prompt.canSuggest && (
+        <details className="suggest">
+          <summary>Suggest a practice question (optional)</summary>
+          <div className="suggest-fields">
+            <label className="field">
+              Question
+              <textarea value={suggestion.question} maxLength={CHECK_LIMITS.question} rows={2} readOnly={busy === 'sending'}
+                onChange={(e) => {
+                  setSuggestion({ ...suggestion, question: e.target.value.replace(/\s*\n\s*/g, ' ') })
+                  setSuggestionError('')
+                }} />
+            </label>
+            {([
+              ['right', 'Right answer', CHECK_LIMITS.option],
+              ['wrong', 'Wrong answer', CHECK_LIMITS.option],
+              ['wrong2', 'Another wrong answer (optional)', CHECK_LIMITS.option],
+            ] as const).map(([key, label, maxLength]) => (
+              <label className="field" key={key}>
+                {label}
+                <input value={suggestion[key]} maxLength={maxLength} readOnly={busy === 'sending'}
+                  onChange={(e) => {
+                    setSuggestion({ ...suggestion, [key]: e.target.value })
+                    setSuggestionError('')
+                  }} />
+              </label>
+            ))}
+            <p className="media-hint muted">Classmates get it only after your teacher ticks it.</p>
+          </div>
+        </details>
+      )}
+      <ErrorLine error={suggestionError} />
       <button className="btn block" type="submit" disabled={!ready}>
         Send
       </button>

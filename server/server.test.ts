@@ -113,7 +113,7 @@ it('validates seek and speed payloads and applies them only for a teacher', asyn
   for (const fields of [
     { action: 'seek' }, { action: 'seek', minute: '30' }, { action: 'seek', minute: 23.5 },
     { action: 'seek', minute: 241 }, { action: 'seek', minute: 30, msPerMinute: 2000 },
-    { action: 'speed' }, { action: 'speed', msPerMinute: 999 }, { action: 'speed', msPerMinute: 10001 },
+    { action: 'speed' }, { action: 'speed', msPerMinute: 499 }, { action: 'speed', msPerMinute: 10001 },
     { action: 'speed', msPerMinute: '2000' }, { action: 'speed', msPerMinute: 2000, minute: 30 },
   ]) {
     teacher.send({ kind: 'command', ref: 42, cmd: { type: 'clock', code, ...fields } })
@@ -178,6 +178,25 @@ it('rejects invalid attachment metadata on the wire and sends only approved medi
   expect(JSON.stringify(reader.seen)).not.toContain(file.name)
   expect((await teacher.command({ type: 'check', code, id: cmd.id })).ok).toBe(true)
   expect((await row()).media).toEqual([file])
+})
+
+it('refuses a malformed suggested question on the wire, and accepts every demo speed and a jump back to the start', async () => {
+  const code = 'DB4K'
+  const anonId = 'suggester'
+  const author = await student(anonId, code)
+  const teacher = await connect()
+  teacher.send({ kind: 'watch', role: 'teacher', code })
+  await teacher.next('teacher')
+  for (const msPerMinute of [500, 1000, 2000, 5000]) {
+    expect((await teacher.command({ type: 'clock', action: 'speed', msPerMinute, code })).ok).toBe(true)
+  }
+  expect((await teacher.command({ type: 'clock', action: 'seek', minute: 0, code })).ok).toBe(true)
+  const check = { question: 'Which one?', options: ['This', 'That'], answer: 0 }
+  const cmd = { type: 'explain', id: 'x-check', code, anonId, topic: 'Partial dependency', text: 'Only part of the key' } as const
+  for (const bad of [[check], { ...check, answer: 2 }, { ...check, options: ['This', 'This'] }, { ...check, question: '' }]) {
+    author.send({ kind: 'command', ref: 43, cmd: { ...cmd, check: bad } })
+    expect(await author.next('result')).toMatchObject({ ok: false, note: 'invalid command' })
+  }
 })
 
 it('raises the teacher count when a student taps and relays reducer refusals', async () => {

@@ -137,6 +137,8 @@ export interface Explanation {
   topic: string
   text: string
   media?: Media[]
+  /** A practice question the classmate suggests. It counts only once the teacher ticks the explanation. */
+  check?: Check
   helped: string[] // anonIds of students who said it helped
 }
 
@@ -155,6 +157,7 @@ export interface Attempt {
   attempt?: number // Older saved attempts have only their position in the list.
   day?: number // Day answered, or scheduled appearance for simulated classmates.
   questionIndex?: number // Earlier rooms only had question zero.
+  source?: string // The explanation a classmate's question came with; absent for the teacher's own.
 }
 
 // ---------- Time ----------

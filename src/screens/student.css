@@ -953,3 +953,15 @@
   margin: 0;
   font-size: 0.9em;
 }
+
+.suggest summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--ink-2);
+  font-weight: 650;
+}
+
+.suggest-fields {
+  display: grid;
+  gap: 14px;
+}

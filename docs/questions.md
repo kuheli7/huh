@@ -6,7 +6,7 @@ Short answers, with what is shown and what is still untested.
 Both need their own slides or lecture capture. Echo360's mobile app does save a confusion flag to the student's notes ([support page](https://support.echo360.com/hc/en-us/articles/11062577212685-EchoVideo-Using-Bookmarks-and-Confusion-Flags-in-the-Mobile-App)), but as a spot in a recording to rewatch. Huh works live from any phone browser, the teacher sees only a count, and the moment comes back weeks later as a question about a new example, with a classmate's explanation the teacher has ticked. In Rain Classroom, interviews found many students bookmark confusing slides instead of telling the teacher ([Chen and Kizilcec, 2020](https://rene.kizilcec.com/wp-content/uploads/2020/06/chen2020confusion.pdf)), so Huh treats the private moment as a main job, not an extra.
 
 **What if only one student is confused?**
-No alert, by design, but the moment is saved and returns like any other. See the [quiet class demo](https://kuheli7.github.io/huh/#/demo?code=CALM).
+No alert, by design, but the moment is saved and returns like any other. After class a classmate is still asked to explain that topic, and the teacher sees it under "Explained without an alert" to tick. See the [quiet class demo](https://kuheli7.github.io/huh/#/demo?code=CALM).
 
 **Why does the alert miss so many hard topics?**
 In simulation it caught 37% overall and 25% in a class of 32. 84% of misses never had four students tap within two minutes; where four did, it caught 78%. A lower bar would interrupt lectures with false alarms. Untested: how many real students tap.
@@ -27,7 +27,7 @@ Nothing is lost for the student: the moment is saved either way.
 The teacher ticks correct ones, which then show first with a tick, and can hide any. Photos, files and voice notes reach classmates only after that tick. Unchecked text stays visible, without the tick, so help isn't held up.
 
 **Who writes the practice questions?**
-The teacher, optionally, per topic in the setup form. A topic without a question comes back as a recall prompt: what was the key idea?
+The teacher, optionally, per topic in the setup form. Where the teacher wrote none, a classmate who explains the topic can suggest one, and it counts only after the teacher ticks it. With neither, the topic comes back as a recall prompt: what was the key idea?
 
 **What if the lecture doesn't follow the planned topics?**
 The teacher taps "Next topic" to move on early. A tap keeps the topic it was made in, even if the teacher moves on in the same minute.

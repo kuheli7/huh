@@ -48,7 +48,7 @@ React and TypeScript. Every change in a room (a tap, an explanation, an answer) 
 
 A tap carries a random ID kept on the device, never a name. The teacher gets counts, reasons, explanations and check results with no student IDs, and any count under 3 reads **A few**. That makes Huh name-free, not anonymous: in a small room the timing of a tap or the words of an explanation can still give someone away.
 
-The teacher's only required job is to start the lecture and glance at the count. Moving to the next topic, ticking explanations and writing practice questions are optional. A topic without a question comes back as a recall prompt instead: what was the key idea?
+The teacher's only required job is to start the lecture and glance at the count. Moving to the next topic, ticking explanations and writing practice questions are optional. Where the teacher wrote no question, a classmate can suggest one, used only after the teacher ticks it. With neither, the moment comes back as a recall prompt: what was the key idea?
 
 ## How often the alert worked
 

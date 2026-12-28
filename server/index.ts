@@ -59,8 +59,9 @@ function validCommand(c: unknown): c is Command {
     case 'reason':
       return student('id', 'reason') && id(c.id) && REASONS.some((r) => r === c.reason)
     case 'explain':
-      return student('id', 'topic', 'text', 'media') && id(c.id) && string(c.topic) && string(c.text) &&
-        (c.media === undefined || validMedia(c.media))
+      return student('id', 'topic', 'text', 'media', 'check') && id(c.id) && string(c.topic) && string(c.text) &&
+        (c.media === undefined || validMedia(c.media)) &&
+        (c.check === undefined || (!Array.isArray(c.check) && validCheck(c.check)))
     case 'better':
       return student('answer') && (c.answer === 'yes' || c.answer === 'no')
     case 'answer':
@@ -68,8 +69,8 @@ function validCommand(c: unknown): c is Command {
     case 'review':
       return student('topic', 'answer') && string(c.topic) && (c.answer === 'yes' || c.answer === 'fuzzy')
     case 'clock':
-      if (c.action === 'seek') return fields('action', 'minute') && integer(c.minute, 1, 240)
-      if (c.action === 'speed') return fields('action', 'msPerMinute') && integer(c.msPerMinute, 1000, 10000)
+      if (c.action === 'seek') return fields('action', 'minute') && integer(c.minute, 0, 240)
+      if (c.action === 'speed') return fields('action', 'msPerMinute') && integer(c.msPerMinute, 500, 10000)
       return fields('action') && (c.action === 'play' || c.action === 'pause' || c.action === 'end')
     case 'day':
       return fields('day') && Number.isFinite(c.day)
