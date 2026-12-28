@@ -20,7 +20,7 @@ Students may stay quiet for fear of being judged. Some tools already save the mo
 
 Join with a class code, or scan the QR code on the teacher’s enlarged join screen, and tap **I’m lost**. The phone saves the topic and time. Undo a stray tap or pick a reason if you want. The choices are **Too fast**, **The example**, **New word** and **Lost track**. **Something else** opens a line for your own words. It stays on your device as a note in **My moments**, and the teacher counts that tap as one without a reason.
 
-<img src="docs/media/phone.png" width="260" alt="The phone after a tap: saved at 10:23, Partial dependency, with four reasons to choose from.">
+![Three phones. First, the I'm lost button. Second, the moment is saved at 10:23 and the phone asks what happened. Third, "The example" is picked and the phone says the teacher is going over it again. Demo data.](docs/media/phones.png)
 
 Huh doesn’t listen to the lecture. The topic comes from the teacher’s plan, so it can be wrong. **Not this?** beside the saved topic moves the tap to another one, or to **A question someone asked**, for five lecture minutes. After **Done**, **Change** opens the saved screen again until the button is ready for the next tap. A question someone asked comes back to you as recall, with your own note. Classmates aren’t asked to explain it. Moving a tap changes no count and no alert the teacher has seen.
 
