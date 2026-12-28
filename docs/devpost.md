@@ -44,15 +44,15 @@ A tap carries a random ID kept on the device, never a name. The teacher gets cou
 
 In 11,520 simulated lectures, Huh's alert caught **37%** of the planted hard topics. In smaller classes it missed most of them: 25% at the demo's 32 students. A stricter test I added afterwards asks whether the alert starts within 3 minutes of the confusion, while there is still time to pause: 27.5% overall and 15% at 32 students. That is why every student keeps their own moment, even when the teacher never gets an alert.
 
-I compared three rules. *Simple* fires at four students and 5% of the room. *Huh* also needs four times the class's usual level. *Fixed 20%* waits for a fifth of the room.
+I compared three rules. *Simple* fires at four students and 5% of the room. *Adaptive*, the rule Huh uses, also needs four times the class's usual level. *Fixed 20%* waits for a fifth of the room.
 
 | Rule | Hard topics caught | False alerts per lecture | Caught, noisy rooms | False alerts, noisy rooms |
 | --- | ---: | ---: | ---: | ---: |
-| Huh | 36.8% | 0.021 | 25.6% | 0.54 |
+| Adaptive (Huh) | 36.8% | 0.021 | 25.6% | 0.54 |
 | Simple | 38.7% | 0.023 | 84.4% | 2.67 |
 | Fixed 20% | 2.6% | 0.001 | 2.4% | 0.01 |
 
-In quiet rooms, Simple and Huh do about the same. I added the noisy test after the first run, so it was not planned in advance: when students also tap for unrelated reasons, Simple raised 2.7 false alerts a lecture and Huh 0.54, just over my target of 0.5. Simple's noisy catch rate is inflated by stray taps that happen to land in a hard topic. [Full results and limits](https://github.com/kuheli7/huh/blob/main/docs/evaluation-results.md)
+In quiet rooms, Simple and Adaptive do about the same. I added the noisy test after the first run, so it was not planned in advance: when students also tap for unrelated reasons, Simple raised 2.7 false alerts a lecture and Adaptive 0.54, just over my target of 0.5. Simple's noisy catch rate is inflated by stray taps that happen to land in a hard topic. [Full results and limits](https://github.com/kuheli7/huh/blob/main/docs/evaluation-results.md)
 
 ## What I'd test next
 
