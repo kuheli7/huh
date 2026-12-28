@@ -203,6 +203,48 @@ describe('the live count', () => {
     expect(teacherView(reduce(kept, keep(false), now).state, 'DB4K', now)).toMatchObject({ lost: 8, alert: true })
   })
 
+  it('saves privately from the start, so no count ever moves', () => {
+    const s = run([
+      [{ type: 'join', code: 'DB4K', anonId: ME }, T0],
+      [{ type: 'tap', code: 'DB4K', anonId: ME, id: 'quiet', private: true }, T0],
+    ])
+    expect(teacherView(s, 'DB4K', T0)).toMatchObject({ lost: 7, alert: false })
+    expect(studentView(s, 'DB4K', ME, T0)).toMatchObject({ lastTap: { private: true }, moments: [{ topic: { name: 'Partial dependency' } }] })
+  })
+
+  it('takes a student out of an open poll when they go private, and holds the choice once class ends', () => {
+    const { s, now } = demoWithTap()
+    const keep = { type: 'private', code: 'DB4K', anonId: ME, id: 't-1', on: true } as const
+    const acked = reduce(s, { type: 'ack', code: 'DB4K' }, now).state
+    expect(acked.rooms.DB4K.recovery?.asked).toContain(ME)
+    const before = teacherView(acked, 'DB4K', now)!.recovery
+    const kept = reduce(acked, keep, now).state
+    expect(kept.rooms.DB4K.recovery?.asked).not.toContain(ME)
+    expect(teacherView(kept, 'DB4K', now)!.recovery).not.toEqual(before)
+    const over = reduce(s, { type: 'clock', code: 'DB4K', action: 'end' }, now).state
+    expect(reduce(over, keep, now).ok).toBe(false)
+  })
+
+  it('asks again on a later day without showing the answer from an earlier try', () => {
+    const code = QUIET_CODE
+    const at = (state: EngineState) => studentView(state, code, ME, T0)!.moments[0]
+    const day3 = run([
+      [{ type: 'join', code, anonId: ME }, T0],
+      [{ type: 'tap', code, anonId: ME, id: 'tap' }, T0],
+      [{ type: 'day', code, day: 3 }, T0],
+      [{ type: 'check', code, id: 'calm-x1' }, T0],
+      [{ type: 'answer', code, anonId: ME, topic: 'Median', choice: 0 }, T0],
+      [{ type: 'review', code, anonId: ME, topic: 'Median', answer: 'yes' }, T0],
+    ])
+    expect(at(day3)).toMatchObject({ attempts: 1, check: { answer: 1 } })
+    const day21 = reduce(day3, { type: 'day', code, day: 21 }, T0).state
+    expect(at(day21)).toMatchObject({ due: true, attempts: 0, lastCorrect: null })
+    expect(at(day21).check).not.toHaveProperty('answer')
+    const again = reduce(day21, { type: 'answer', code, anonId: ME, topic: 'Median', choice: 1 }, T0).state
+    expect(at(again)).toMatchObject({ attempts: 1, lastCorrect: true })
+    expect(again.rooms[code].attempts!.map((a) => a.attempt)).toEqual([1, 2]) // only the very first try counts for the class
+  })
+
   it('never reveals the only lost student when their tap is private', () => {
     const code = 'PRIV'
     const topic = 'Why normalise'

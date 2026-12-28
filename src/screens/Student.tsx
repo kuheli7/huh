@@ -263,12 +263,12 @@ export function InClass() {
     return <Saved key={savedId} v={v} tap={v.lastTap} onClose={() => changeView(() => setSavedId(null), true)} />
   }
 
-  const tap = async () => {
+  const tap = async (keep?: true) => {
     const id = newId('t')
     // The updated view can arrive before the response. Keep the original bell
     // in the snapshot until Saved takes over, even if cooldown has begun.
     setTapping(true)
-    if (await send({ type: 'tap', code, anonId: v.me, id })) {
+    if (await send({ type: 'tap', code, anonId: v.me, id, ...(keep && { private: keep }) })) {
       changeView(() => {
         setSavedId(id)
         setTapping(false)
@@ -288,13 +288,16 @@ export function InClass() {
         <Recovery v={v} />
         <div className="bell-wrap">
           <Art name="mascot-peek" className="bell-peek" width={640} height={400} />
-          <Bell onClick={tap} disabled={sending || tapping || v.coolingDown} aria-busy={tapping} />
+          <Bell onClick={() => tap()} disabled={sending || tapping || v.coolingDown} aria-busy={tapping} />
         </div>
         <p className="lock-line">
           <Lock size={16} aria-hidden /> Your name is never sent.
         </p>
         {!tapping && v.coolingDown && v.lastTap && (
-          <p role="status">Counted. Tap again after {clockLabel(v.lecture, v.lastTap.minute + WINDOW)}</p>
+          <p role="status">{v.lastTap.private ? 'Saved just for you' : 'Counted'}. Tap again after {clockLabel(v.lecture, v.lastTap.minute + WINDOW)}</p>
+        )}
+        {!tapping && !v.coolingDown && (
+          <button type="button" className="link center" disabled={sending} onClick={() => tap(true)}>Save it just for me</button>
         )}
         {v.holding && <p className="demo-tag">Demo paused here until you tap.</p>}
         <ErrorLine error={error} />
@@ -395,7 +398,7 @@ function Saved({
         </div>
         <ErrorLine error={error} />
         <button type="button" className="link center" aria-pressed={!!tap.private} disabled={sending} onClick={keepPrivate}>
-          {tap.private ? 'Count me after all' : 'Don’t count me, just save it'}
+          {tap.private ? 'Count me too' : 'Save it just for me'}
         </button>
         {picked ? (
           <button type="button" className="btn block" disabled={sending} onClick={onClose}>

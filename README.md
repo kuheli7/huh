@@ -16,7 +16,7 @@ Students may stay quiet for fear of being judged. Some tools already save the mo
 
 Join with a class code and tap **I’m lost**. The phone saves the topic and time. Undo a stray tap or pick a reason if you want. The choices are **Too fast**, **The example**, **New word** and **Lost track**.
 
-To keep the moment private, choose **Don't count me, just save it** on the saved screen. A private tap is left out of every count, alert, explanation request and practice total.
+To keep the moment private, choose **Save it just for me** instead of the button, or on the saved screen afterwards. A private tap is left out of every count, alert, explanation request and practice total.
 
 The teacher sees a rolling two-minute count and a timeline by topic. Each student counts once per window. Below three, positive counts read **A few** and the reason breakdown stays hidden. A spike triggers an alert with a suggestion based on the most common reason.
 

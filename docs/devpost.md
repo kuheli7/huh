@@ -8,7 +8,7 @@ I tap once when a lecture loses me. The teacher sees a count. A classmate who go
 
 I get lost in lectures and don't ask. A concept often clicks only when someone explains it a different way, and by the exam I've forgotten where I got stuck.
 
-It compounds. In databases, transitive dependency builds on partial dependency, and BCNF builds on both. Miss one explanation and the next topics sit on a gap. Three weeks later I know I'm weak at normalisation, but not where it started.
+One missed example makes the next explanation harder to follow. In databases, transitive dependency builds on partial dependency, and BCNF builds on both. Miss one explanation and the next topics sit on a gap. Three weeks later I know I'm weak at normalisation, but not where it started.
 
 The demo tells that story with made-up data. At 10:23, a lecture shows a table of marks keyed by roll number and subject. The teacher says the student's name depends on only part of that key. I need both columns to find my marks. Why would I need just one to find my name?
 
@@ -18,15 +18,15 @@ Seven classmates in this simulated room of 32 have tapped in the last two minute
 
 The teacher sees counts and reasons, never names, and a hint from the most common reason: *try a different example*. They tap **Going over it again**. A minute later, the students who tapped see **Better now?**, and the teacher sees how many are still stuck.
 
-If I don't want to signal at all, **Don't count me, just save it** keeps the moment for me and takes it out of every number the teacher sees.
+If I don't want to signal at all, **Save it just for me** keeps the moment on my side and out of every number the teacher sees.
 
 ## The question I come back to
 
-After class, *Partial dependency* is waiting in **My moments**, with a classmate's explanation and a photo of a marks table, both checked by the teacher:
+After class, *Partial dependency* is waiting in **My moments**, with a classmate's explanation and a picture of a marks table, both checked by the teacher:
 
 > If the key is (roll no, subject), student name only needs roll no.
 
-Three weeks later the question comes first, and the explanation stays closed until I try. An order_items table is keyed by (order_id, product_id). Which column depends on only part of the key? I pick *quantity*. Wrong: quantity needs both. *product_name* needs only product_id. I try again and get it, but only my first try counts for the teacher.
+Three weeks later the question comes first, and the explanation stays closed until I try or ask to see it. An order_items table is keyed by (order_id, product_id). Which column depends on only part of the key? I pick *quantity*. Wrong: quantity needs both. *product_name* needs only product_id. I try again and get it, but only my first try counts for the teacher.
 
 ## When I'm the only one lost
 
@@ -34,9 +34,9 @@ Then there's no alert, and that's where a classmate matters most. In the [quiet 
 
 ## Why it matters
 
-In a survey of 417 undergraduates in large science classes at a US university, 47.7% said they never ask a question in class, and 62% said worry about being judged puts them off ([Nadile et al., 2021](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0243731)).
+In a survey of 417 undergraduates in large science classes at a US university, 47.7% said they never ask a question in class. Among those who rarely or never ask, 62% said worry about being judged puts them off ([Nadile et al., 2021](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0243731)).
 
-Some won't signal even anonymously. In Rain Classroom, used in Chinese universities, many students interviewed bookmarked confusing slides privately instead of pressing "I don't understand" ([Chen and Kizilcec, 2020](https://rene.kizilcec.com/wp-content/uploads/2020/06/chen2020confusion.pdf)). That is why a tap in Huh can stay private.
+Some won't signal even anonymously. In Rain Classroom, used in Chinese universities, staff and instructors told researchers that many students bookmark confusing slides privately instead of pressing "I don't understand" ([Chen and Kizilcec, 2020](https://rene.kizilcec.com/wp-content/uploads/2020/06/chen2020confusion.pdf)). That is why a tap in Huh can stay private.
 
 It comes back as a question because a week after studying, students who had been tested remembered 61% of a passage, against 40% for those who reread it ([Roediger and Karpicke, 2006](https://source.washu.edu/2006/03/repeated-testtaking-better-for-retention-than-repeated-studying/)). The best gap grows with how long you need to remember ([Cepeda et al., 2006](https://www.yorku.ca/ncepeda/publications/CPVWR2006.html)), so a moment returns 3 days after the lecture, 3 weeks after, and 2 days before the exam.
 
@@ -46,9 +46,9 @@ Confusion buttons already exist: Rain Classroom, [Understoodit](https://techcrun
 
 React and TypeScript. Every tap, explanation and answer is a command to one pure function, so the hosted demo and the WebSocket server (`npm run server`) run the same engine. The hosted demo lives in one browser: separate phones need the server, which I've only run on my own laptop, and teachers can't sign in yet. Classmates in the demo are synthetic and labelled. I used AI tools for the felt artwork.
 
-A tap carries a random ID, never a name, and any count under 3 reads **A few**. That makes Huh name-free, not anonymous: in a small room, timing or wording can still give someone away. Photos and voice notes reach classmates only after the teacher's tick.
+A tap carries a random ID, never a name, and any count of lost students under 3 reads **A few**. That makes Huh name-free, not anonymous: in a small room, timing or wording can still give someone away. Photos and voice notes reach classmates only after the teacher's tick.
 
-The teacher only has to start the lecture and glance at the count. Ticking explanations and writing questions are optional. With no question at all, the moment comes back as a prompt: what was the key idea?
+Before class the teacher enters the topics and the exam date. During class they glance at the count. Ticking explanations and writing questions are optional. With no question at all, the moment comes back as a prompt: what was the key idea?
 
 ## How often the alert worked
 
@@ -62,15 +62,15 @@ Most misses come from too few taps: 84% of missed topics never had four students
 | Simple | 38.7% | 0.023 | 84.4% | 2.67 |
 | Fixed 20% | 2.6% | 0.001 | 2.4% | 0.01 |
 
-*Simple* fires at four students and 5% of the room. *Adaptive* also needs four times the class's usual level. *Fixed 20%* waits for a fifth of the room. In quiet rooms the first two do about the same. In a noisy test I added later, where students also tap for unrelated reasons, Simple raised five times as many false alerts, and its catch rate is inflated by stray taps. I chose fewer interruptions, on an untested guess that a teacher who gets false alarms stops looking. [Full results and limits](https://github.com/kuheli7/huh/blob/main/docs/evaluation-results.md)
+*Simple* fires at four students and 5% of the room. *Adaptive* also needs four times the class's usual level. *Fixed 20%* waits for a fifth of the room. In quiet rooms the first two do about the same. In a noisy test I added later, where students also tap for unrelated reasons, Simple raised five times as many false alerts, and its catch rate is inflated by stray taps. Huh's rule still missed the target I'd set: 0.54 false alerts a lecture, against 0.5. I chose fewer interruptions, on an untested guess that a teacher who gets false alarms stops looking. [Full results and limits](https://github.com/kuheli7/huh/blob/main/docs/evaluation-results.md)
 
-None of this shows that anyone learns more. That needs people.
+None of this shows that anyone learns more. I haven't tested whether students come back to these questions, or remember more because of them.
 
 ## What I'd test next
 
 First, one-to-one: 5 students and 1 teacher, 6 to 8 minutes each, from a two-page script (the short version of the [15-minute session](https://github.com/kuheli7/huh/blob/main/docs/user-study.md)). I teach the marks-table example without pointing at the button and watch whether a student who feels lost taps, and whether they can say who sees it.
 
-Then four weeks in two sections of one course, swapping which weeks use Huh, so every topic is taught once with it and once without. The main measure: seven days after each topic, both sections answer the same new application questions, and I compare first-try scores topic by topic, then again after three weeks. Targets, written down with the teacher before the start:
+Then four weeks in two sections of one course, swapping which weeks use Huh, so every topic is taught once with it and once without. A coin toss decides which section starts, and a short test first shows how the sections differ. The main measure: seven days after each topic, both sections answer the same new application questions, and I compare first-try scores topic by topic, then again after three weeks. I'd call 10 points higher worth continuing, and I'd report everyone who started, including those who skip the later questions. Other targets, written down with the teacher before the start:
 
 - 9 in 10 students signal without help, in under 5 seconds
 - 9 in 10 say correctly who can see their tap

@@ -216,7 +216,7 @@ function practiceFor(sc: Scenario, room: Room, anonId: string, topic: string, da
 
 export type Command =
   | { type: 'join'; code: string; anonId: string }
-  | { type: 'tap'; code: string; anonId: string; id: string }
+  | { type: 'tap'; code: string; anonId: string; id: string; private?: true }
   | { type: 'undo'; code: string; anonId: string; id: string }
   | { type: 'private'; code: string; anonId: string; id: string; on: boolean }
   | { type: 'reason'; code: string; anonId: string; id: string; reason: Reason }
@@ -329,6 +329,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       }
       const tap: Tap = { id: cmd.id, anonId: cmd.anonId, minute: at, topic: topicAt(lecture, at).name }
       if (at !== minute) tap.skipped = true
+      if (cmd.private) tap.private = true
       return put({ ...room, taps: [...room.taps, tap], clock }, `tap at minute ${at}`)
     }
 
@@ -342,10 +343,18 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
     case 'private': {
       const t = room.taps.find((x) => x.id === cmd.id && x.anonId === cmd.anonId)
       if (!t) return no(state, 'no such tap')
-      if (minute - t.minute > 5) return no(state, 'too late to change')
+      // After class the topic may already be with a classmate to explain.
+      if (over || minute - t.minute > 5) return no(state, 'too late to change')
       const { private: _, ...shared } = t
       const next: Tap = cmd.on ? { ...t, private: true } : shared
-      return put({ ...room, taps: room.taps.map((x) => (x === t ? next : x)) }, cmd.on ? 'tap kept private' : 'tap counted')
+      const taps = room.taps.map((x) => (x === t ? next : x))
+      // Leave an open "Better now?" poll too, along with any reply already given.
+      const leaves = cmd.on && !taps.some((x) => x.anonId === cmd.anonId && !x.private && x.minute > minute - ACK_WINDOW)
+      const poll = room.recovery
+      const recovery = poll && leaves
+        ? { ...poll, asked: poll.asked.filter((id) => id !== cmd.anonId), replies: poll.replies.filter((r) => r.anonId !== cmd.anonId) }
+        : poll
+      return put({ ...room, taps, recovery }, cmd.on ? 'tap kept private' : 'tap counted')
     }
 
     case 'reason': {
@@ -775,7 +784,9 @@ export function studentView(state: EngineState, code: string, anonId: string, no
   const classmates = exps.filter((e) => !e.mine)
   const prompt = b.over ? explainPrompt(b.lecture, taps, allExplanations(sc, room), anonId, b.size) : undefined
   const moments = myMoments(b.lecture, taps, anonId).map((m) => {
-    const { reviews, check, attempts } = practiceFor(sc, room, anonId, m.topic.name, b.day)
+    const { reviews, check, attempts: tries } = practiceFor(sc, room, anonId, m.topic.name, b.day)
+    // Each visit starts with the question again: a try on day 3 must not open the answer on day 21.
+    const attempts = tries.filter((a) => a.day === undefined || a.day === b.day)
     const due = nextDue(b.lecture, reviews)
     return {
       topic: m.topic,

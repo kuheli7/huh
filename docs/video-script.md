@@ -6,7 +6,7 @@ Record [DB4K](https://kuheli7.github.io/huh/#/demo?code=DB4K) in one fresh brows
 | --- | --- | --- |
 | 1 | Landing hero ("Wait, what was that?"). Press the bell: the teacher's strip rolls from 7 to 8 of 32 and a red bar rises. | By the time I can put my confusion into words, the class has moved on. |
 | 2 | Open on the marks table from the phone if available. Choose Try the demo. Join DB4K on the phone to start the clock. Show 10:20, 10:21 and 10:22 on the player and phone. The count starts at A few and reaches 7 of 32 at 10:23. | Ten twenty, databases. Roll number and subject together are the key. So why does my name need only part of it? A few classmates are already lost. |
-| 3 | At 10:23 the demo waits. Tap I'm lost. The message flies across, the count rolls to 8, the alert and hint appear. Zoom on the timeline: the red bar meets the alert line. Show Don't count me, just save it on the saved screen. | I tap. That makes eight in two minutes, four times this class's usual level, so the alert fires. My moment is saved. |
+| 3 | At 10:23 the demo waits. Tap I'm lost. The message flies across, the count rolls to 8, the alert and hint appear. Zoom on the timeline: the red bar meets the alert line. Show Save it just for me on the saved screen. | I tap. That makes eight in two minutes, four times this class's usual level, so the alert fires. My moment is saved. |
 | 4 | Pick The example. On the teacher screen, press Going over it again. Hold on the phone acknowledgement. | I add why: the example. My teacher sees counts and reasons, never names, and goes over it again. |
 | 5 | A minute later the phone shows Better now?; answer Yes. The teacher's line updates: asked the 11 who tapped in the last 6 minutes. | A minute later my phone asks: better now? The teacher sees how many feel clearer and how many are still stuck. |
 | 6 | Title card "After class". Next: End class. Teacher summary: the side panel (got lost at least once, topics to revisit, explanations to tick). Show Partial dependency and tick the roll-number explanation. On the phone, My moments shows it with the marks-table photo and the teacher's tick. Hold the photo for at least two seconds. | After class, my moment is waiting, with a classmate's explanation and a photo of the marks table, checked by my teacher. |
@@ -26,7 +26,7 @@ Record [DB4K](https://kuheli7.github.io/huh/#/demo?code=DB4K) in one fresh brows
 - "Only my first try counts": the teacher's line counts each student's first answer separately from the latest one.
 - In CALM, one tap on Median shows “A few” and raises no alert. A classmate explains the topic and suggests a question. The teacher’s **Correct** tick approves both.
 - Each tap sends one command to the same engine in the browser demo and on the WebSocket server.
-- **Don't count me, just save it** keeps the tap out of all counts, alerts, explanation requests and practice totals.
+- **Save it just for me** keeps the tap out of all counts, alerts, explanation requests and practice totals.
 - The alert caught 36.8% of planted hard topics in 11,520 simulated lectures. Recall was 24.7% at 32 students and 1.5% at 12. See [evaluation results](evaluation-results.md).
 - All class data is simulated. The one-to-one sessions and the four-week study are planned.
 - The due question uses an order_items table. Explanations stay closed until the student tries the question or selects **Show them now**.

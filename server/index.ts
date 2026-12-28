@@ -53,6 +53,7 @@ function validCommand(c: unknown): c is Command {
     case 'join':
       return student()
     case 'tap':
+      return student('id', 'private') && id(c.id) && (c.private === undefined || c.private === true)
     case 'undo':
     case 'helped':
       return student('id') && id(c.id)
