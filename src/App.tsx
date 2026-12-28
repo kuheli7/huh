@@ -1,4 +1,7 @@
 import { useRoute } from './lib/store'
+import { live, liveAvailable } from './lib/remote'
+import { LiveRoom } from './screens/LiveRoom'
+import { OpenTeacher } from './screens/TeacherPhone'
 import Demo from './screens/Demo'
 import Evaluation from './screens/Evaluation'
 import How from './screens/How'
@@ -42,6 +45,9 @@ export default function App() {
     case '/teacher/new':
       screen = <Setup />
       break
+    case '/teacher/open':
+      screen = live || liveAvailable ? <OpenTeacher /> : <Landing />
+      break
     case '/how':
       screen = <How />
       break
@@ -55,7 +61,10 @@ export default function App() {
       screen = <Landing />
   }
 
-  const showBar = !embed && path !== '/' && path !== '/demo' && path !== '' && path !== '/teacher/new' && path !== '/how' && path !== '/evaluation'
+  const teacher = path === '/teacher' || path === '/teacher/summary'
+  const student = ['/class', '/moments', '/review', '/explain'].includes(path)
+  if (live && (teacher || student)) return <LiveRoom teacher={teacher}>{screen}</LiveRoom>
+  const showBar = !live && !embed && (teacher || student || path === '/join')
   return (
     <>
       {showBar && <DemoBar />}

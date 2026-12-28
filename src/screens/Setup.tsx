@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type InputHTMLAttributes } from 'react'
 import { Art, Logo, ThemeToggle } from '../components/ui'
 import { CHECK_LIMITS, MAX_CHECKS, SLIDE_LIMIT, daysBetween, validCheck, validSlide, type Check, type Lecture } from '../lib/lecture'
-import { remote } from '../lib/remote'
+import { connecting, live, liveAvailable, remote } from '../lib/remote'
 import { codeExists, dispatch, go, setMyCode } from '../lib/store'
 import './teacher.css'
 
@@ -104,7 +104,9 @@ function SetupInput({ name, label, error, ...props }: InputProps) {
 
 export default function Setup() {
   const [today] = useState(() => new Date())
-  const [simulate, setSimulate] = useState(true)
+  const [phones, setPhones] = useState(liveAvailable || live)
+  const [fillRoom, setFillRoom] = useState(true)
+  const simulate = !phones && fillRoom
   const [errors, setErrors] = useState<Errors>({})
   const [topics, setTopics] = useState<Draft[]>([])
   const [invalidQuestion, setInvalidQuestion] = useState(-1)
@@ -187,9 +189,14 @@ export default function Setup() {
 
     setCreating(true)
     try {
-      const result = await dispatch({ type: 'create', code, lecture, simulate, students })
+      const send = phones ? remote.send : dispatch
+      const result = await send({ type: 'create', code, lecture, simulate, students })
       if (!result.ok) {
         setNote(result.note)
+        return
+      }
+      if (phones && !live) {
+        window.location.assign('?live#/teacher?code=' + code)
         return
       }
       setMyCode(code)
@@ -214,6 +221,7 @@ export default function Setup() {
         <div className="sum-list">
           <h1>Set up a lecture</h1>
           <p className="muted sum-sub">Students join with the code. Nothing asks for a name.</p>
+          {(liveAvailable || live) && <a className="link" href={live ? '#/teacher/open' : '?live#/teacher/open'}>Open a class you started</a>}
           <form
             className="card setup-form"
             noValidate
@@ -283,9 +291,15 @@ export default function Setup() {
                 </section>
               )
             })}
-            <div className="setup-simulation">
+            {liveAvailable && !live && (
               <label className="setup-toggle">
-                <input type="checkbox" checked={simulate} onChange={(event) => setSimulate(event.target.checked)} />
+                <input type="checkbox" checked={phones} disabled={creating} onChange={(e) => setPhones(e.target.checked)} />
+                Let students join from their own phones
+              </label>
+            )}
+            <div className="setup-simulation" hidden={phones}>
+              <label className="setup-toggle">
+                <input type="checkbox" checked={simulate} onChange={(event) => setFillRoom(event.target.checked)} />
                 Fill the room with a simulated class
               </label>
               <SetupInput
@@ -295,6 +309,7 @@ export default function Setup() {
               />
             </div>
             {note && <p className="setup-error" role="alert">{note}</p>}
+            {creating && phones && <p className="muted" role="status">{connecting}</p>}
             <button className="btn block" type="submit" disabled={creating}>
               {creating ? 'Creating lecture…' : 'Create lecture'}
             </button>

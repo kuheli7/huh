@@ -29,6 +29,8 @@ jobs:
       - run: npm test
       - run: npx tsc -p server
       - run: npm run build
+        env:
+          VITE_LIVE_SERVER: ${{ vars.VITE_LIVE_SERVER }}
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:

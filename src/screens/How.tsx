@@ -4,6 +4,7 @@ import { config } from '../data/evaluation.json'
 import { initialEngine, teacherView } from '../lib/engine'
 import { daysBetween, DETECTOR, PRIVACY_FLOOR, reviewDays, WINDOW } from '../lib/lecture'
 import { DEFAULT_CODE } from '../lib/scenarios'
+import { live } from '../lib/remote'
 import './how.css'
 
 // Describe the built-in demos without joining a room or reading a live class.
@@ -83,8 +84,10 @@ export default function How() {
           <h2>One tap, one message</h2>
           <p>
             Tap “I’m lost” and the engine checks your tap and saves the topic and time.
-            The hosted demo runs the engine in your browser with simulated latency.
-            Run <code>npm run server</code> to use the same engine on a real WebSocket server.
+            {live ? ' Your tap goes to the class server.' : <>
+              The hosted demo runs the engine in your browser with simulated latency.
+              Run <code>npm run server</code> to use the same engine on a real WebSocket server.
+            </>}
           </p>
           <Art name="mascot-peek" width={640} height={400} />
           <TapFlow />
@@ -100,7 +103,7 @@ export default function How() {
             </p>
             <p>
               In small rooms, timing can give someone away. A detail in an explanation can too.
-              Notes stay in this browser profile. The hosted demo also stores the room here.
+              Notes stay in this browser profile. {live ? 'The server holds the class in memory.' : 'The hosted demo also stores the room here.'}
             </p>
           </div>
         </section>

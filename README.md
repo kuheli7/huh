@@ -108,6 +108,8 @@ To try the WebSocket server, run `npm run server` in another terminal. Open two 
 
 For a separate test, run `npm run bots` while the server is running. By default, 30 bot clients join DB4K for 10 seconds and report median and p95 round-trip times. See the [server instructions](server/README.md) for options.
 
+To let phones join across devices, [configure the live server](server/README.md#host-a-test-class) and build the site with `VITE_LIVE_SERVER`. Choose **Start a lecture**, leave **Let students join from their own phones** checked and share the four-character code. Keep the teacher key private. Without that build setting the site still runs locally.
+
 ## What’s simulated
 
 The hosted demo runs in one browser. The phone and teacher panels share a simulated server with a short artificial delay. DB4K and LAB7 use scripted taps. ECO1 uses a seeded class. All supplied students, taps, explanations, helpful votes, recovery replies and evaluation data are synthetic. The clock runs fast (1 minute = 5 s by default), and the timeline's **After class**, **3 weeks later** and **Exam** stops advance the demo day.

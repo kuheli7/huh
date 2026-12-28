@@ -1,4 +1,5 @@
-import { createHmac, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { WebSocket, WebSocketServer } from 'ws'
 import {
@@ -13,6 +14,8 @@ import {
   type Result,
 } from '../src/lib/engine'
 import { REASONS, validCheck, validMedia, validSlide } from '../src/lib/lecture'
+import { SCENARIOS } from '../src/lib/scenarios'
+import { validTeacherKey } from '../src/lib/teacherKey'
 
 type Watch = { role: 'teacher'; code: string } | { role: 'student'; code: string; anonId: string }
 type Fields = Record<string, unknown>
@@ -99,7 +102,7 @@ function validCommand(c: unknown): c is Command {
 
 function parseWatch(msg: Fields): Watch | undefined {
   if (!code(msg.code)) return
-  if (msg.role === 'teacher' && only(msg, 'kind', 'role', 'code')) return { role: 'teacher', code: msg.code }
+  if (msg.role === 'teacher' && only(msg, 'kind', 'role', 'code', 'key')) return { role: 'teacher', code: msg.code }
   if (msg.role === 'student' && id(msg.anonId) && only(msg, 'kind', 'role', 'code', 'anonId')) {
     return { role: 'student', code: msg.code, anonId: msg.anonId }
   }
@@ -124,13 +127,62 @@ function fitsWithTopicContent(msg: unknown, bytes: number) {
   return bytes <= MESSAGE_LIMIT
 }
 
-export function startServer(port: number) {
-  const server = new WebSocketServer({ port, maxPayload: 64 * 1024 })
+const digest = (key: string) => createHash('sha256').update(key).digest()
+const keyError = 'Enter the correct teacher key.'
+const day = 24 * 60 * 60 * 1000
+
+export function startServer(port: number, {
+  hosted = process.env.HUH_HOSTED === '1',
+  origins = process.env.HUH_ORIGINS,
+} = {}) {
+  const allowed = origins?.split(',').map((s) => s.trim()).filter(Boolean)
+  const http = createServer((req, res) => {
+    if (req.method === 'GET' && req.url === '/') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' }).end('Huh server')
+    } else res.writeHead(404).end()
+  })
+  const server = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 })
+  http.on('upgrade', (req, socket, head) => {
+    if (allowed && !allowed.includes(req.headers.origin ?? '')) {
+      socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
+      return
+    }
+    server.handleUpgrade(req, socket, head, (ws) => server.emit('connection', ws, req))
+  })
+  http.listen(port)
+  const classes = new Map<string, { hash: Buffer; last: number }>()
   const watches = new Map<WebSocket, Map<string, Watch>>()
   const logKey = randomBytes(32)
   let state = initialEngine()
 
-  function apply(cmd: Command, now: number): Result {
+  function expire(now: number) {
+    if (!hosted) return
+    for (const [code, room] of classes) {
+      if (now - room.last < day) continue
+      classes.delete(code)
+      delete state.rooms[code]
+      delete state.custom[code]
+      // Old watches must not carry over when a code is reused.
+      for (const [socket, rooms] of watches) {
+        const watch = rooms.get(code)
+        if (watch) push(socket, watch, now)
+        rooms.delete(code)
+      }
+    }
+  }
+
+  function apply(cmd: Command, now: number, key: unknown): Result {
+    const code = cmd.code.toUpperCase()
+    if (cmd.type === 'create') {
+      if (SCENARIOS[code] || classes.has(code)) return reduce(state, cmd, now)
+      if (!validTeacherKey(key)) return { state, ok: false, note: keyError }
+      if (hosted && classes.size >= 200) return { state, ok: false, note: 'The server is full. Try again later.' }
+      const result = reduce(state, cmd, now)
+      if (result.ok) classes.set(code, { hash: digest(key), last: now })
+      return result
+    }
+    if (hosted && SCENARIOS[code]) return { state, ok: false, note: 'Demo classes run in your browser.' }
+    if (hosted && cmd.type === 'explain' && cmd.media) return { state, ok: false, note: 'Send text only.' }
     // At the end of class there is no current topic for the reducer to advance from.
     if (cmd.type === 'nextTopic' && teacherView(state, cmd.code, now)?.over) {
       return { state, ok: false, note: 'the lecture is over' }
@@ -166,13 +218,21 @@ export function startServer(port: number) {
     })
   }
   const timer = setInterval(() => {
-    if (ticking) broadcast(Date.now())
+    const now = Date.now()
+    expire(now)
+    if (ticking) broadcast(now)
   }, 1000)
 
   server.on('connection', (socket) => {
     const rooms = new Map<string, Watch>()
     watches.set(socket, rooms)
     let identity: Watch | undefined
+    let failures = 0
+    function wrongKey(room: { hash: Buffer }, key: unknown) {
+      if (validTeacherKey(key) && timingSafeEqual(room.hash, digest(key))) return false
+      failures++
+      return true
+    }
     const arrivals: number[] = []
     socket.on('close', () => watches.delete(socket))
     // ws closes oversized or invalid frames with the appropriate protocol close code.
@@ -204,6 +264,7 @@ export function startServer(port: number) {
         return
       }
       if (!object(msg)) return
+      expire(now)
       if (msg.kind === 'watch') {
         const watch = parseWatch(msg)
         if (!watch) return
@@ -211,25 +272,51 @@ export function startServer(port: number) {
         if (identity && identity.role !== watch.role) return
         if (identity?.role === 'student' && watch.role === 'student' && identity.anonId !== watch.anonId) return
         identity = watch
-        rooms.set(watch.code.toUpperCase(), watch)
+        const code = watch.code.toUpperCase()
+        const room = classes.get(code)
+        // Never subscribe a viewer to a future class before its key exists.
+        if (!room && (hosted || !SCENARIOS[code])) {
+          socket.send(JSON.stringify({ kind: watch.role, code, view: null, note: `No class has the code ${code}.` }))
+          return
+        }
+        if (room && watch.role === 'teacher' && wrongKey(room, msg.key)) {
+          rooms.delete(code)
+          socket.send(JSON.stringify({ kind: 'teacher', code, view: null, note: keyError }))
+          if (failures >= 5) socket.close(1008, keyError)
+          return
+        }
+        if (room) room.last = now
+        rooms.set(code, watch)
         push(socket, watch, now)
         return
       }
-      if (msg.kind !== 'command' || !Number.isSafeInteger(msg.ref) || !only(msg, 'kind', 'ref', 'cmd')) return
+      if (msg.kind !== 'command' || !Number.isSafeInteger(msg.ref) || !only(msg, 'kind', 'ref', 'cmd', 'key')) return
       const { ref, cmd } = msg
-      if (!validCommand(cmd)) {
+      if (!validCommand(cmd) || ('anonId' in cmd && 'key' in msg)) {
         log(now, undefined, identity, false, 'invalid command')
         socket.send(JSON.stringify({ kind: 'result', ref, ok: false, note: 'invalid command' }))
         return
       }
 
-      const watch = rooms.get(cmd.code.toUpperCase())
-      const result: Result = authorized(cmd, watch, identity)
-        ? apply(cmd, now)
-        : { state, ok: false, note: 'not allowed for this watch' }
+      const code = cmd.code.toUpperCase()
+      const room = classes.get(code)
+      const watch = rooms.get(code)
+      let result: Result
+      if (room && TEACHER_COMMANDS.has(cmd.type) && wrongKey(room, msg.key)) {
+        result = { state, ok: false, note: keyError }
+      } else if (!authorized(cmd, watch, identity)) {
+        const note = cmd.type === 'join' && !room && (hosted || !SCENARIOS[code])
+          ? `No class has the code ${code}.` : 'not allowed for this watch'
+        result = { state, ok: false, note }
+      } else {
+        result = apply(cmd, now, msg.key)
+        if (cmd.type === 'create' && result.note === keyError) failures++
+      }
       const { ok, note, correct } = result
+      if (ok && room) room.last = now
       log(now, cmd, identity, ok, note)
       socket.send(JSON.stringify({ kind: 'result', ref, ok, note, correct }))
+      if (failures >= 5) socket.close(1008, keyError)
       if (state !== result.state) {
         state = result.state
         broadcast(now)
@@ -239,14 +326,15 @@ export function startServer(port: number) {
 
   return {
     get port() {
-      const address = server.address()
+      const address = http.address()
       if (!address || typeof address === 'string') throw new Error('Server is not listening')
       return address.port
     },
     close() {
       clearInterval(timer)
       for (const socket of server.clients) socket.terminate()
-      return new Promise<void>((resolve) => server.close(() => resolve()))
+      server.close()
+      return new Promise<void>((resolve) => http.close(() => resolve()))
     },
   }
 }

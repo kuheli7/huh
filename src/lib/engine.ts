@@ -82,18 +82,18 @@ export function initialEngine(): EngineState {
   return { v: 2, rooms: {}, custom: {} }
 }
 
-const customCache = new Map<string, { key: string; sc: Scenario }>()
+// Let a deleted room's scenario go when its immutable lecture leaves the engine.
+const customCache = new WeakMap<CustomLecture, Scenario>()
 
 export function scenarioFor(state: EngineState, code: string): Scenario | undefined {
   const c = code.toUpperCase()
   if (SCENARIOS[c]) return SCENARIOS[c]
   const custom = state.custom[c]
   if (!custom) return undefined
-  const key = JSON.stringify(custom)
-  const hit = customCache.get(c)
-  if (hit && hit.key === key) return hit.sc
+  const hit = customCache.get(custom)
+  if (hit) return hit
   const sc = customScenario(custom)
-  customCache.set(c, { key, sc })
+  customCache.set(custom, sc)
   return sc
 }
 

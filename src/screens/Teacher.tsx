@@ -5,6 +5,8 @@ import type { Command, RevisitView, StudentView, TeacherView } from '../lib/engi
 import { TEACHER_ANSWER_MAX } from '../lib/engine'
 import { ease, reducedMotion } from '../lib/motion'
 import { useAlertNotification } from '../lib/notify'
+import { live, liveSearch } from '../lib/remote'
+import { TeacherPhone } from './TeacherPhone'
 import { QUIET_CODE, SCENARIOS } from '../lib/scenarios'
 import {
   DETECTOR,
@@ -220,10 +222,10 @@ function JoinCode({ code }: { code: string }) {
         <p className="pj-line">Open huh and join with</p>
         <p className="pj-code">{code}</p>
         <p className="pj-line muted">No name, no sign-up. Your name is never sent.</p>
-        <p className="muted">
+        {live ? <p className="muted">{location.origin}{location.pathname}{liveSearch}#/join</p> : <p className="muted">
           This demo runs in one browser.{' '}
           <a href={`#/join?code=${code}`} target="_blank" rel="noopener">Open the student view in another tab.</a>
-        </p>
+        </p>}
       </dialog>
     </>
   )
@@ -422,6 +424,7 @@ export function TeacherLive() {
           <div className="t-bar-right">
             <span className="muted" aria-live="polite">{shownCount(v.size)} in class</span>
             <JoinCode code={code} />
+            {live && <TeacherPhone code={code} running={v.running && !over} />}
             <a className="link" href="#/teacher/new">New lecture</a>
             <ThemeToggle />
             {v.notStarted ? (
@@ -614,6 +617,7 @@ export function TeacherSummary({ compact = false }: { compact?: boolean }) {
         <Logo />
         <div className="t-bar-right">
           <a className="link" href={`#/teacher?code=${code}`}>Live view</a>
+          {live && <small className="muted">Test class. It may be cleared after a day.</small>}
           <ThemeToggle />
         </div>
       </header>}

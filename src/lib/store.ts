@@ -22,7 +22,7 @@ import { DEFAULT_CODE } from './scenarios'
 // v3: built-in demo rooms changed shape (they open at the held minute), so earlier saved rooms are dropped.
 const KEY = 'huh:v3'
 const ME_KEY = 'huh:me'
-const CODE_KEY = 'huh:code'
+const CODE_KEY = remote.enabled ? 'huh:live-code' : 'huh:code'
 
 function load(): EngineState {
   try {
@@ -241,7 +241,27 @@ export function setMyCode(code: string): void {
 // ---------- Routing ----------
 
 function readRoute(): string {
-  return window.location.hash.replace(/^#/, '') || '/'
+  const route = window.location.hash.replace(/^#/, '') || '/'
+  if (remote.enabled && route.split('?')[0] === '/demo' && !new URLSearchParams(location.search).has('server')) {
+    location.replace(location.pathname + '#' + route)
+    return '/'
+  }
+  if (remote.enabled && route.startsWith('/teacher?')) {
+    const params = new URLSearchParams(route.split('?')[1])
+    const key = params.get('key')
+    const code = params.get('code')?.toUpperCase()
+    if (key !== null) {
+      params.delete('key')
+      const clean = '/teacher?' + params
+      try {
+        if (code && /^[A-Z0-9]{4}$/.test(code)) remote.openTeacher(code, key.toUpperCase(), true)
+      } finally {
+        history.replaceState(history.state, '', '#' + clean)
+      }
+      return clean
+    }
+  }
+  return route
 }
 
 export function routeCode(): string | null {

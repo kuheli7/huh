@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "server": "tsx server/index.ts",
+    "start:server": "tsx server/index.ts",
     "bots": "tsx server/bots.ts",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
@@ -18,7 +19,9 @@
     "@fontsource/caveat": "^6.0.1",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.16",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -29,10 +32,8 @@
     "oxlint": "^1.98.0",
     "playwright-core": "^1.66.1",
     "sharp": "^0.35.6",
-    "tsx": "^4.23.16",
     "typescript": "~7.1.2",
     "vite": "^8.4.5",
-    "vitest": "^5.1.2",
-    "ws": "^8.23.4"
+    "vitest": "^5.1.2"
   }
 }

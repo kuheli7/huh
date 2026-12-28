@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: huh-live
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run start:server
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HUH_HOSTED
+        value: "1"
+      - key: HUH_ORIGINS
+        value: https://kuheli7.github.io

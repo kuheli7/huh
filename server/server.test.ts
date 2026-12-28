@@ -2,12 +2,14 @@ import { on, once } from 'node:events'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
 import type { Command, StudentView, TeacherView } from '../src/lib/engine'
+import * as engine from '../src/lib/engine'
 import { OFFICE_TYPES } from '../src/lib/lecture'
 import { SCENARIOS } from '../src/lib/scenarios'
 
 import { startServer } from './index'
 
 const code = 'LAB7'
+const key = 'AX23YZ89'
 let server: ReturnType<typeof startServer>
 beforeEach(() => {
   server = startServer(0)
@@ -39,8 +41,8 @@ async function connect() {
       if (msg.kind === kind) return msg as Extract<Message, { kind: K }>
     }
   }
-  async function command(cmd: Command) {
-    send({ kind: 'command', ref: ++ref, cmd })
+  async function command(cmd: Command, teacherKey?: string) {
+    send({ kind: 'command', ref: ++ref, cmd, key: teacherKey })
     const result = await next('result')
     expect(result.ref).toBe(ref)
     return result
@@ -207,10 +209,10 @@ it('raises the teacher count when a student taps and relays reducer refusals', a
   const code = 'ZERO'
   const teacher = await connect()
   const lecture = { ...SCENARIOS.LAB7.lecture, code }
-  expect((await teacher.command({ type: 'create', code, lecture, simulate: false, students: 12 })).ok).toBe(true)
+  expect((await teacher.command({ type: 'create', code, lecture, simulate: false, students: 12 }, key)).ok).toBe(true)
   const anonId = 'test-student'
   const s = await student(anonId, code)
-  teacher.send({ kind: 'watch', role: 'teacher', code })
+  teacher.send({ kind: 'watch', role: 'teacher', code, key })
   const before = (await teacher.next('teacher')).view!
   expect(before).toMatchObject({ minute: 0, lost: 0 })
   expect((await s.command({ type: 'tap', code, anonId, id: 'tap-one' })).ok).toBe(true)
@@ -252,7 +254,8 @@ it('ignores garbage and validates nested lecture data before creating a room', a
   expect(await client.next('result')).toMatchObject({ ref: 10, ok: false })
   client.send({ kind: 'watch', role: 'teacher', code: lecture.code })
   expect((await client.next('teacher')).view).toBeNull()
-  expect((await client.command(create)).ok).toBe(true)
+  expect((await client.command(create, key)).ok).toBe(true)
+  client.send({ kind: 'watch', role: 'teacher', code: lecture.code, key })
   expect((await client.next('teacher')).view?.lecture).toEqual(lecture)
 })
 
@@ -269,7 +272,7 @@ it('validates teacher questions on the wire and keeps the answer key out of publ
     teacher.send({ kind: 'command', ref: 5, cmd: { ...create, lecture: { ...lecture, topics: [bad] } } })
     expect(await teacher.next('result')).toMatchObject({ ok: false, note: 'invalid command' })
   }
-  expect((await teacher.command(create)).ok).toBe(true)
+  expect((await teacher.command(create, key)).ok).toBe(true)
   const s = await student('visitor', code)
   await s.next('student')
   expect((await s.command({ type: 'tap', code, anonId: 'visitor', id: 'one' })).ok).toBe(true)
@@ -294,7 +297,7 @@ it('validates key ideas and each question in a list before accepting a lecture',
     teacher.send({ kind: 'command', ref: 5, cmd })
     expect(await teacher.next('result')).toMatchObject({ ok: false, note: 'invalid command' })
   }
-  expect((await teacher.command(create)).ok).toBe(true)
+  expect((await teacher.command(create, key)).ok).toBe(true)
 })
 
 it('allows a full lecture of questions to exceed 4 KiB', async () => {
@@ -305,7 +308,7 @@ it('allows a full lecture of questions to exceed 4 KiB', async () => {
     check: { question: 'q'.repeat(240), options: ['A', 'B', 'C'], answer: 0, why: ['w'.repeat(160), '', ''] },
   }))
   const lecture = { ...SCENARIOS.LAB7.lecture, code, topics, length: 60 }
-  expect((await teacher.command({ type: 'create', code, lecture, simulate: false, students: 10 })).ok).toBe(true)
+  expect((await teacher.command({ type: 'create', code, lecture, simulate: false, students: 10 }, key)).ok).toBe(true)
 })
 
 it('limits messages per socket and rejects ordinary frames above 4 KiB', async () => {
@@ -318,4 +321,119 @@ it('limits messages per socket and rejects ordinary frames above 4 KiB', async (
   expect((await spamClosed)[0]).toBe(1008)
   expect((await largeClosed)[0]).toBe(1009)
   await student('still-works')
+})
+
+function createRoom(code: string): Command {
+  return { type: 'create', code, lecture: { ...SCENARIOS.LAB7.lecture, code }, simulate: false, students: 12 }
+}
+
+it('keeps teacher keys outside commands, engine state, both views and logs', async () => {
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+  const reducer = vi.spyOn(engine, 'reduce')
+  const teacher = await connect()
+  const code = 'X987'
+  const create = createRoom(code)
+  const watch = { kind: 'watch', role: 'teacher', code }
+  const play = { type: 'clock', code, action: 'play' } as const
+  for (const bad of [undefined, '01234567', 'TOOSHORT', 'ABCD']) {
+    expect(await teacher.command(create, bad)).toMatchObject({ ok: false, note: expect.stringContaining('teacher key') })
+  }
+  expect((await teacher.command(create, key)).ok).toBe(true)
+  expect(await teacher.command(create, 'ZZZZZZZZ')).toMatchObject({ ok: false, note: 'code already in use' })
+  teacher.send({ ...watch, key })
+  expect((await teacher.next('teacher')).view?.code).toBe(code)
+  expect((await teacher.command(play, key)).ok).toBe(true)
+  const s = await student('student-one', code)
+  await s.next('student')
+  const other = await connect()
+  const closed = once(other.socket, 'close')
+  for (const bad of [undefined, 'ZZZZZZZZ']) {
+    other.send({ ...watch, key: bad })
+    expect(await other.next('teacher')).toMatchObject({ view: null, note: expect.stringContaining('teacher key') })
+    expect(await other.command(play, bad)).toMatchObject({ ok: false, note: expect.stringContaining('teacher key') })
+  }
+  other.send({ ...watch, key: 'ZZZZZZZZ' })
+  expect((await closed)[0]).toBe(1008)
+  expect((await teacher.command(play)).ok).toBe(false)
+  expect(JSON.stringify([teacher.seen, s.seen, other.seen, log.mock.calls, reducer.mock.calls, reducer.mock.results])).not.toContain(key)
+  expect(reducer).toHaveBeenCalled()
+})
+
+it('checks origins on upgrade and serves an ordinary health check', async () => {
+  await server.close()
+  server = startServer(0, { origins: 'https://first.test, https://allowed.test' })
+  const host = '127.0.0.1:' + server.port
+  const response = await fetch('http://' + host + '/')
+  expect(response.status).toBe(200)
+  expect(await response.text()).toBe('Huh server')
+  for (const origin of [undefined, 'https://allowed.test.bad']) {
+    const socket = new WebSocket('ws://' + host, { origin })
+    expect(String((await once(socket, 'error'))[0])).toContain('403')
+  }
+  const socket = new WebSocket('ws://' + host, { origin: 'https://allowed.test' })
+  await once(socket, 'open')
+  socket.close()
+})
+
+it('keeps every built-in demo off the hosted server', async () => {
+  await server.close()
+  server = startServer(0, { hosted: true })
+  const teacher = await connect()
+  const s = await connect()
+  for (const code of Object.keys(SCENARIOS)) {
+    teacher.send({ kind: 'watch', role: 'teacher', code })
+    expect((await teacher.next('teacher')).view).toBeNull()
+    s.send({ kind: 'watch', role: 'student', code, anonId: 'test' })
+    expect((await s.next('student')).view).toBeNull()
+    expect((await s.command({ type: 'join', code, anonId: 'test' })).ok).toBe(false)
+    expect(await teacher.command(createRoom(code), key)).toMatchObject({ ok: false, note: 'code already in use' })
+  }
+})
+
+it('expires the room and its watches a day after the last activity, even when the code is reused', async () => {
+  await server.close()
+  server = startServer(0, { hosted: true })
+  const now = Date.now()
+  const hour = 3600000
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+  const t = await connect()
+  const code = 'TEST'
+  const watch = { kind: 'watch', role: 'teacher', code, key }
+  t.send(watch)
+  expect((await t.next('teacher')).view).toBeNull()
+  expect((await t.command(createRoom(code), key)).ok).toBe(true)
+  const play = { type: 'clock', code, action: 'play' } as const
+  expect((await t.command(play, key)).ok).toBe(false)
+  expect(t.seen.filter((m) => m.kind === 'teacher')).toHaveLength(1)
+  await student('visitor', code)
+  clock.mockReturnValue(now + 23 * hour)
+  t.send(watch)
+  expect((await t.next('teacher')).view?.joined).toBe(1)
+  clock.mockReturnValue(now + 46 * hour)
+  expect((await t.command(play, key)).ok).toBe(true)
+  clock.mockReturnValue(now + 70 * hour)
+  const replacement = 'ABCDEFGH'
+  expect((await t.command(createRoom(code), replacement)).ok).toBe(true)
+  expect(t.seen.filter((m) => m.kind === 'teacher').at(-1)?.view).toBeNull()
+  expect((await t.command(play, replacement)).ok).toBe(false)
+  t.send(watch)
+  expect((await t.next('teacher')).view).toBeNull()
+  t.send({ ...watch, key: replacement })
+  expect((await t.next('teacher')).view).toMatchObject({ joined: 0, running: false })
+})
+
+it('caps hosted classes at 200 without masking a duplicate code', async () => {
+  vi.spyOn(console, 'log').mockImplementation(() => {})
+  await server.close()
+  server = startServer(0, { hosted: true })
+  for (let n = 0; n < 200; n += 20) {
+    const t = await connect()
+    for (let i = 0; i < 20; i++) {
+      expect((await t.command(createRoom(String(1000 + n + i)), key)).ok).toBe(true)
+    }
+    t.socket.close()
+  }
+  const t = await connect()
+  expect(await t.command(createRoom('TEST'), key)).toMatchObject({ ok: false, note: expect.stringContaining('full') })
+  expect(await t.command(createRoom('1000'), key)).toMatchObject({ ok: false, note: 'code already in use' })
 })

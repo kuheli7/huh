@@ -15,6 +15,8 @@ let remote: typeof import('../src/lib/remote').remote
 
 beforeEach(async () => {
   server = startServer(0)
+  const storage = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => storage.set(k, v) })
   vi.stubGlobal('window', { location: { search: `?server=ws://127.0.0.1:${server.port}` } })
   vi.resetModules()
   remote = (await import('../src/lib/remote')).remote
@@ -23,6 +25,7 @@ beforeEach(async () => {
 afterEach(async () => {
   remote.close()
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   await server.close()
 })
@@ -105,4 +108,57 @@ it('fails pending commands on disconnect and restores the student watch without 
   await expect.poll(() => student(code, anonId)?.acked, { timeout: 3000 }).toBe(true)
   expect(student(code, anonId)?.lastTap?.id).toBe('tap-queued')
   expect((await remote.send({ type: 'undo', code, anonId, id: 'tap-queued' })).ok).toBe(true)
+})
+
+it('creates a live class and shows private counts as students join and tap on separate sockets', async () => {
+  await server.close()
+  server = startServer(0, { hosted: true })
+  vi.stubEnv('VITE_LIVE_SERVER', 'ws://127.0.0.1:' + server.port)
+  vi.stubGlobal('window', { location: { search: '?live' } })
+  vi.resetModules()
+  const client = await import('../src/lib/remote')
+  remote = client.remote
+  expect(client.live && client.liveAvailable).toBe(true)
+  const code = 'AB12'
+  const lecture = { ...SCENARIOS.LAB7.lecture, code }
+  const sends = vi.spyOn(WebSocket.prototype, 'send')
+  expect((await remote.send({ type: 'create', lecture, code, simulate: false, students: 10 })).ok).toBe(true)
+  const key = localStorage.getItem('huh:key:' + code)
+  expect(key).toMatch(/^[A-HJKMNP-Z2-9]{8}$/)
+  const teacher = () => remote.useTeacher(code)
+  await expect.poll(() => teacher()?.lost).toBe(0)
+  expect((await remote.send({ type: 'clock', code, action: 'play' })).ok).toBe(true)
+  for (let i = 1; i <= 3; i++) {
+    const anonId = 'visitor-' + i
+    expect((await remote.send({ type: 'join', code, anonId })).ok).toBe(true)
+    expect((await remote.send({ type: 'tap', code, anonId, id: 'tap-' + i })).ok).toBe(true)
+    await expect.poll(() => remote.useStudent(code, anonId)?.lastTap?.id).toBe('tap-' + i)
+    await expect.poll(() => teacher()?.joined).toBe(i)
+    await expect.poll(() => teacher()?.lostLabel).toBe(i < 3 ? 'A few' : '3')
+    expect(teacher()?.alert).toBe(false)
+    expect(JSON.stringify(teacher())).not.toContain('visitor-')
+    expect(JSON.stringify(teacher())).not.toContain(key)
+  }
+  expect(new Set(sends.mock.contexts).size).toBe(4)
+  for (const [line] of sends.mock.calls) {
+    const msg = JSON.parse(String(line))
+    expect(msg.cmd ?? {}).not.toHaveProperty('key')
+    if (msg.anonId || msg.cmd?.anonId) expect(msg).not.toHaveProperty('key')
+  }
+  expect(await remote.send({ type: 'join', code: 'NONE', anonId: 'visitor-1' })).toMatchObject({
+    ok: false, note: 'No class has the code NONE.',
+  })
+})
+
+it('keeps saved teacher keys bound to the original server when a link changes the endpoint', async () => {
+  const code = 'AB12'
+  const lecture = { ...SCENARIOS.LAB7.lecture, code }
+  expect((await remote.send({ type: 'create', code, lecture, simulate: false, students: 10 })).ok).toBe(true)
+  remote.close()
+  vi.stubGlobal('window', { location: { search: `?server=ws://127.0.0.1:${server.port}/other` } })
+  vi.resetModules()
+  remote = (await import('../src/lib/remote')).remote
+  const sends = vi.spyOn(WebSocket.prototype, 'send')
+  await expect.poll(() => remote.useStatus(code)).toBe('Enter the correct teacher key.')
+  expect(JSON.parse(String(sends.mock.calls[0][0]))).not.toHaveProperty('key')
 })

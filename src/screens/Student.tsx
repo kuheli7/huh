@@ -29,6 +29,7 @@ import { CHECK_LIMITS, MEDIA_COUNT, MEDIA_TYPES, REASONS, REASON_LABEL, WINDOW, 
 import { deleteMedia, getMediaUrl, prepareFile, recordVoice, releaseMediaUrl, saveMedia, type Draft } from '../lib/media'
 import { changeView } from '../lib/motion'
 import { setNote, useNote, useRecall } from '../lib/notes'
+import { connecting, live, liveAvailable } from '../lib/remote'
 import { DEFAULT_CODE, SCENARIOS } from '../lib/scenarios'
 import {
   codeExists,
@@ -210,6 +211,14 @@ export function Join() {
 function JoinForm({ initial }: { initial: string }) {
   const [code, setCode] = useState(initial)
   const { send, sending, error, setError } = useCommand()
+  const form = useRef<HTMLFormElement>(null)
+  const submitted = useRef(false)
+  useEffect(() => {
+    if (submitted.current || initial.length !== 4 || !location.hash.startsWith('#/join?')) return
+    if (!(live && new URLSearchParams(location.search).has('live')) && !location.hash.includes('&auto=1')) return
+    submitted.current = true
+    form.current?.requestSubmit()
+  }, [initial])
 
   const changeCode = (value: string) => {
     setCode(value)
@@ -219,22 +228,31 @@ function JoinForm({ initial }: { initial: string }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (sending || code.length !== 4) return
+    if (live && SCENARIOS[code] && !new URLSearchParams(location.search).has('server')) {
+      location.replace(location.pathname + '#/join?code=' + code + '&auto=1')
+      return
+    }
     if (!codeExists(code)) {
+      if (liveAvailable && !live) {
+        location.assign('?live#/join?code=' + code)
+        return
+      }
       setError(`No class has the code ${code}. The demo class is ${DEFAULT_CODE}.`)
       return
     }
     if (await send({ type: 'join', code, anonId: myId() })) {
       setMyCode(code)
-      go(window.parent === window ? '/class' : `/class?code=${code}`)
+      go(!live && window.parent === window ? '/class' : `/class?code=${code}`)
     }
   }
 
   return (
     <Shell band={<Art name="mascot-peek" className="peek" width={640} height={400} />}>
-      <form className="stack" onSubmit={submit} noValidate>
+      <form ref={form} className="stack" onSubmit={submit} noValidate>
         <h1>Join a class</h1>
         <p className="muted">Enter the code from your teacher.</p>
         <CodeBoxes value={code} onChange={changeCode} disabled={sending} />
+        {live && sending && <p className="muted" role="status">{connecting}</p>}
         <ErrorLine error={error} />
         <button className="btn block" type="submit" disabled={sending || code.length < 4}>
           Join class
@@ -243,7 +261,7 @@ function JoinForm({ initial }: { initial: string }) {
           Use the demo code
         </button>
         <p className="lock-line">
-          <Lock size={16} aria-hidden /> No name, no sign-up.
+          <Lock size={16} aria-hidden /> {live ? 'No name. Class data is held on the server.' : 'No name, no sign-up.'}
         </p>
       </form>
     </Shell>
@@ -758,10 +776,10 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
             placeholder="Explain it in your words"
             readOnly={busy === 'sending'}
             aria-invalid={!!error}
-            aria-describedby="explanation-count explanation-short"
+            aria-describedby={live ? 'explanation-count' : 'explanation-count explanation-short'}
           />
           <span className="muted student-counter" id="explanation-count">{text.length}/160</span>
-          <div className="ex-tools" role="group" aria-label="Attachments">
+          {!live && <div className="ex-tools" role="group" aria-label="Attachments">
             <button type="button" className="ex-add" disabled={locked || full} aria-expanded={adding} aria-controls="ex-choices"
               aria-label="Add a photo or file" onClick={() => setAdding(!adding)}>
               <Plus size={24} aria-hidden />
@@ -778,10 +796,10 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
                 <Mic size={20} aria-hidden /> Voice note
               </button>
             )}
-          </div>
+          </div>}
         </div>
         <ErrorLine error={error} />
-        <div className="media-picker">
+        {!live && <div className="media-picker">
           <input hidden type="file" ref={photo} aria-label="Photo" accept={MEDIA_TYPES.image.join(',')}
             onChange={(e) => {
               const selected = e.target.files?.[0]
@@ -823,7 +841,7 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
               </button>
             </div>
           ))}
-        </div>
+        </div>}
       </div>
       {prompt.canSuggest && (
         <details className="suggest">
@@ -946,6 +964,7 @@ export function Moments() {
             </div>
             <Art name="mascot-book" className="moment-art" width={640} height={640} />
           </div>
+          {live && <small className="muted">Test class. It may be cleared after a day.</small>}
           {checks.length > 0 && (
             <div className="due">
               <strong aria-live="polite">{checks.length} {checks.length === 1 ? 'moment' : 'moments'} to check</strong>

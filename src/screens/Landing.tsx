@@ -3,6 +3,7 @@ import '@fontsource/caveat/latin-700.css'
 import { useState } from 'react'
 import { Art, Bell, Logo, RollingCount, ThemeToggle } from '../components/ui'
 import { clockLabel } from '../lib/lecture'
+import { live, liveAvailable } from '../lib/remote'
 import { ALERT_DEMOS } from '../lib/scenarios'
 import { DemoClassSize } from './DemoBar'
 import { heroClass, MOST_PRESSES } from './heroClass'
@@ -152,7 +153,7 @@ export default function Landing() {
             </ul>
             <p className="muted teacher-note">Counts, never names. No sign-up.</p>
             <div className="teacher-actions">
-              <a className="btn" href="#/teacher">Start a lecture</a>
+              <a className="btn" href={liveAvailable || live ? '#/teacher/new' : '#/teacher'}>Start a lecture</a>
               <a className="link" href="#/demo?code=DB4K">See the teacher's screen</a>
             </div>
           </div>
