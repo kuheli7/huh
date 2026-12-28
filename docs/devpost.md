@@ -116,7 +116,7 @@ If fewer than 4 in 10 students who felt lost ever tap, I stop and rethink.
 
 Ideas for later, none of them built. [What's next](https://kuheli7.github.io/huh/#/next) shows the first two on one page with the other plans:
 
-- **What made it click?** A student who was lost and later gets the question right writes one line for those still stuck.
+- **What made it click?** When a student who was lost finally gets it, they can write one line about what helped, for classmates who are still stuck.
 - **Credit for helping.** A student who explains can choose to add a name or roll number that only the teacher sees. Only explanations that were verified, or that helped at least 3 classmates, would count, and the teacher decides what they're worth. Names would stay separate from taps. This needs teacher accounts and a database.
 - **The words before an alert,** kept as text beside the moment, with the teacher's permission. It would miss anything drawn on the board and could pick up students' voices.
 

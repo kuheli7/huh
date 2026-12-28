@@ -268,10 +268,10 @@ function DemoRoom({ code }: { code: string }) {
         ))}
       </div>
       <div className="frames" ref={frames}>
-        <Screen key={`phone-${session}`} phone title="Student's phone" onLoad={watchPhone}
+        <Screen key={`phone-${session}`} phone title="You: the student" onLoad={watchPhone}
           src={`${base}?frame=phone${serverQuery}#/class?code=${frameCode}`} />
         {board && <OnTheBoard board={board} />}
-        <Screen key={`teacher-${session}`} title="Teacher's laptop"
+        <Screen key={`teacher-${session}`} title="What your teacher sees"
           src={`${base}?frame=teacher${serverQuery}#/teacher${teacher?.over ? '/summary' : ''}?code=${frameCode}`} />
         <span className="message-dot" aria-hidden />
         <span className="message-ring" aria-hidden />
