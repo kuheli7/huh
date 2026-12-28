@@ -48,7 +48,7 @@ Confusion buttons already exist: Rain Classroom, [Understoodit](https://techcrun
 
 ## How I built it
 
-React and TypeScript. Every tap, explanation and answer is a command to one pure function, so the hosted demo and the WebSocket server (`npm run server`) run the same engine. The hosted demo lives in one browser: separate phones need the server, which I've only run on my own laptop, and teachers can't sign in yet. Classmates in the demo are synthetic and labelled. I used AI tools for the felt artwork.
+React and TypeScript. Every tap, explanation and answer is a command to one pure function, so the hosted demo and the WebSocket server (`npm run server`) run the same engine. The demo classes live in one browser. A class you start yourself runs on a small live server, so phones and laptops can join with a code, and the teacher can open their view on their own phone with a private key. I've tested that with separate browsers, not in a real room. It keeps classes in memory, so a restart clears them, and there are no teacher accounts yet. Classmates in the demo are synthetic and labelled. I used AI tools for the felt artwork and for the video's synthetic voice.
 
 A tap carries a random ID, never a name, and any count of lost students under 3 reads **A few**. That makes Huh name-free, not anonymous: in a small room, timing or wording can still give someone away. Photos and voice notes reach classmates only after the teacher verifies them.
 

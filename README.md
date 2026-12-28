@@ -55,7 +55,7 @@ For the full DB4K walkthrough, answer **Better now?** and let the clock advance 
 - The [alert](src/lib/lecture.ts) needs at least four students, 5% of the class and four times the usual level. Huh takes the median of two-minute counts ending before the current window starts and sets a minimum baseline of 1% of the class.
 - The [seeded simulator](src/lib/sim.ts) varies ability, topic difficulty, participation, stray taps and delays.
 - The hosted [demo](src/lib/store.ts) runs the engine in the browser with simulated latency. Tabs share state through `localStorage` and `BroadcastChannel`.
-- `npm run server` runs the same engine on a real [Node WebSocket server](server/index.ts) and sends each connection its role’s view.
+- Classes you start yourself run on a real [Node WebSocket server](server/index.ts), the same engine, so separate phones can join. It sends each connection only its role’s view. `npm run server` runs it locally.
 
 ## Privacy
 
@@ -112,12 +112,12 @@ To let phones join across devices, [configure the live server](server/README.md#
 
 ## What’s simulated
 
-The hosted demo runs in one browser. The phone and teacher panels share a simulated server with a short artificial delay. DB4K and LAB7 use scripted taps. ECO1 uses a seeded class. All supplied students, taps, explanations, helpful votes, recovery replies and evaluation data are synthetic. The clock runs fast (1 minute = 5 s by default), and the timeline's **After class**, **3 weeks later** and **Exam** stops advance the demo day.
+The hosted demo classes run in one browser. A class started with **Let students join from their own phones** runs on a free Render server instead: it can take about a minute to wake, holds classes in memory for up to a day and loses them if it restarts. The phone and teacher panels share a simulated server with a short artificial delay. DB4K and LAB7 use scripted taps. ECO1 uses a seeded class. All supplied students, taps, explanations, helpful votes, recovery replies and evaluation data are synthetic. The clock runs fast (1 minute = 5 s by default), and the timeline's **After class**, **3 weeks later** and **Exam** stops advance the demo day.
 
 AI image tools made the felt creature artwork.
 
 ## Next steps
 
-Run the short pilot (5 students and 1 teacher, from a two-page version of the [15-minute session](docs/user-study.md)), then a four-week crossover in two sections of one course, as described in the [write-up](docs/devpost.md). Test alert settings for small classes. Add teacher sign-in, host the server and connect exam dates to the course calendar. Then pilot Huh in one course and measure how soon teachers respond and how many saved moments students still mark fuzzy before the exam.
+Run the short pilot (5 students and 1 teacher, from a two-page version of the [15-minute session](docs/user-study.md)), then a four-week crossover in two sections of one course, as described in the [write-up](docs/devpost.md). Test alert settings for small classes. Add teacher sign-in, keep classes in a database so a restart can't clear them, and connect exam dates to the course calendar. Then pilot Huh in one course and measure how soon teachers respond and how many saved moments students still mark fuzzy before the exam.
 
 Built for ConstructEd 2026.

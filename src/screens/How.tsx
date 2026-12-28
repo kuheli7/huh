@@ -86,7 +86,7 @@ export default function How() {
             Tap “I’m lost” and the engine checks your tap and saves the topic and time.
             {live ? ' Your tap goes to the class server.' : <>
               The hosted demo runs the engine in your browser with simulated latency.
-              Run <code>npm run server</code> to use the same engine on a real WebSocket server.
+              A class you start yourself uses the same engine on a real WebSocket server.
             </>}
           </p>
           <Art name="mascot-peek" width={640} height={400} />
@@ -165,7 +165,7 @@ export default function How() {
         <section className="how-row">
           <h2>Next steps for real use</h2>
           <p>
-            Host the server with teacher sign-in and get exam dates from the LMS calendar.
+            Add teacher sign-in, keep classes in a database and get exam dates from the LMS calendar.
             Run a pilot in one course. Measure how much sooner teachers respond and whether fewer moments are still fuzzy before the exam.
           </p>
         </section>
