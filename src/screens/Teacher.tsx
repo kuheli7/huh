@@ -560,7 +560,9 @@ export function TeacherSummary({ compact = false }: { compact?: boolean }) {
           <h1>Revisit next class</h1>
           <p className="muted sum-sub" aria-live="polite">
             {title}{' '}
-            {v.over ? `${v.lostAnyLabel} of ${size} students got lost at least once.` : `Lecture still running, ${clockLabel(lecture, v.minute)}.`}
+            {v.over
+              ? size === 'a few' ? `${v.lostAnyLabel} got lost at least once.` : `${v.lostAnyLabel} of ${size} students got lost at least once.`
+              : `Lecture still running, ${clockLabel(lecture, v.minute)}.`}
           </p>
           <DemoTag simulated={v.simulated} />
           {revisit.length === 0 ? (
@@ -591,7 +593,7 @@ export function TeacherSummary({ compact = false }: { compact?: boolean }) {
         <aside className="sum-side" aria-label="This lecture at a glance">
           <Art name="mascot-book" className="sum-art" width={640} height={640} />
           <dl className="sum-stats">
-            <div><dt>Got lost at least once</dt><dd>{v.lostAnyLabel} <span>of {size}</span></dd></div>
+            <div><dt>Got lost at least once</dt><dd>{v.lostAnyLabel}{size !== 'a few' && <span> of {size}</span>}</dd></div>
             <div><dt>Topics to revisit</dt><dd>{revisit.length}</dd></div>
             <div><dt>Explanations to tick</dt><dd>{toTick}</dd></div>
           </dl>
