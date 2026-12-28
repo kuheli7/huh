@@ -23,11 +23,11 @@ Taps can't show who was lost and stayed quiet. At the end of every lecture, both
 2. What did you do: tap, save it just for yourself, ask someone, or nothing? (Without Huh: ask someone, or nothing.)
 3. If not, why not?
 
-The share of lost students who tapped comes from these slips, not from the app, and only from lectures that used Huh. **If fewer than 4 in 10 did, I stop and rethink.**
+The share of lost students who tapped comes from these slips, not from the app, and only from lectures that used Huh. I report it for each lecture, and count a private save apart from a tap. **If fewer than 4 in 10 did, I stop and rethink.**
 
 ## What the teacher does
 
-An observer sits in on two lectures per section and notes the time of each alert, what the teacher did in the next three minutes (went back, changed the example, carried on), and whether they thought the alert was right. The target is action on 7 in 10 alerts that call for it.
+An observer sits in on two lectures per section and notes the time of each alert, what the teacher did in the next three minutes (went back, changed the example, carried on), and whether they thought the alert was right. The target is action on 7 in 10 alerts that call for it. The observer also notes whether the teacher pressed **Going over it again**. In [my first live class](devpost.md#my-first-live-class) I explained the topic again both times and forgot the button both times, so nobody was asked "Better now?".
 
 ## Also counted
 
@@ -39,6 +39,8 @@ An observer sits in on two lectures per section and notes the time of each alert
 | Do classmates explain at all? | Topics that set off an alert and get an explanation before the next class | half |
 | Do they write questions? | Explained topics with a classmate's question the teacher verified | half |
 | What does it cost the teacher? | Minutes a week on setup and checking, from a diary | under 15 |
+
+A topic where everyone in class tapped is counted apart, because Huh has no classmate left to ask. That happened on one of the two topics in my first live class, so I also report how many topics needed the teacher to answer.
 
 ## What would change my mind
 

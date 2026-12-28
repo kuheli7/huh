@@ -32,11 +32,11 @@ After class, *Partial dependency* is waiting in **My moments**, with a classmate
 
 The same classmate suggested a practice question and added a picture of a marks table. The teacher presses **Verify both**, and the picture appears on my phone. The teacher's page also shows why the topic lost people, counted without names: *The example* 7, *Too fast* 4. The tip for next time: try a different example.
 
-Three weeks later my classmate's question comes first, and the explanation stays closed until I try or ask to see it. An order_items table is keyed by (order_id, product_id). Which column depends on only part of the key? I pick *quantity*. Wrong: quantity needs both. *product_name* needs only product_id. I try again and get it, but only my first try counts for the teacher.
+Three weeks later my classmate's question comes first, and the explanation stays closed until I try or ask to see it. An order_items table is keyed by (order_id, product_id). Which column depends on only part of the key? I pick *quantity*. Wrong: quantity needs both. *product_name* needs only product_id. I try again and get it, but only my first try counts for the teacher. In a live class, only a question the teacher wrote can explain each option. A classmate's question shows the right answer and their explanation.
 
 ## When I'm the only one lost
 
-Then there's no alert, and that's where a classmate matters most. In the [quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM), one student taps on *Median*. After class a classmate explains it: line the numbers up, then cross one off each end. I can read it straight away. Their question comes back to me once the teacher verifies it: *Four buses arrive 8, 2, 20 and 4 minutes late. What is the median delay?* If nobody explains a topic, the teacher sees it in a list and can answer it. And if nobody answers at all, the moment still comes back to me as a prompt: what was the key idea?
+Then there's no alert, and that's where a classmate matters most. In the [quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM), one student taps on *Median*. After class a classmate explains it: line the numbers up, cross one off each end until one or two are left, and average the two. I can read it straight away. Their question comes back to me once the teacher verifies it: *Four buses arrive 8, 2, 20 and 4 minutes late. What is the median delay?* If nobody explains a topic, the teacher sees it in a list and can answer it. And if nobody answers at all, the moment still comes back to me as a prompt: in one line, what was this about?
 
 ## What's new here
 
@@ -60,7 +60,7 @@ A moment comes back as a question because a week after studying, students who ha
 
 ## How I built it
 
-React and TypeScript. One pure function handles everything a class shares, so the demo in your browser and the live WebSocket server run the same code. The demo classes live in one browser. A class you start yourself runs on a small live server, so phones and laptops can join with a code or by scanning a QR code, and the teacher can open their view on their own phone with a private key. On my iPhone over mobile data, my tap showed up on the laptop, and the moment was still there after I closed Huh and opened it again. I haven't tried it in a real classroom. With 180 [scripted students](https://github.com/kuheli7/huh/blob/main/scripts/load.mjs) all tapping within 3 seconds, an earlier version kept the last one waiting up to 12 seconds, though I didn't keep that output. Now each class gets one combined update instead of one per tap, and the slowest took 0.6 seconds ([raw output](https://github.com/kuheli7/huh/blob/main/docs/load-test.md)).
+React and TypeScript. One pure function handles everything a class shares, so the demo in your browser and the live WebSocket server run the same code. The demo classes live in one browser. A class you start yourself runs on a small live server, so phones and laptops can join with a code or by scanning a QR code, and the teacher can open their view on their own phone with a private key. On my iPhone over mobile data, my tap showed up on the laptop, and the moment was still there after I closed Huh and opened it again. I haven't tried it in a real classroom. With 180 [scripted students](https://github.com/kuheli7/huh/blob/main/scripts/load.mjs) all tapping within 3 seconds, an earlier version kept the last one waiting up to 12 seconds, though I didn't keep that output. Now the server combines taps, so a class gets at most five updates a second, and the slowest took 0.6 seconds ([raw output](https://github.com/kuheli7/huh/blob/main/docs/load-test.md)).
 
 There's no login. Each browser keeps a random ID, and from the first tap a student's phone keeps its own copy of their moments, so practice still works after the server forgets the class. It will: classes live in memory, and a restart clears them. Safari can clear that copy after seven days of use without a visit to Huh, so a calendar reminder can carry the moment inside its link and bring the question back even on a wiped browser. The limits: a new phone starts empty, and without teacher accounts, a class the server has forgotten can't be reopened. Huh can also be added to a phone's home screen.
 
@@ -120,11 +120,11 @@ Then four weeks in two sections of one course, swapping which weeks use Huh, so 
 - 9 in 10 students signal without help, within 5 seconds of being asked
 - 9 in 10 say correctly who can see their tap
 - the teacher acts on 7 in 10 alerts that call for it
-- 3 in 10 students reopen a saved moment before the exam
+- 3 in 10 students who saved a moment reopen it before the exam
 - at least half of the topics that set off an alert get a classmate's explanation before the next class
 - at least half of explained topics get a classmate's question the teacher verifies
 
-If fewer than 4 in 10 students who felt lost ever tap, I stop and rethink.
+If fewer than 4 in 10 students who say they were lost tapped, I stop and rethink.
 
 Ideas for later, none of them built. [What's next](https://kuheli7.github.io/huh/#/next) shows the first two on one page with the other plans:
 
