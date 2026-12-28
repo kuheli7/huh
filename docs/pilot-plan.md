@@ -8,12 +8,12 @@ Two sections of one course, same teacher, same topics, four weeks. Each week one
 
 ## Main measure
 
-Seven days after each topic, both sections answer the same two new application questions on paper, and again three weeks after the topic. The questions are written before week 1 and never appear in Huh.
+Seven days after each topic, both sections answer the same two new application questions on paper. Three weeks after the topic they answer two different ones at the same level, because answering the first pair is practice in itself. A coin toss decides which pair comes first for each topic. All the questions are written before week 1 and never appear in Huh.
 
 - **Marking.** One point per correct answer, from an answer key fixed in advance. Someone who doesn't know which section used Huh marks them.
-- **Comparison.** The average score per topic, with Huh minus without. Every student present for the lecture counts, whether or not they tapped.
+- **Comparison.** The average share of questions right per topic, from 0 to 100%, with Huh minus without. Every student present for the lecture counts, whether or not they tapped.
 - **Missing answers.** An absent student is left out of that topic's average, not scored zero. I report how many are missing in each section. If the gap is over 10 percentage points, I say the comparison isn't reliable.
-- **Threshold.** 10 points higher after seven days is worth continuing. With two sections this can suggest an effect, not prove one.
+- **Threshold.** 10 percentage points higher after seven days is worth continuing. With two sections this can suggest an effect, not prove one. It also tests Huh as a whole: it can't say whether the teacher going back, the explanation or the practice made the difference.
 
 ## Finding the silent ones
 
@@ -36,12 +36,14 @@ An observer sits in on two lectures per section and notes the time of each alert
 | Can students signal unaided? | Tap within 5 seconds of being asked, no help | 9 in 10 |
 | Do they know who sees it? | Say correctly what the teacher sees | 9 in 10 |
 | Do they come back? | Reopen a saved moment before the exam | 3 in 10 |
-| Do classmates contribute? | Explained topics with a classmate's question the teacher verified | half |
+| Do classmates explain at all? | Topics that set off an alert and get an explanation before the next class | half |
+| Do they write questions? | Explained topics with a classmate's question the teacher verified | half |
 | What does it cost the teacher? | Minutes a week on setup and checking, from a diary | under 15 |
 
 ## What would change my mind
 
 - Scores no better after seven days: the practice questions aren't doing their job, so I'd change those before anything else.
+- Fewer than half of those topics get an explanation: classmates need a reason to write one, so credit for helping would come before anything else on the list.
 - Students lost but not tapping: the button isn't as safe as it looks.
 - More than one false alert every two lectures: I'd raise the threshold, or let the teacher turn the alert off and keep only the saved moments.
 

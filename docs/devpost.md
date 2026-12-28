@@ -2,7 +2,7 @@
 
 [Try the demo](https://kuheli7.github.io/huh/#/demo?code=DB4K) · [A quiet class, where a classmate writes the question](https://kuheli7.github.io/huh/#/demo?code=CALM) · [View the code](https://github.com/kuheli7/huh)
 
-**Try it first:** open [the demo](https://kuheli7.github.io/huh/#/demo?code=DB4K), press **I'm lost** on the phone, and watch the teacher's count go from 7 to 8.
+**Try it first:** open [the demo](https://kuheli7.github.io/huh/#/demo?code=DB4K), press **Join class** and wait 15 seconds. The teacher's count climbs to 7 of 32 and the lecture pauses for you. Press **I'm lost**: it becomes 8, enough for the alert.
 
 I'm lost in a lecture. I want to raise my hand, but I can't. By the exam I've forgotten where I got stuck.
 
@@ -38,6 +38,12 @@ Three weeks later my classmate's question comes first, and the explanation stays
 
 Then there's no alert, and that's where a classmate matters most. In the [quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM), one student taps on *Median*. After class a classmate explains it: line the numbers up, then cross one off each end. I can read it straight away. Their question comes back to me once the teacher verifies it: *Four buses arrive 8, 2, 20 and 4 minutes late. What is the median delay?* If nobody explains a topic, the teacher sees it in a list and can answer it.
 
+## What's new here
+
+The button isn't new, and neither are questions written by students. What I haven't found is the path between them: my tap becomes a classmate's explanation instead of an AI's, then a question the teacher has verified, then practice weeks later, with no slides or recording needed. The closest project I found, [I'm Lost](https://devpost.com/software/i-m-so-confused), adds an AI explanation and a practice question to each marked slide.
+
+Confusion buttons already exist in Rain Classroom, [Wooclap](https://docs.wooclap.com/en/articles/1268262-what-s-the-i-am-confused-button), [Understoodit](https://techcrunch.com/2012/05/02/understoodit-lets-students-voice-their-confusion-without-having-to-raise-their-hands/amp/), UMass Lowell's [Comprehension Clicker](https://www.uml.edu/News/stories/2026/comprehension-clicker.aspx) and Echo360's [Confusion Flag](https://support.echo360.com/hc/en-us/articles/11077695519885), whose [mobile app](https://support.echo360.com/hc/en-us/articles/11062577212685-EchoVideo-Using-Bookmarks-and-Confusion-Flags-in-the-Mobile-App) also saves the flag to the student's notes. In [PeerWise](https://peerwise.cs.auckland.ac.nz/docs/instructors/), students write questions with explanations for each other. [Tune In](https://devpost.com/software/tune-in-4nqw3h) and [EduPulse](https://devpost.com/software/edupulse-real-time-confusion-detection-ai-remediation) are hackathon projects close to this one. [Sources](https://github.com/kuheli7/huh/blob/main/docs/research.md)
+
 ## Why it matters
 
 In a survey of 417 undergraduates in large science classes at a US university, 47.7% said they never ask a question in class. Among those who rarely or never ask, 62% said worry about being judged puts them off ([Nadile et al., 2021](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0243731)).
@@ -48,17 +54,13 @@ It starts before college too. In a study of 1,092 sixth-graders, some avoided as
 
 So Huh isn't built for one country or one syllabus. A teacher types in their own topics, and students join in a browser with a code. The demo is a college lecture because that's the room I know. A school could use the same button if it allows phones or laptops in class, but I'd check consent and privacy rules for younger students first.
 
-A moment comes back as a question because a week after studying, students who had been tested remembered 61% of a passage, against 40% for those who reread it ([Roediger and Karpicke, 2006](https://source.washu.edu/2006/03/repeated-testtaking-better-for-retention-than-repeated-studying/)). The best gap grows with how long you need to remember ([Cepeda et al., 2006](https://www.yorku.ca/ncepeda/publications/CPVWR2006.html)), so a moment returns 3 days after the lecture, 3 weeks after, and 2 days before the exam, as far as the exam date allows. If I say it's still fuzzy, it's back in 2 days.
-
-Neither the button nor student-written questions are new. Confusion buttons include Rain Classroom, [Wooclap](https://docs.wooclap.com/en/articles/1268262-what-s-the-i-am-confused-button), [Understoodit](https://techcrunch.com/2012/05/02/understoodit-lets-students-voice-their-confusion-without-having-to-raise-their-hands/amp/), UMass Lowell's [Comprehension Clicker](https://www.uml.edu/News/stories/2026/comprehension-clicker.aspx) and Echo360's [Confusion Flag](https://support.echo360.com/hc/en-us/articles/11077695519885), whose [mobile app](https://support.echo360.com/hc/en-us/articles/11062577212685-EchoVideo-Using-Bookmarks-and-Confusion-Flags-in-the-Mobile-App) also saves the flag to the student's notes. In [PeerWise](https://peerwise.cs.auckland.ac.nz/docs/instructors/), students write questions with explanations for each other. Hackathon teams have built close relatives too: [I'm Lost](https://devpost.com/software/i-m-so-confused), which adds an AI explanation and a practice question to each marked slide, [Tune In](https://devpost.com/software/tune-in-4nqw3h) and [EduPulse](https://devpost.com/software/edupulse-real-time-confusion-detection-ai-remediation).
-
-What Huh adds is the path between them: my tap becomes a classmate's explanation instead of an AI's, then a question the teacher has verified, then practice weeks later, with no slides or recording needed. Two searches turned up no other tool that joins those steps, which doesn't prove there isn't one. [Sources](https://github.com/kuheli7/huh/blob/main/docs/research.md)
+A moment comes back as a question because a week after studying, students who had been tested remembered 61% of a passage, against 40% for those who reread it ([Roediger and Karpicke, 2006](https://source.washu.edu/2006/03/repeated-testtaking-better-for-retention-than-repeated-studying-research-shows/)). The best gap grows with how long you need to remember ([Cepeda et al., 2006](https://www.yorku.ca/ncepeda/publications/CPVWR2006.html)), so a moment returns 3 days after the lecture, 3 weeks after, and 2 days before the exam, as far as the exam date allows. If I say it's still fuzzy, it's back in 2 days, or sooner if the exam is close.
 
 ## How I built it
 
-React and TypeScript. Everything a class shares goes through one pure function, so the hosted demo and the WebSocket server (`npm run server`) run the same engine. The demo classes live in one browser. A class you start yourself runs on a small live server, so phones and laptops can join with a code or by scanning a QR code, and the teacher can open their view on their own phone with a private key. On my iPhone over mobile data, my tap showed up on the laptop, and the moment was still there after I closed Huh and opened it again. I haven't tried it in a real classroom. With 180 [scripted students](https://github.com/kuheli7/huh/blob/main/scripts/load.mjs) all tapping within 3 seconds, my first version kept the last one waiting 12 seconds. Now each class gets one combined update instead of one per tap, and the slowest took 0.6 seconds. 
+React and TypeScript. One pure function handles everything a class shares, so the demo in your browser and the live WebSocket server run the same code. The demo classes live in one browser. A class you start yourself runs on a small live server, so phones and laptops can join with a code or by scanning a QR code, and the teacher can open their view on their own phone with a private key. On my iPhone over mobile data, my tap showed up on the laptop, and the moment was still there after I closed Huh and opened it again. I haven't tried it in a real classroom. With 180 [scripted students](https://github.com/kuheli7/huh/blob/main/scripts/load.mjs) all tapping within 3 seconds, my first version kept the last one waiting 12 seconds. Now each class gets one combined update instead of one per tap, and the slowest took 0.6 seconds ([raw output](https://github.com/kuheli7/huh/blob/main/docs/load-test.md)).
 
-There's no login. Each browser keeps a random ID, and from the first tap a student's phone keeps its own copy of their moments, so practice still works after the server forgets the class. It will: classes live in memory, and a restart clears them. Safari can clear that copy after a week without a visit, so a calendar reminder can carry the moment inside its link and bring the question back even on a wiped browser. The limits: a new phone starts empty, and without teacher accounts nobody can reopen an old class. Huh can also be added to a phone's home screen.
+There's no login. Each browser keeps a random ID, and from the first tap a student's phone keeps its own copy of their moments, so practice still works after the server forgets the class. It will: classes live in memory, and a restart clears them. Safari can clear that copy after seven days of use without a visit to Huh, so a calendar reminder can carry the moment inside its link and bring the question back even on a wiped browser. The limits: a new phone starts empty, and without teacher accounts nobody can reopen an old class. Huh can also be added to a phone's home screen.
 
 Classmates in the demo are synthetic and labelled. I used AI coding tools to help build and test Huh, and AI tools for the felt artwork and the video's synthetic voice.
 
@@ -82,23 +84,24 @@ A teacher can lower the alert to 3 students. In a check I added afterwards, for 
 
 *Simple* fires at four students and 5% of the room. *Adaptive* also needs four times the class's usual level. *Fixed 20%* waits for a fifth of the room. In quiet rooms the first two do about the same. In a noisy test I added later, where students also tap for unrelated reasons, Simple raised five times as many false alerts, and its catch rate is inflated by stray taps. Huh's rule still missed the target I'd set: 0.54 false alerts a lecture, against 0.5. I chose fewer interruptions, on an untested guess that a teacher who gets false alarms stops looking. [Full results and limits](https://github.com/kuheli7/huh/blob/main/docs/evaluation-results.md)
 
-None of this shows that anyone learns more. I haven't tested whether students come back to these questions, or remember more because of them.
+None of this shows that anyone learns more. I haven't tested whether students come back to these questions, or remember more because of them. And in my simulated classes someone always explains. Real classmates might not bother without a reward.
 
 ## What I'd test next
 
 First, one-to-one: 5 students and 1 teacher, 6 to 8 minutes each, from a two-page script (the short version of the [15-minute session](https://github.com/kuheli7/huh/blob/main/docs/user-study.md)). I teach the marks-table example without pointing at the button and watch whether a student who feels lost taps, and whether they can say who sees it.
 
-Then four weeks in two sections of one course, swapping which weeks use Huh, so every topic is taught once with it and once without. A coin toss decides which section starts, and a short test first shows how the sections differ. The main measure: seven days after each topic, both sections answer the same new application questions, and I compare first-try scores topic by topic, then again after three weeks. I'd call 10 points higher worth continuing, and I'd report everyone who started, including those who skip the later questions. The [pilot plan](https://github.com/kuheli7/huh/blob/main/docs/pilot-plan.md) says who marks the answers, what happens to missing ones, and how a paper slip finds the students who were lost but never tapped. Other targets, written down with the teacher before the start:
+Then four weeks in two sections of one course, swapping which weeks use Huh, so every topic is taught once with it and once without. A coin toss decides which section starts, and a short test first shows how the sections differ. The main measure: seven days after each topic, both sections answer the same two new application questions, and I compare first-try scores topic by topic. After three weeks they get two different ones, because answering the first pair is practice in itself. I'd call 10 percentage points higher worth continuing, and I'd report everyone who started, including those who skip the later questions. The [pilot plan](https://github.com/kuheli7/huh/blob/main/docs/pilot-plan.md) says who marks the answers, what happens to missing ones, and how a paper slip finds the students who were lost but never tapped. Other targets, written down with the teacher before the start:
 
 - 9 in 10 students signal without help, in under 5 seconds
 - 9 in 10 say correctly who can see their tap
 - the teacher acts on 7 in 10 alerts that call for it
 - 3 in 10 students reopen a saved moment before the exam
+- at least half of the topics that set off an alert get a classmate's explanation before the next class
 - at least half of explained topics get a classmate's question the teacher verifies
 
 If fewer than 4 in 10 students who felt lost ever tap, I stop and rethink.
 
-Ideas for later, none of them built. [What's next](https://kuheli7.github.io/huh/#/next) shows them on one page with the other plans:
+Ideas for later, none of them built. [What's next](https://kuheli7.github.io/huh/#/next) shows the first two on one page with the other plans:
 
 - **What made it click?** A student who was lost and later gets the question right writes one line for those still stuck.
 - **Credit for helping.** A student who explains can choose to add a name or roll number that only the teacher sees. Only explanations that were verified, or that helped at least 3 classmates, would count, and the teacher decides what they're worth. Names would stay separate from taps. This needs teacher accounts and a database.
