@@ -8,8 +8,8 @@ import {
   type Command,
   type EngineState,
 } from './engine'
-import { alertMinutes, clockLabel, isClear, lostIn, nextDue, topicMoments, type Review } from './lecture'
-import { SCENARIOS } from './scenarios'
+import { alertMinutes, clockLabel, isClear, lostIn, nextDue, questionsFor, topicMoments, type Review } from './lecture'
+import { QUIET_CODE, SCENARIOS } from './scenarios'
 
 const ME = 'v-me1'
 const T0 = 1_000_000
@@ -232,6 +232,21 @@ describe('in class, the teacher can respond', () => {
   const ack = { type: 'ack', code } as const
   const reply = { type: 'better', code, anonId: ME, answer: 'yes' } as const
 
+  it('masks the number asked as well as the replies for a small poll', () => {
+    const code = 'POLL'
+    const state = run([
+      [{ type: 'create', code, lecture: DB.lecture, simulate: false, students: 30 }, T0],
+      [{ type: 'join', code, anonId: ME }, T0],
+      [{ type: 'clock', code, action: 'play' }, T0],
+      [{ type: 'tap', code, anonId: ME, id: 'one' }, T0],
+      [{ ...ack, code }, T0],
+      [{ ...reply, code }, T0 + 60_000],
+    ])
+    expect(teacherView(state, code, T0 + 60_000)?.recovery).toEqual({
+      askedLabel: 'A few', betterLabel: 'A few', stillLabel: '0',
+    })
+  })
+
   it('waits one lecture minute, asks only prior tappers and accepts one reply per ack', () => {
     const { s, now } = demoWithTap()
     expect(teacherView(s, code, now)?.recovery).toBeNull()
@@ -315,19 +330,21 @@ describe('revision questions', () => {
   })
 
   it('provides three options and feedback for each option on all six topics', () => {
-    const topics = Object.values(SCENARIOS).flatMap((sc) => sc.lecture.topics).filter((t) => t.check)
-    expect(topics.map((t) => [t.name, t.check!.options[t.check!.answer]])).toEqual([
+    const questions = Object.values(SCENARIOS).flatMap((sc) => sc.lecture.topics)
+      .flatMap((t) => questionsFor(t.check).map((check) => ({ name: t.name, check })))
+    expect(questions.map(({ name, check }) => [name, check.options[check.answer]])).toEqual([
       [topic, 'product_name'],
+      [topic, 'course_title'],
       ['Transitive dependency', 'Depot address'],
       ['BCNF', 'Room determines capacity'],
       ["Banker's algorithm", 'Grant both to A'],
       ['Cross-price elasticity', '−0.5'],
       ['Tax incidence', 'Buyers'],
     ])
-    for (const { check } of topics) {
-      expect(check!.options).toHaveLength(3)
-      expect(check!.why).toHaveLength(3)
-      expect(check!.why!.every((line) => line.trim())).toBe(true)
+    for (const { check } of questions) {
+      expect(check.options).toHaveLength(3)
+      expect(check.why).toHaveLength(3)
+      expect(check.why!.every((line) => line.trim())).toBe(true)
     }
   })
 
@@ -340,6 +357,7 @@ describe('revision questions', () => {
       [{ type: 'clock', code, action: 'end' }, now],
     ], s)
     const before = studentView(ended, code, ME, now)!
+    expect(before.moments[0].check?.question).toBe('An order_items table has the key (order_id, product_id). It also stores product_name and quantity. Which column depends on only part of the key?')
     expect(before.moments[0]).toMatchObject({ attempts: 0, lastCorrect: null, check: { options: expect.any(Array) } })
     expect(JSON.stringify(before)).not.toMatch(/"answer"|"why"/)
     for (const choice of [-1, 0.5, 3]) expect(reduce(ended, { ...answer, choice }, now).ok).toBe(false)
@@ -380,6 +398,36 @@ describe('revision questions', () => {
     expect(summary(retry)).toMatchObject({ answeredLabel: '14', firstCorrectLabel: '9', correctLabel: '11' })
   })
 
+  it('moves to a fresh question on day 21 and counts first tries per question', () => {
+    const { s, now } = demoWithTap()
+    const day3 = reduce(s, { type: 'day', code, day: 3 }, now).state
+    const moment = (state: EngineState) => studentView(state, code, ME, now)!.moments[0]
+    expect(moment(day3).check?.question).toContain('order_items')
+    const reviewed = run([
+      [{ ...answer, choice: 0 }, now], [answer, now],
+      [{ type: 'review', code, anonId: ME, topic, answer: 'yes' }, now],
+    ], day3)
+    expect(moment(reviewed)).toMatchObject({ nextDue: 21, attempts: 2, lastCorrect: true })
+    const later = reduce(reviewed, { type: 'day', code, day: 21 }, now).state
+    expect(moment(later)).toMatchObject({ due: true, attempts: 0, lastCorrect: null })
+    expect(moment(later).check?.question).toContain('course_enrolments')
+    expect(JSON.stringify(studentView(later, code, ME, now))).not.toMatch(/"answer"|"why"/)
+    const right = reduce(later, { ...answer, choice: 0 }, now)
+    expect(right.correct).toBe(true)
+    expect(moment(right.state).check?.why).toHaveLength(3)
+    expect(right.state.rooms[code].attempts?.map((a) => a.attempt)).toEqual([1, 2, 1])
+    expect(teacherView(right.state, code, now)!.revisit[0].questionResults).toMatchObject([
+      { answeredLabel: '14', firstCorrectLabel: '9' },
+      { answeredLabel: 'A few', firstCorrectLabel: 'A few' },
+    ])
+    // An older room only dates the self-rating, not the attempts.
+    for (const a of reviewed.rooms[code].attempts!) {
+      delete a.day
+      delete a.questionIndex
+    }
+    expect(moment(reduce(reviewed, { type: 'day', code, day: 21 }, now).state)).toEqual(moment(later))
+  })
+
   it('counts distinct students by their latest answer and keeps the self-rating separate', () => {
     const { s, now } = demoWithTap()
     let state = s
@@ -398,6 +446,24 @@ describe('revision questions', () => {
 })
 
 describe('coming back before the exam', () => {
+  it('keeps a private reason and a due recall moment even without an alert, check or classmates’ explanations', () => {
+    const code = QUIET_CODE
+    const saved = run([
+      [{ type: 'join', code, anonId: ME }, T0],
+      [{ type: 'tap', code, anonId: ME, id: 'tap' }, T0],
+      [{ type: 'reason', code, anonId: ME, id: 'tap', reason: 'example' }, T0],
+    ])
+    expect(teacherView(saved, code, T0)).toMatchObject({ size: 30, alert: false, reasons: null, lostLabel: 'A few' })
+    const later = reduce(saved, { type: 'day', code, day: 21 }, T0).state
+    expect(teacherView(later, code, T0)?.revisit).toEqual([])
+    const [moment] = studentView(later, code, ME, T0)!.moments
+    expect(moment).toMatchObject({ due: true, check: null, reason: 'example', explanations: [] })
+    expect(moment.topic.slide).toContain('middle')
+    const rated = reduce(later, { type: 'review', code, anonId: ME, topic: moment.topic.name, answer: 'fuzzy' }, T0)
+    expect(studentView(rated.state, code, ME, T0)?.moments[0]).toMatchObject({ due: false, nextDue: 23 })
+    expect(rated.state.rooms[code].attempts).toBeUndefined()
+  })
+
   const r = (day: number, answer: Review['answer']): Review => ({ anonId: ME, topic: 'BCNF', day, answer })
   const lecture = DB.lecture
 
@@ -459,6 +525,13 @@ describe('coming back before the exam', () => {
 
 describe('the simulated classes are consistent', () => {
   for (const sc of Object.values(SCENARIOS)) {
+    it(`${sc.code}: only classmates with a saved tap in the topic answer its check`, () => {
+      const moments = topicMoments(sc.lecture, sc.seedTaps, sc.sim.length + 1)
+      for (const attempt of sc.seedAttempts ?? []) {
+        expect(moments.find((m) => m.topic.name === attempt.topic)?.lost.has(attempt.anonId)).toBe(true)
+      }
+    })
+
     it(`${sc.code}: helpers were lost there, explainers were not`, () => {
       const lost = new Map(topicMoments(sc.lecture, sc.seedTaps, sc.sim.length + 1).map((m) => [m.topic.name, m.lost]))
       for (const e of sc.seedExplanations) {
@@ -523,6 +596,20 @@ describe('creating a lecture', () => {
     const result = reduce(state, { type: 'answer', code, anonId: ME, topic: 'Numbers', choice: 0 }, T0)
     expect(result.correct).toBe(true)
     expect(studentView(result.state, code, ME, T0)?.moments[0].check).toEqual(check)
+  })
+
+  it('accepts one to three questions and validates every key idea and question', () => {
+    const topic = { name: 'Numbers', start: 0, end: 50, slide: 'x'.repeat(160), check: [check, check, check] }
+    const submit = (fields: Partial<typeof topic>) => reduce(initialEngine(), {
+      type: 'create', code, simulate: false, students: 10,
+      lecture: { ...DB.lecture, code, topics: [{ ...topic, ...fields }] },
+    }, T0)
+    expect(submit({}).ok).toBe(true)
+    expect(submit({ check: [check] }).ok).toBe(true)
+    for (const slide of ['a\nb', '<b>idea</b>', 'x'.repeat(161)]) expect(submit({ slide }).ok).toBe(false)
+    for (const list of [[], [...topic.check, check], [check, { ...check, answer: -1 }]]) {
+      expect(submit({ check: list }).ok).toBe(false)
+    }
   })
 
   it('rejects malformed questions without creating a room', () => {

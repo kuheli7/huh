@@ -197,6 +197,24 @@ it('validates teacher questions on the wire and keeps the answer key out of publ
   expect(await s.command({ type: 'answer', code, anonId: 'visitor', topic: topic.name, choice: 1 })).toMatchObject({ correct: true })
 })
 
+it('validates key ideas and each question in a list before accepting a lecture', async () => {
+  const teacher = await connect()
+  const code = 'IDEA'
+  const check = { question: 'Which is even?', options: ['3', '4'], answer: 1 }
+  const topic = { name: 'Numbers', start: 0, end: 40, slide: 'Even numbers divide by two.', check: [check, check, check] }
+  const lecture = { ...SCENARIOS.LAB7.lecture, code, topics: [topic] }
+  const create = { type: 'create', code, lecture, simulate: false, students: 10 } as const
+  for (const invalid of [
+    { slide: 'x'.repeat(161) }, { slide: 'a\nb' }, { slide: '<b>idea</b>' },
+    { check: [] }, { check: [...topic.check, check] }, { check: [check, [check]] }, { check: [check, null] },
+  ]) {
+    const cmd = { ...create, lecture: { ...lecture, topics: [{ ...topic, ...invalid }] } }
+    teacher.send({ kind: 'command', ref: 5, cmd })
+    expect(await teacher.next('result')).toMatchObject({ ok: false, note: 'invalid command' })
+  }
+  expect((await teacher.command(create)).ok).toBe(true)
+})
+
 it('allows a full lecture of questions to exceed 4 KiB', async () => {
   const teacher = await connect()
   const code = 'MANY'

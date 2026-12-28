@@ -16,7 +16,7 @@ import { Art, Bell, Logo, ThemeToggle } from '../components/ui'
 import type { Command, ExplanationView, StudentMomentView, StudentView } from '../lib/engine'
 import { REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, type Reason } from '../lib/lecture'
 import { changeView } from '../lib/motion'
-import { setNote, useNote } from '../lib/notes'
+import { setNote, useNote, useRecall } from '../lib/notes'
 import { DEFAULT_CODE } from '../lib/scenarios'
 import {
   codeExists,
@@ -585,7 +585,8 @@ function MomentCard({ v, m, next }: { v: StudentView; m: StudentMomentView; next
         </p>
         {(m.clear || m.checks > 0) && <span className="chip">{m.clear ? 'Clear' : 'Still fuzzy'}</span>}
       </div>
-      {m.due && m.check ? (
+      {m.reason && <p>You said: {REASON_LABEL[m.reason].toLowerCase()}</p>}
+      {m.due ? (
         <details className="moment-details">
           <summary>Notes and explanations</summary>
           <MomentDetails v={v} m={m} />
@@ -595,15 +596,23 @@ function MomentCard({ v, m, next }: { v: StudentView; m: StudentMomentView; next
   )
 }
 
+function KeyIdea({ moment }: { moment: StudentMomentView }) {
+  const idea = moment.topic.slide?.trim()
+  if (idea) return <blockquote className="quote">{idea}</blockquote>
+  if (moment.explanations.length) return <h3>Classmate explanation</h3>
+  return <p className="muted">No key idea or explanation yet. Ask your teacher about this topic.</p>
+}
+
 function MomentDetails({ v, m }: { v: StudentView; m: StudentMomentView }) {
   const [more, setMore] = useState(false)
   const list = m.explanations
   return (
     <>
+      {v.over && !m.check && <KeyIdea moment={m} />}
       {!v.over ? (
         <p className="muted">Classmates explain it after class.</p>
       ) : list.length === 0 ? (
-        <p className="muted">No explanations yet.</p>
+        m.check && <p className="muted">No explanations yet.</p>
       ) : (
         <>
           {(more ? list : list.slice(0, 1)).map((e) => (
@@ -711,11 +720,11 @@ export function Review() {
   const hasMoments = v.moments.length > 0
 
   return (
-    <Shell v={v} tab="moments" band={<Art name="mascot-sit" className={current?.check ? 'band-art check-art' : 'band-art'} width={640} height={640} />}>
+    <Shell v={v} tab="moments" band={<Art name="mascot-sit" className={current ? 'band-art check-art' : 'band-art'} width={640} height={640} />}>
       <div className="stack">
         {current ? (
           <>
-            <h1>{current.check ? 'Quick check' : 'Makes sense now?'}</h1>
+            <h1>{current.check ? 'Quick check' : 'Quick recall'}</h1>
             <ReviewCard
               key={`${code}:${current.topic.name}:${v.day}:${current.checks}`}
               v={v}
@@ -760,6 +769,18 @@ export function Review() {
   )
 }
 
+function Recall({ code, moment, revealed }: { code: string; moment: StudentMomentView; revealed: boolean }) {
+  const [draft, edit] = useRecall(code, moment.topic.name, moment.nextDue)
+  if (revealed) return draft.trim() && <p className="muted">You wrote: {draft}</p>
+  return (
+    <label className="field">
+      Before you look: in one line, what was this about?
+      <input value={draft} maxLength={160} autoComplete="off" onChange={(e) => edit(e.target.value)} />
+      <span className="muted field-hint">Only on this device.</span>
+    </label>
+  )
+}
+
 function ReviewCard({
   v,
   current,
@@ -785,6 +806,11 @@ function ReviewCard({
   const feedback = useRef<HTMLElement>(null)
   const wasRevealed = useRef(revealed)
 
+  // The side-by-side guide only needs to know which controls are visible.
+  useEffect(() => {
+    if (window.parent !== window) window.dispatchEvent(new CustomEvent('huh:reveal', { detail: revealed }))
+  }, [revealed])
+
   // The tapped button disappears on both answer and retry. Keep the next step in reach.
   useLayoutEffect(() => {
     if (wasRevealed.current === revealed) return
@@ -800,7 +826,7 @@ function ReviewCard({
       <p className="muted">{agoLabel(v.day)}</p>
       {check ? (
         <p className="check-question" ref={question} tabIndex={-1}>{check.question}</p>
-      ) : current.topic.slide && <blockquote className="quote">{current.topic.slide}</blockquote>}
+      ) : <Recall code={v.code} moment={current} revealed={revealed} />}
       <div className={`student-reveal ${revealed ? 'revealed' : ''}`} aria-live={check ? undefined : 'polite'}>
         {check && !revealed ? (
           check.options.map((option, i) => (
@@ -817,12 +843,9 @@ function ReviewCard({
             </button>
           ))
         ) : !revealed ? (
-          <>
-            <p>Explain it to yourself first.</p>
-            <button type="button" className="btn ghost block" onClick={() => setShowExplanation(true)}>
-              Show the explanation
-            </button>
-          </>
+          <button type="button" className="btn block" onClick={() => setShowExplanation(true)}>
+            Show the key idea
+          </button>
         ) : (
           <>
             {check && (
@@ -840,12 +863,17 @@ function ReviewCard({
                 </ul>
               </>
             )}
+            {!check && (
+              <section ref={feedback} tabIndex={-1} className="check-result">
+                <KeyIdea moment={current} />
+              </section>
+            )}
             {top ? (
               <>
                 <p className="expl-line">{top.text}</p>
                 {top.checked && <span className="chip student-checked"><Check size={16} aria-hidden /> Checked by your teacher</span>}
               </>
-            ) : <p className="muted">No explanations yet.</p>}
+            ) : check && <p className="muted">No explanations yet.</p>}
             {note && (
               <p className="note">
                 <NotebookPen size={18} aria-hidden /> {note}
@@ -864,7 +892,7 @@ function ReviewCard({
                 Try again
               </button>
             )}
-            {check && <h3>Makes sense now?</h3>}
+            <h3>Makes sense now?</h3>
             <div className="row two">
               <button type="button" className="btn" disabled={sending} onClick={() => onAnswer('yes')}>
                 Yes

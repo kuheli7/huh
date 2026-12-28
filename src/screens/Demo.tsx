@@ -3,7 +3,7 @@ import { Logo, RollingCount, ThemeToggle } from '../components/ui'
 import { scenarioFor, type TeacherView } from '../lib/engine'
 import { shownCount } from '../lib/lecture'
 import { ease, reducedMotion } from '../lib/motion'
-import { SCENARIOS } from '../lib/scenarios'
+import { ALERT_DEMOS, QUIET_CODE, SCENARIOS } from '../lib/scenarios'
 import { go, myCode, myId, routeCode, setMyCode, useEngine, useNow, useServerLog, useStudentView, useTeacherView, type LogEntry } from '../lib/store'
 import { DemoClassSize, DemoControls } from './DemoBar'
 import { DemoGuide, TeacherResponse, TeacherSummary } from './Teacher'
@@ -171,14 +171,19 @@ export default function Demo() {
   const teacher = useTeacherView(code)
   const compact = useSyncExternalStore(subscribeWidth, () => narrow.matches)
   const [phonePath, setPhonePath] = useState('/class')
+  const [revealed, setRevealed] = useState(false)
 
   // Opening My moments changes only the phone's route, not the shared room.
   function watchPhone(frame: HTMLIFrameElement) {
     const phone = frame.contentWindow
     if (!phone) return
-    const update = () => setPhonePath(phone.location.hash.slice(1).split('?')[0])
+    const update = () => {
+      setPhonePath(phone.location.hash.slice(1).split('?')[0])
+      setRevealed(false)
+    }
     update()
     phone.addEventListener('hashchange', update)
+    phone.addEventListener('huh:reveal', (e) => setRevealed((e as CustomEvent<boolean>).detail))
   }
 
   return (
@@ -192,7 +197,7 @@ export default function Demo() {
         <ThemeToggle />
       </header>
       <div className="demo-scenarios" role="group" aria-label="Demo classes">
-        {Object.values(SCENARIOS).map((sc) => (
+        {ALERT_DEMOS.map((sc) => (
           <button
             key={sc.code}
             type="button"
@@ -209,8 +214,13 @@ export default function Demo() {
           </button>
         ))}
       </div>
-      <DemoControls key={code} full />
-      <p className="demo-guide" role="status"><DemoGuide student={student} teacher={teacher} phonePath={phonePath} /></p>
+      <div className="demo-actions">
+        <DemoControls key={code} full />
+        {code === QUIET_CODE ? <span className="demo-tag">{SCENARIOS[code].useCase}</span> : (
+          <a className="link" href={`#/demo?code=${QUIET_CODE}`} onClick={() => setMyCode(QUIET_CODE)}>Try a quiet class</a>
+        )}
+      </div>
+      <p className="demo-guide" role="status"><DemoGuide student={student} teacher={teacher} phonePath={phonePath} revealed={revealed} /></p>
       <div className="frames" ref={frames}>
         <figure className="frame phone">
           <iframe key={code} src={`${base}?frame=phone${serverQuery}#/class?code=${frameCode}`} title="Student's phone"

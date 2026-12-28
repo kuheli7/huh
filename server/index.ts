@@ -12,7 +12,7 @@ import {
   type Command,
   type Result,
 } from '../src/lib/engine'
-import { REASONS, validCheck } from '../src/lib/lecture'
+import { REASONS, validCheck, validSlide } from '../src/lib/lecture'
 
 type Watch = { role: 'teacher'; code: string } | { role: 'student'; code: string; anonId: string }
 type Fields = Record<string, unknown>
@@ -36,7 +36,7 @@ function validLecture(v: unknown) {
   if (!integer(v.length, 5, 240) || !Array.isArray(v.topics)) return false
   let end = 0
   for (const t of v.topics) {
-    if (!object(t) || !only(t, 'name', 'slide', 'start', 'end', 'check') || !string(t.name) || !string(t.slide)) return false
+    if (!object(t) || !only(t, 'name', 'slide', 'start', 'end', 'check') || !string(t.name) || !validSlide(t.slide)) return false
     if (t.check !== undefined && !validCheck(t.check)) return false
     // The engine uses topic names as keys in plain objects.
     if (Object.hasOwn(Object.prototype, t.name) || t.start !== end || !integer(t.end, end + 1, v.length)) return false
@@ -105,10 +105,11 @@ function authorized(cmd: Command, watch: Watch | undefined, identity: Watch | un
 
 const MESSAGE_LIMIT = 4096
 
-// A full set of topic questions can exceed 4 KiB. Only validated checks get extra space.
-function fitsWithChecks(msg: unknown, bytes: number) {
+// Only validated key ideas and checks get extra space beyond the ordinary frame limit.
+function fitsWithTopicContent(msg: unknown, bytes: number) {
   if (!object(msg) || msg.kind !== 'command' || !validCommand(msg.cmd) || msg.cmd.type !== 'create') return false
   for (const topic of msg.cmd.lecture.topics) {
+    bytes -= Buffer.byteLength(JSON.stringify(topic.slide))
     if (topic.check) bytes -= Buffer.byteLength(JSON.stringify(topic.check))
   }
   return bytes <= MESSAGE_LIMIT
@@ -189,7 +190,7 @@ export function startServer(port: number) {
         if (large) socket.close(1009)
         return
       }
-      if (large && !fitsWithChecks(msg, bytes)) {
+      if (large && !fitsWithTopicContent(msg, bytes)) {
         socket.close(1009)
         return
       }

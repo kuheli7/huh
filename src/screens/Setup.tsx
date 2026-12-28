@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type InputHTMLAttributes } from 'react'
 import { Art, Logo, ThemeToggle } from '../components/ui'
-import { CHECK_LIMITS, daysBetween, validCheck, type Check, type Lecture } from '../lib/lecture'
+import { CHECK_LIMITS, MAX_CHECKS, SLIDE_LIMIT, daysBetween, validCheck, validSlide, type Check, type Lecture } from '../lib/lecture'
 import { remote } from '../lib/remote'
 import { codeExists, dispatch, go, setMyCode } from '../lib/store'
 import './teacher.css'
@@ -25,7 +25,7 @@ function localDate(now: Date, days = 0) {
 
 type Field = 'course' | 'title' | 'room' | 'length' | 'examDate' | 'topics' | 'students'
 type Errors = Partial<Record<Field, string>>
-type Draft = { name: string; check?: Required<Check> }
+type Draft = { name: string; slide: string; questions: Required<Check>[] }
 
 function editTopics(previous: Draft[], text: string): Draft[] {
   // Keep one extra row so the form can flag a list beyond the twelve-topic limit.
@@ -36,25 +36,23 @@ function editTopics(previous: Draft[], text: string): Draft[] {
     const existing = previous.find((t) => t.name === name)
     if (existing) return existing
     if (previous.length === names.length && !names.includes(previous[i].name)) return { ...previous[i], name }
-    return { name }
+    return { name, slide: '', questions: [] }
   })
 }
 
-function TopicQuestion({ topic, index, error, update }: {
-  topic: Draft
-  index: number
+function TopicQuestion({ check, id, number, error, update }: {
+  check: Required<Check>
+  id: string
+  number: number
   error: boolean
   update: (check?: Required<Check>) => void
 }) {
-  const check = topic.check ?? { question: '', options: ['', '', ''], why: ['', '', ''], answer: -1 }
   function change(key: 'options' | 'why', i: number, text: string) {
     update({ ...check, [key]: check[key].map((s, j) => i === j ? text : s) })
   }
   return (
-    <details className="setup-question" id={`check-${index}`}>
-      <summary>
-        <strong>{topic.name}</strong> · {topic.check ? 'Edit question' : 'Add a question'}
-      </summary>
+    <details className="setup-question" id={id} open>
+      <summary>Question {number}</summary>
       <div className="setup-question-fields">
         <label className="setup-field">
           Question
@@ -75,14 +73,14 @@ function TopicQuestion({ topic, index, error, update }: {
               </label>
             </div>
             <label className="setup-toggle">
-              <input type="radio" name={`correct-${index}`} checked={check.answer === i}
+              <input type="radio" name={`correct-${id}`} checked={check.answer === i}
                 onChange={() => update({ ...check, answer: i })} />
               Option {i + 1} is correct
             </label>
           </div>
         ))}
         {error && <p className="setup-error" role="alert">Use plain text. Enter a question, three different options and one correct answer.</p>}
-        {topic.check && <button className="link" type="button" onClick={() => update()}>Remove question</button>}
+        <button className="link" type="button" onClick={() => update()}>Remove question</button>
       </div>
     </details>
   )
@@ -147,7 +145,7 @@ export default function Setup() {
     }
     setNote('')
     setErrors(problems)
-    const invalid = topics.findIndex((t) => t.check && !validCheck(t.check))
+    const invalid = topics.findIndex((t) => !validSlide(t.slide) || t.questions.some((q) => !validCheck(q)))
     setInvalidQuestion(invalid)
     const first = Object.keys(problems)[0]
     if (first) {
@@ -156,7 +154,12 @@ export default function Setup() {
       return
     }
     if (invalid !== -1) {
-      const details = form.querySelector<HTMLDetailsElement>(`#check-${invalid}`)!
+      if (!validSlide(topics[invalid].slide)) {
+        form.querySelector<HTMLInputElement>(`#slide-${invalid}`)?.focus()
+        return
+      }
+      const question = topics[invalid].questions.findIndex((q) => !validCheck(q))
+      const details = form.querySelector<HTMLDetailsElement>(`#check-${invalid}-${question}`)!
       details.open = true
       details.querySelector('input')?.focus()
       return
@@ -173,12 +176,12 @@ export default function Setup() {
       examDate,
       startHour: now.getHours(),
       startMin: now.getMinutes(),
-      topics: topics.map(({ name, check }, i) => ({
+      topics: topics.map(({ name, slide, questions }, i) => ({
         name,
-        check,
+        check: questions.length > 1 ? questions : questions[0],
         start: Math.round(i * length / topics.length),
         end: Math.round((i + 1) * length / topics.length),
-        slide: '',
+        slide: slide.trim(),
       })),
     }
 
@@ -248,13 +251,38 @@ export default function Setup() {
               />
               {errors.topics && <p className="setup-error" id="topics-error" role="alert">{errors.topics}</p>}
             </div>
-            {topics.slice(0, 12).map((topic, index) => (
-              <TopicQuestion key={index} topic={topic} index={index} error={invalidQuestion === index}
-                update={(check) => {
-                  setTopics(topics.map((t, i) => i === index ? { ...t, check } : t))
-                  if (invalidQuestion === index) setInvalidQuestion(-1)
-                }} />
-            ))}
+            {topics.slice(0, 12).map((topic, index) => {
+              function update(changes: Partial<Draft>) {
+                setTopics(topics.map((t, i) => i === index ? { ...t, ...changes } : t))
+                if (invalidQuestion === index) setInvalidQuestion(-1)
+              }
+              const slideError = invalidQuestion === index && !validSlide(topic.slide)
+              return (
+                <section key={index} className="setup-topic">
+                  <h2 className="h3">{topic.name}</h2>
+                  <label className="setup-field">
+                    Key idea (optional)
+                    <input id={`slide-${index}`} value={topic.slide} maxLength={SLIDE_LIMIT} aria-invalid={slideError}
+                      onChange={(e) => update({ slide: e.target.value })} />
+                  </label>
+                  {slideError && <p className="setup-error" role="alert">Use one line of plain text.</p>}
+                  {topic.questions.map((q, j) => (
+                    <TopicQuestion key={j} check={q} id={`check-${index}-${j}`} number={j + 1}
+                      error={invalidQuestion === index && !validCheck(q)}
+                      update={(next) => update({ questions: next
+                        ? topic.questions.map((old, k) => k === j ? next : old)
+                        : topic.questions.filter((_, k) => k !== j) })} />
+                  ))}
+                  {topic.questions.length < MAX_CHECKS && (
+                    <button type="button" className="link" onClick={() => update({
+                      questions: [...topic.questions, { question: '', options: ['', '', ''], why: ['', '', ''], answer: -1 }],
+                    })}>
+                      {topic.questions.length ? 'Add another question' : 'Add a question'}
+                    </button>
+                  )}
+                </section>
+              )
+            })}
             <div className="setup-simulation">
               <label className="setup-toggle">
                 <input type="checkbox" checked={simulate} onChange={(event) => setSimulate(event.target.checked)} />

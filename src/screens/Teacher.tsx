@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Art, Logo, RollingCount, ThemeToggle } from '../components/ui'
 import type { Command, RevisitView, StudentView, TeacherView } from '../lib/engine'
 import { ease, reducedMotion } from '../lib/motion'
-import { SCENARIOS } from '../lib/scenarios'
+import { QUIET_CODE, SCENARIOS } from '../lib/scenarios'
 import {
   DETECTOR,
   PRIVACY_FLOOR,
@@ -219,28 +219,39 @@ function canRespond(v: TeacherView) {
 }
 
 // Keep the demo's prompt in sync with the action on both teacher layouts.
-export function DemoGuide({ student, teacher, phonePath }: {
+export function DemoGuide({ student, teacher, phonePath, revealed }: {
   student: StudentView | null
   teacher: TeacherView | null
   phonePath: string
+  revealed?: boolean
 }) {
   if (!student?.isJoined) return 'Join the class'
   if (student.over) {
-    const moment = student.moments.find((m) => m.check)
-    if (!moment) return 'Restart and tap I’m lost to save a question'
-    if (moment.attempts) return 'See Right first time in the teacher summary'
+    const moment = student.moments.find((m) => m.due) ?? student.moments[0]
+    if (!moment) return 'Restart and tap I’m lost to save a moment'
+    if (moment.checks && !moment.due) {
+      return moment.check ? 'See Right first time in the teacher summary' : 'Review saved. Only you see your recall line.'
+    }
+    if (moment.due && phonePath === '/review') {
+      if (!moment.check) return revealed ? 'Answer Makes sense now?' : 'Write one line, then tap Show the key idea'
+      if (!moment.attempts || revealed === false) return 'Answer the question on the phone'
+      return moment.lastCorrect ? 'Answer Makes sense now?' : 'Read why, then Try again'
+    }
     const row = teacher?.revisit.find((m) => m.topic.name === moment.topic.name)
     const explanations = row?.explanations.filter((e) => !e.hidden) ?? []
+    const rollNo = explanations.find((e) => e.id === 'db-x2')
+    if (rollNo && !rollNo.checked) return 'Tick Correct on the roll no explanation'
     if (explanations.length && !explanations.some((e) => e.checked)) return 'Tick Correct in Revisit next class'
     if (phonePath !== '/moments' && phonePath !== '/review') return 'Open My moments on the phone'
-    if (student.day < 21) return 'Tap Jump 3 weeks'
-    return phonePath === '/review' ? 'Answer the question on the phone' : 'Tap Check now on the phone'
+    return moment.due ? 'Tap Check now on the phone' : 'Tap Jump 3 weeks'
   }
   if (student.askBetter) return 'Answer Better now? on the phone'
   if (student.holding) return "Tap I'm lost now"
+  if (student.code === QUIET_CODE && student.lastTap) return 'No alert. Your moment is saved. Tap Jump 3 weeks'
   if (teacher && canRespond(teacher)) return 'The alert fired. Tap Going over it again'
-  if (teacher?.recovery) return teacher.acked ? 'Watch the replies on the teacher screen' : 'Tap End class'
-  if (!student.running) return 'Play the lecture clock'
+  if (teacher?.recovery && !teacher.acked) return 'Tap End class'
+  if (!student.running) return 'Press play to continue'
+  if (teacher?.recovery) return 'Watch the replies on the teacher screen'
   if (student.lastTap) return 'Watch the count on the teacher screen'
   const holdAt = SCENARIOS[student.code]?.holdAt
   return holdAt !== undefined && student.minute < holdAt ? 'Wait for the demo to pause' : "Tap I'm lost now"
@@ -275,7 +286,8 @@ export function TeacherResponse({ v }: { v: TeacherView }) {
       )}
       {recovery && (
         <p className="t-recovery" aria-live="polite" aria-atomic="true">
-          <strong><RollingCount label={recovery.betterLabel} /></strong> say it's clearer,{' '}
+          Asked <strong>{recovery.askedLabel.toLowerCase()}</strong> who tapped recently:{' '}
+          <strong><RollingCount label={recovery.betterLabel.toLowerCase()} /></strong> clearer,{' '}
           <strong><RollingCount label={recovery.stillLabel.toLowerCase()} /></strong> still lost
         </p>
       )}
@@ -421,9 +433,12 @@ function RevisitRow({ m, lecture, size, send, initiallyOpen }: RevisitRowProps) 
         <span>at {clockLabel(lecture, m.at)}</span>
         <span>{shownCount(explanations.length)} explanations</span>
         {m.fuzzyLabel && <span className="fuzzy">{m.fuzzyLabel} still fuzzy</span>}
-        {m.answeredLabel && m.answeredLabel !== '0' && (
-          <span>Right first time: <strong><RollingCount label={m.firstCorrectLabel.toLowerCase()} /></strong> of <RollingCount label={m.answeredLabel.toLowerCase()} /></span>
-        )}
+        {m.questionResults.map((result, i) => result.answeredLabel !== '0' && (
+          <span key={i}>
+            {m.questionResults.length > 1 && `Question ${i + 1} · `}
+            Right first time: <strong><RollingCount label={result.firstCorrectLabel.toLowerCase()} /></strong> of <RollingCount label={result.answeredLabel.toLowerCase()} />
+          </span>
+        ))}
       </p>
       {open && (
         <div className="rv-more">

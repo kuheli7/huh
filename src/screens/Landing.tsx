@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Art, Bell, Logo, RollingCount, ThemeToggle } from '../components/ui'
 import { initialEngine, reduce, teacherView } from '../lib/engine'
-import { clockLabel, perMinute } from '../lib/lecture'
-import { SCENARIOS } from '../lib/scenarios'
+import { clockLabel, perMinute, questionsFor } from '../lib/lecture'
+import { ALERT_DEMOS, SCENARIOS } from '../lib/scenarios'
 import { DemoClassSize } from './DemoBar'
 import './landing.css'
 
@@ -21,7 +21,7 @@ function lecturePreview() {
 const { before, preview } = lecturePreview()
 const explanation = preview.revisit[0].explanations[0]
 const checkTopic = SCENARIOS.DB4K.lecture.topics.find((t) => t.name === 'Partial dependency')
-const check = checkTopic?.check
+const [check] = questionsFor(checkTopic?.check)
 const taps = preview.bars.map(({ count }) => count === 'few' ? 1 : count)
 const peak = Math.max(...taps)
 
@@ -132,8 +132,8 @@ export default function Landing() {
                 </div>
                 {check && (
                   <div className="landing-answers">
-                    {check.options.slice(0, 2).map((option, i) => (
-                      <span key={option} className={i === check.answer ? 'btn' : 'btn ghost'}>{option}</span>
+                    {check.options.slice(0, 2).map((option) => (
+                      <span key={option} className="btn ghost">{option}</span>
                     ))}
                   </div>
                 )}
@@ -146,7 +146,7 @@ export default function Landing() {
         <section className="landing-classes">
           <h2>One button, any size of class</h2>
           <div className="landing-scenarios">
-            {Object.values(SCENARIOS).map(({ code, lecture, useCase }) => (
+            {ALERT_DEMOS.map(({ code, lecture, useCase }) => (
               <article key={code} className="card">
                 <h3>{lecture.course}: {lecture.title}</h3>
                 <DemoClassSize code={code} />

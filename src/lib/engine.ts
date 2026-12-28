@@ -14,6 +14,7 @@ import {
   myMoments,
   nextDue,
   perMinute,
+  questionsFor,
   reasonsIn,
   revisitList,
   shownCount,
@@ -21,6 +22,7 @@ import {
   thresholdAt,
   topicAt,
   validCheck,
+  validSlide,
   visibleTaps,
   windowSeries,
   type Attempt,
@@ -167,6 +169,22 @@ function askBetter(room: Room, anonId: string, minute: number): boolean {
   return poll.asked.includes(anonId) && !poll.replies.some((r) => r.anonId === anonId)
 }
 
+// Advance on a later visit, never on a retry. Skipping day 3 still leaves the
+// first question for day 21. A review also dates attempts saved before day tracking.
+function practiceFor(sc: Scenario, room: Room, anonId: string, topic: string, day: number) {
+  const questions = questionsFor(sc.lecture.topics.find((t) => t.name === topic)?.check)
+  const mine = (entry: Review | Attempt) => entry.anonId === anonId && entry.topic === topic
+  const reviews = room.reviews.filter(mine)
+  const history = (room.attempts ?? []).filter(mine)
+  const priorDays = new Set<number>()
+  for (const entry of [...reviews, ...history]) {
+    if (entry.day !== undefined && entry.day < day) priorDays.add(entry.day)
+  }
+  const questionIndex = questions.length ? priorDays.size % questions.length : 0
+  const attempts = history.filter((a) => (a.questionIndex ?? 0) === questionIndex)
+  return { reviews, check: questions[questionIndex], questionIndex, attempts }
+}
+
 // ---------- Commands ----------
 
 export type Command =
@@ -211,6 +229,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
     if (SCENARIOS[code] || state.custom[code]) return no(state, 'code already in use')
     const lecture = { ...cmd.lecture, code }
     if (!lecture.topics.length || lecture.length < 5 || lecture.length > 240) return no(state, 'lecture needs topics and 5 to 240 minutes')
+    if (lecture.topics.some((t) => !validSlide(t.slide))) return no(state, 'Invalid key idea.')
     if (lecture.topics.some((t) => t.check !== undefined && !validCheck(t.check))) return no(state, 'Invalid revision question.')
     const custom = { lecture, simulate: cmd.simulate, students: Math.max(1, Math.min(400, Math.round(cmd.students))) }
     return ok({ ...state, custom: { ...state.custom, [code]: custom } }, `created lecture ${code}`)
@@ -294,15 +313,15 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
     }
 
     case 'answer': {
-      const check = sc.lecture.topics.find((t) => t.name === cmd.topic)?.check
+      const day = effectiveDay(lecture, room, now)
+      const { check, questionIndex, attempts: previous } = practiceFor(sc, room, cmd.anonId, cmd.topic, day)
       if (!check) return no(state, 'no question for this topic')
       if (!room.taps.some((t) => t.anonId === cmd.anonId && topicAt(lecture, t.minute).name === cmd.topic)) {
         return no(state, 'this topic is not in your moments')
       }
       if (!Number.isInteger(cmd.choice) || cmd.choice < 0 || cmd.choice >= check.options.length) return no(state, 'choose a listed option')
       const correct = cmd.choice === check.answer
-      const previous = room.attempts?.filter((a) => a.anonId === cmd.anonId && a.topic === cmd.topic).length ?? 0
-      const attempt = { anonId: cmd.anonId, topic: cmd.topic, choice: cmd.choice, correct, attempt: previous + 1 }
+      const attempt = { anonId: cmd.anonId, topic: cmd.topic, day, questionIndex, choice: cmd.choice, correct, attempt: previous.length + 1 }
       const attempts = [...(room.attempts ?? []), attempt]
       return { ...put({ ...room, attempts }, 'answer recorded'), correct }
     }
@@ -433,7 +452,13 @@ function base(sc: Scenario, room: Room, now: number): Base {
   }
 }
 
-export interface RevisitView {
+interface AnswerCounts {
+  answeredLabel: string
+  firstCorrectLabel: string
+  correctLabel: string
+}
+
+export interface RevisitView extends AnswerCounts {
   topic: Topic
   peakLabel: string
   at: number
@@ -441,9 +466,7 @@ export interface RevisitView {
   marked: boolean
   explanations: ExplanationView[]
   fuzzyLabel: string | null
-  answeredLabel: string
-  firstCorrectLabel: string
-  correctLabel: string
+  questionResults: AnswerCounts[]
 }
 
 export interface TeacherView extends Base {
@@ -483,12 +506,12 @@ function recoveryView(sc: Scenario, room: Room, minute: number): TeacherView['re
   }
 }
 
-function answerCounts(sc: Scenario, room: Room, topic: string, day: number) {
+function answerCounts(sc: Scenario, room: Room, topic: string, day: number, questionIndex: number): AnswerCounts {
   // Keep simulated and real students distinct even if their ids happen to match.
   const latest = new Map<string, boolean>()
   let firstCorrect = 0
   function count(a: Attempt, id: string) {
-    if (a.topic !== topic || (a.day !== undefined && day < a.day)) return
+    if (a.topic !== topic || (a.questionIndex ?? 0) !== questionIndex || (a.day !== undefined && day < a.day)) return
     const first = a.attempt === undefined ? !latest.has(id) : a.attempt === 1
     if (first && a.correct) firstCorrect++
     latest.set(id, a.correct)
@@ -500,6 +523,14 @@ function answerCounts(sc: Scenario, room: Room, topic: string, day: number) {
     firstCorrectLabel: shownCount(firstCorrect),
     correctLabel: shownCount([...latest.values()].filter(Boolean).length),
   }
+}
+
+function topicResults(sc: Scenario, room: Room, topic: string, day: number) {
+  const questions = questionsFor(sc.lecture.topics.find((t) => t.name === topic)?.check)
+  const questionResults = questions.map((_, i) => answerCounts(sc, room, topic, day, i))
+  // Keep the original labels for clients that show just one result.
+  const latest = questionResults.findLast((q) => q.answeredLabel !== '0') ?? questionResults[0]
+  return { questionResults, ...(latest ?? { answeredLabel: '0', firstCorrectLabel: '0', correctLabel: '0' }) }
 }
 
 export function teacherView(state: EngineState, code: string, now: number): TeacherView | null {
@@ -537,7 +568,7 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
       alerted: m.alerted,
       marked: room.marks.includes(m.topic.name),
       explanations: explanationsFor(exps, m.topic.name),
-      ...answerCounts(sc, room, m.topic.name, b.day),
+      ...topicResults(sc, room, m.topic.name, b.day),
       fuzzyLabel: fuzzyCount(room, m.topic.name) ? shownCount(fuzzyCount(room, m.topic.name)) : null,
     })),
     lostAnyLabel: shownCount(new Set(taps.map((t) => t.anonId)).size),
@@ -548,6 +579,7 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
 export interface StudentMomentView {
   topic: Topic
   minute: number
+  reason?: Reason
   explanations: ExplanationView[]
   due: boolean
   clear: boolean
@@ -583,13 +615,12 @@ export function studentView(state: EngineState, code: string, anonId: string, no
   const exps = explanationViews(sc, room, anonId).filter((e) => !e.hidden && !e.mine)
   const prompt = b.over ? explainPrompt(b.lecture, taps, allExplanations(sc, room), anonId, b.size) : undefined
   const moments = myMoments(b.lecture, taps, anonId).map((m) => {
-    const reviews = room.reviews.filter((r) => r.anonId === anonId && r.topic === m.topic.name)
+    const { reviews, check, attempts } = practiceFor(sc, room, anonId, m.topic.name, b.day)
     const due = nextDue(b.lecture, reviews)
-    const attempts = (room.attempts ?? []).filter((a) => a.anonId === anonId && a.topic === m.topic.name)
-    const check = sc.lecture.topics.find((t) => t.name === m.topic.name)?.check
     return {
       topic: m.topic,
       minute: m.minute,
+      reason: m.reason,
       explanations: b.over ? explanationsFor(exps, m.topic.name) : [],
       due: due !== null && due <= b.day,
       clear: isClear(reviews),

@@ -1,5 +1,5 @@
 // The demo classes. All students, taps, explanations and answers here are made up.
-import type { Attempt, Explanation, Lecture, Reason, Tap } from './lecture'
+import { questionsFor, type Attempt, type Explanation, type Lecture, type Reason, type Tap } from './lecture'
 import { rng, simulateClass, type SimConfig } from './sim'
 
 export interface Scenario {
@@ -22,12 +22,14 @@ function taps(rows: [string, number, Reason?][], prefix: string): Tap[] {
   return rows.map(([anonId, minute, reason], i) => ({ id: `${prefix}-${i}`, anonId, minute, reason }))
 }
 
-function demoAttempts(lecture: Lecture, taps: Tap[], seed: number, lostBy?: Map<string, Set<string>>): Attempt[] {
+function demoAttempts(lecture: Lecture, taps: Tap[], seed: number): Attempt[] {
   const random = rng(seed)
   const attempts: Attempt[] = []
-  for (const { name: topic, start, end, check } of lecture.topics) {
+  for (const { name: topic, start, end, check: questions } of lecture.topics) {
+    // Each simulated student comes back on just one day, so gets the first question.
+    const [check] = questionsFor(questions)
     if (!check) continue
-    const lost = lostBy?.get(topic) ?? new Set(taps.filter((t) => t.minute >= start && t.minute < end).map((t) => t.anonId))
+    const lost = new Set(taps.filter((t) => t.minute >= start && t.minute < end).map((t) => t.anonId))
     // Randomise who gets each outcome, with stable proportions even in the small lab.
     const students = [...lost].map((anonId) => ({ anonId, rank: random() })).sort((a, b) => a.rank - b.rank)
     const wrong = Math.round(students.length * 0.3)
@@ -70,16 +72,28 @@ const DBMS = demoLecture({
     { name: '1NF', start: 16, end: 20, slide: 'Every cell holds one value.' },
     {
       name: 'Partial dependency', start: 20, end: 30, slide: 'A non-key column depends on only part of a composite key.',
-      check: {
-        question: 'An order_items table has the key (order_id, product_id). It also stores product_name, quantity and order_date. Which column depends on only part of the key?',
-        options: ['quantity', 'product_name', 'None of them'],
-        answer: 1,
-        why: [
-          'Not partial. Quantity needs both: the same product can be ordered in different amounts on different orders.',
-          'Partial. The name depends on product_id alone, whatever order it is in. order_date is partial too: it depends on order_id alone.',
-          'Two of them depend on only one part of the key.',
-        ],
-      },
+      check: [
+        {
+          question: 'An order_items table has the key (order_id, product_id). It also stores product_name and quantity. Which column depends on only part of the key?',
+          options: ['quantity', 'product_name', 'None of them'],
+          answer: 1,
+          why: [
+            'Quantity needs both. The same product can be ordered in different amounts on different orders.',
+            'Partial. The name depends on product_id alone, whatever order it is in.',
+            'One column depends on product_id alone.',
+          ],
+        },
+        {
+          question: 'A course_enrolments table has the key (student_id, course_id). It also stores course_title and grade. Which column depends on only part of the key?',
+          options: ['course_title', 'grade', 'Both columns'],
+          answer: 0,
+          why: [
+            'The course ID alone gives the title for every student on the course.',
+            'A grade belongs to one student in one course. It needs both IDs.',
+            'Only the title stays the same for every student on a course.',
+          ],
+        },
+      ],
     },
     {
       name: 'Transitive dependency', start: 30, end: 42, slide: 'A non-key column depends on another non-key column.',
@@ -319,7 +333,7 @@ function hallScenario(): Scenario {
     lecture: HALL,
     sim: sim.ids,
     seedTaps: sim.taps,
-    seedAttempts: demoAttempts(HALL, sim.taps, HALL_SIM.seed + 2, sim.lostBy),
+    seedAttempts: demoAttempts(HALL, sim.taps, HALL_SIM.seed + 2),
     seedExplanations: generatedExplanations(
       [
         {
@@ -343,6 +357,9 @@ function hallScenario(): Scenario {
     autoStart: true,
   }
 }
+
+// A quiet room has classmates but no planted confusion, answers or explanations.
+export const QUIET_CODE = 'CALM'
 
 export const SCENARIOS: Record<string, Scenario> = {
   DB4K: {
@@ -372,8 +389,29 @@ export const SCENARIOS: Record<string, Scenario> = {
     autoStart: true,
   },
   ECO1: hallScenario(),
+  [QUIET_CODE]: {
+    code: QUIET_CODE,
+    useCase: 'A class of 30. Only you tap.',
+    lecture: {
+      code: QUIET_CODE, course: 'Statistics', title: 'Averages', room: 'Room 12',
+      startHour: 11, length: 30, date: '2026-12-28', examDate: '2027-01-22',
+      topics: [
+        { name: 'Mean', start: 0, end: 10, slide: 'Add the values and divide by how many there are.' },
+        { name: 'Median', start: 10, end: 20, slide: 'Sort the values and take the middle one. If there are two middle values, take their mean.' },
+        { name: 'Mode', start: 20, end: 30, slide: 'The mode is the value that appears most often.' },
+      ],
+    },
+    sim: ids(29),
+    seedTaps: [],
+    seedExplanations: [],
+    startMinute: 14,
+    holdAt: 14,
+    msPerMinute: 5000,
+    autoStart: true,
+  },
 }
 
+export const ALERT_DEMOS = [SCENARIOS.DB4K, SCENARIOS.LAB7, SCENARIOS.ECO1]
 export const DEFAULT_CODE = 'DB4K'
 
 // ---------- Lectures a teacher creates ----------

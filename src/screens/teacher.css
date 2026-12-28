@@ -605,8 +605,13 @@
   gap: 6px;
 }
 
-.setup-question {
+.setup-topic {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
   min-width: 0;
+  overflow-wrap: anywhere;
+  padding-top: 14px;
   border-top: 1px solid var(--line);
 }
 
@@ -616,17 +621,13 @@
   color: var(--ink-2);
 }
 
-.setup-question summary strong {
-  color: var(--ink);
-}
-
 .setup-question-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
-.setup-question-fields .link {
+.setup-topic .link {
   justify-self: start;
 }
 

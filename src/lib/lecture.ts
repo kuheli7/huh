@@ -18,13 +18,19 @@ export interface Check {
 }
 
 export const CHECK_LIMITS = { question: 240, option: 100, why: 160 }
+export const SLIDE_LIMIT = 160
+export const MAX_CHECKS = 3
 
 function plainLine(text: unknown, max: number, optional = false): text is string {
   return typeof text === 'string' && text.length <= max && (optional || !!text.trim()) &&
     !/[\p{Cc}\p{Zl}\p{Zp}]|<[^>]*>/u.test(text)
 }
 
-export function validCheck(value: unknown): value is Check {
+export function validSlide(value: unknown): value is string {
+  return plainLine(value, SLIDE_LIMIT, true)
+}
+
+function validQuestion(value: unknown): value is Check {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   if (Object.keys(value).some((key) => !['question', 'options', 'answer', 'why'].includes(key))) return false
   const { question, options, answer, why } = value as Partial<Check>
@@ -37,12 +43,21 @@ export function validCheck(value: unknown): value is Check {
   return new Set(options.map((s) => s.trim())).size === options.length
 }
 
+export function validCheck(value: unknown): value is Check | Check[] {
+  if (!Array.isArray(value)) return validQuestion(value)
+  return value.length > 0 && value.length <= MAX_CHECKS && Array.from(value).every(validQuestion)
+}
+
+export function questionsFor(check: Topic['check']): Check[] {
+  return Array.isArray(check) ? check : check ? [check] : []
+}
+
 export interface Topic {
   name: string
   start: number // minute from the start of the lecture, inclusive
   end: number // exclusive
   slide: string // the line on the slide at that point
-  check?: Check
+  check?: Check | Check[]
 }
 
 export interface Lecture {
@@ -86,7 +101,8 @@ export interface Attempt {
   choice: number
   correct: boolean
   attempt?: number // Older saved attempts have only their position in the list.
-  day?: number // Scheduled appearances for simulated classmates.
+  day?: number // Day answered, or scheduled appearance for simulated classmates.
+  questionIndex?: number // Earlier rooms only had question zero.
 }
 
 // ---------- Time ----------
@@ -278,6 +294,7 @@ export function revisitList(
 export interface MyMoment {
   topic: Topic
   minute: number // first tap in that topic
+  reason?: Reason
 }
 
 export function myMoments(lecture: Lecture, taps: Tap[], anonId: string): MyMoment[] {
@@ -285,7 +302,9 @@ export function myMoments(lecture: Lecture, taps: Tap[], anonId: string): MyMome
   for (const t of [...taps].sort((a, b) => a.minute - b.minute)) {
     if (t.anonId !== anonId) continue
     const topic = topicAt(lecture, t.minute)
-    if (!out.has(topic.name)) out.set(topic.name, { topic, minute: t.minute })
+    const moment = out.get(topic.name)
+    if (!moment) out.set(topic.name, { topic, minute: t.minute, reason: t.reason })
+    else if (t.reason) moment.reason = t.reason
   }
   return [...out.values()]
 }
