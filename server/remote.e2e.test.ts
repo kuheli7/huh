@@ -60,6 +60,17 @@ it('queues join behind its watch and keeps teacher access on a separate socket',
   expect(await reply).toMatchObject({ ok: false, note: 'not allowed for this watch' })
 })
 
+it('returns correctness to the student for each accepted check answer over the socket', async () => {
+  expect((await remote.send({ type: 'join', code, anonId })).ok).toBe(true)
+  expect((await remote.send({ type: 'tap', code, anonId, id: 'tap-check' })).ok).toBe(true)
+  const answer = { type: 'answer', code, anonId, topic: "Banker's algorithm" } as const
+  const refused = await remote.send({ ...answer, choice: 3 })
+  expect(refused).toMatchObject({ ok: false, note: 'choose a listed option' })
+  expect(refused).not.toHaveProperty('correct')
+  expect(await remote.send({ ...answer, choice: 0 })).toMatchObject({ ok: true, correct: false })
+  expect(await remote.send({ ...answer, choice: 1 })).toMatchObject({ ok: true, correct: true })
+})
+
 it('creates a room from the same tab and watches it before joining on an open student socket', async () => {
   const { useStudent: student, useTeacher: teacher } = remote
   expect((await remote.send({ type: 'join', code, anonId })).ok).toBe(true)

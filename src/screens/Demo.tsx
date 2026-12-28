@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Logo, RollingCount, ThemeToggle } from '../components/ui'
-import { scenarioFor, type StudentView, type TeacherView } from '../lib/engine'
+import { scenarioFor, type TeacherView } from '../lib/engine'
 import { shownCount } from '../lib/lecture'
 import { ease, reducedMotion } from '../lib/motion'
 import { SCENARIOS } from '../lib/scenarios'
 import { go, myCode, myId, routeCode, setMyCode, useEngine, useNow, useServerLog, useStudentView, useTeacherView, type LogEntry } from '../lib/store'
-import { DemoControls } from './DemoBar'
-import { TeacherResponse } from './Teacher'
+import { DemoClassSize, DemoControls } from './DemoBar'
+import { DemoGuide, TeacherResponse } from './Teacher'
 import './demo.css'
 
 const base = import.meta.env.BASE_URL
@@ -15,19 +15,6 @@ const narrow = window.matchMedia('(width < 900px)')
 function subscribeWidth(listener: () => void) {
   narrow.addEventListener('change', listener)
   return () => narrow.removeEventListener('change', listener)
-}
-
-function guide(student: StudentView | null, teacher: TeacherView | null) {
-  if (!student?.isJoined) return 'Join the class'
-  if (student.askBetter) return 'Answer Better now? on the phone'
-  if (student.over) return 'Open My moments on the phone'
-  if (teacher?.acked) return 'Watch the replies on the teacher screen'
-  if (student.holding) return "Tap I'm lost now"
-  if (teacher?.alert || teacher?.bars.slice(-6).some((bar) => bar.hot) && !teacher.recovery) {
-    return 'The alert fired. Tap Going over it again'
-  }
-  if (student.lastTap) return 'Watch the count on the teacher screen'
-  return 'Wait for the demo to pause'
 }
 
 function CompactTeacher({ v }: { v: TeacherView }) {
@@ -205,13 +192,13 @@ export default function Demo() {
             }}
           >
             <strong>{sc.lecture.course}<span>: {sc.lecture.title}</span></strong>
-            <span className="chip">{sc.sim.length + 1} students</span>
+            <DemoClassSize code={sc.code} />
             <span className="demo-tag">{sc.useCase}</span>
           </button>
         ))}
       </div>
       <DemoControls key={code} full />
-      <p className="demo-guide" role="status">{guide(student, teacher)}</p>
+      <p className="demo-guide" role="status"><DemoGuide student={student} teacher={teacher} /></p>
       <div className="frames" ref={frames}>
         <figure className="frame phone">
           <iframe key={code} src={`${base}?frame=phone#/class?code=${frameCode}`} title="Student's phone" />

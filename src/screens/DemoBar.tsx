@@ -1,9 +1,18 @@
 import { Pause, Play } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { Command } from '../lib/engine'
+import { initialEngine, reduce, teacherView, type Command } from '../lib/engine'
 import { clockLabel, shownCount } from '../lib/lecture'
 import { dispatch, myCode, useTeacherView } from '../lib/store'
 import './demo.css'
+
+/** Preview the class with one visitor without joining the actual room. */
+export function DemoClassSize({ code }: { code: string }) {
+  const [size] = useState(() => {
+    const { state } = reduce(initialEngine(), { type: 'join', code, anonId: 'preview' }, 0)
+    return teacherView(state, code, 0)?.size
+  })
+  return size === undefined ? null : <span className="chip">{shownCount(size)} students</span>
+}
 
 /** Play, pause and jump the simulated lecture. Shared by the demo bar and the side-by-side page. */
 export function DemoControls({ full = false }: { full?: boolean }) {

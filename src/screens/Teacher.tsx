@@ -1,8 +1,9 @@
 import { Bookmark, BookmarkCheck, Check, ChevronDown, Copy, Eye, EyeOff, Lightbulb, Lock, Maximize2, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Art, Logo, RollingCount, ThemeToggle } from '../components/ui'
-import type { Command, RevisitView, TeacherView } from '../lib/engine'
+import type { Command, RevisitView, StudentView, TeacherView } from '../lib/engine'
 import { ease, reducedMotion } from '../lib/motion'
+import { SCENARIOS } from '../lib/scenarios'
 import {
   DETECTOR,
   PRIVACY_FLOOR,
@@ -211,14 +212,32 @@ function DemoTag({ simulated }: { simulated: number }) {
 
 // ---------- Live ----------
 
+// Allow time to reach the button after the alert fades. Once a poll has
+// opened, only a live alert should offer another one.
+function canRespond(v: TeacherView) {
+  return !v.over && !v.acked && (v.alert || (!v.recovery && v.bars.slice(-6).some((bar) => bar.hot)))
+}
+
+// Keep the demo's prompt in sync with the action on both teacher layouts.
+export function DemoGuide({ student, teacher }: { student: StudentView | null; teacher: TeacherView | null }) {
+  if (!student?.isJoined) return 'Join the class'
+  if (student.askBetter) return 'Answer Better now? on the phone'
+  if (student.over) return 'Open My moments on the phone'
+  if (student.holding) return "Tap I'm lost now"
+  if (teacher && canRespond(teacher)) return 'The alert fired. Tap Going over it again'
+  if (teacher?.recovery) return 'Watch the replies on the teacher screen'
+  if (!student.running) return 'Play the lecture clock'
+  if (student.lastTap) return 'Watch the count on the teacher screen'
+  const holdAt = SCENARIOS[student.code]?.holdAt
+  return holdAt !== undefined && student.minute < holdAt ? 'Wait for the demo to pause' : "Tap I'm lost now"
+}
+
 export function TeacherResponse({ v }: { v: TeacherView }) {
   const { note, send } = useTeacherCommand()
   const [pending, setPending] = useState(false)
   const { recovery, suggestion, acked } = v
-  // Keep the action reachable after the short alert window closes.
-  const recentAlert = v.bars.slice(-6).some((bar) => bar.hot)
   async function acknowledge() {
-    if (acked || pending) return
+    if (!canRespond(v) || pending) return
     setPending(true)
     await send({ type: 'ack', code: v.code })
     setPending(false)
@@ -226,7 +245,7 @@ export function TeacherResponse({ v }: { v: TeacherView }) {
 
   return (
     <>
-      {!v.over && (suggestion || recentAlert || acked) && (
+      {!v.over && (acked || canRespond(v)) && (
         <div className="t-suggestion">
           {suggestion && <p className="hint"><Lightbulb size={26} aria-hidden /> {suggestion}</p>}
           <button
@@ -387,8 +406,8 @@ function RevisitRow({ m, lecture, size, send }: RevisitRowProps) {
         <span>at {clockLabel(lecture, m.at)}</span>
         <span>{shownCount(explanations.length)} explanations</span>
         {m.fuzzyLabel && <span className="fuzzy">{m.fuzzyLabel} still fuzzy</span>}
-        {m.answeredLabel !== '0' && (
-          <span><strong>{m.correctLabel}</strong> of {m.answeredLabel.toLowerCase()} answered the check right</span>
+        {m.answeredLabel && m.answeredLabel !== '0' && (
+          <span><strong><RollingCount label={m.correctLabel} /></strong> of <RollingCount label={m.answeredLabel.toLowerCase()} /> answered the check right</span>
         )}
       </p>
       {open && (

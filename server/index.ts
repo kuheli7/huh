@@ -59,6 +59,10 @@ function validCommand(c: unknown): c is Command {
       return student('id', 'reason') && id(c.id) && REASONS.some((r) => r === c.reason)
     case 'explain':
       return student('id', 'topic', 'text') && id(c.id) && string(c.topic) && string(c.text)
+    case 'better':
+      return student('answer') && (c.answer === 'yes' || c.answer === 'no')
+    case 'answer':
+      return student('topic', 'choice') && string(c.topic) && integer(c.choice, 0, Number.MAX_SAFE_INTEGER)
     case 'review':
       return student('topic', 'answer') && string(c.topic) && (c.answer === 'yes' || c.answer === 'fuzzy')
     case 'clock':
@@ -188,12 +192,12 @@ export function startServer(port: number) {
       }
 
       const watch = rooms.get(cmd.code.toUpperCase())
-      const result = authorized(cmd, watch, identity)
+      const result: Result = authorized(cmd, watch, identity)
         ? apply(cmd, now)
         : { state, ok: false, note: 'not allowed for this watch' }
-      const { ok, note } = result
+      const { ok, note, correct } = result
       log(now, cmd, identity, ok, note)
-      socket.send(JSON.stringify({ kind: 'result', ref, ok, note }))
+      socket.send(JSON.stringify({ kind: 'result', ref, ok, note, correct }))
       if (state !== result.state) {
         state = result.state
         broadcast(now)

@@ -8,7 +8,7 @@ const browser = globalThis as { window?: { location: { search: string } } }
 const url = new URLSearchParams(browser.window?.location.search).get('server')
 
 type ServerMsg =
-  | { kind: 'result'; ref: number; ok: boolean; note: string }
+  | { kind: 'result'; ref: number; ok: boolean; note: string; correct?: boolean }
   | { kind: 'teacher'; code: string; view: TeacherView | null }
   | { kind: 'student'; code: string; anonId: string; view: StudentView | null }
 
@@ -16,8 +16,10 @@ type Request = { line: string; resolve: (result: Result) => void }
 const listeners = new Set<() => void>()
 
 // The store expects the reducer's Result, but full engine state stays on the server.
-function reply(ok: boolean, note: string): Result {
-  return { state: null as never, ok, note }
+function reply(ok: boolean, note: string, correct?: boolean): Result {
+  const result: Result = { state: null as never, ok, note }
+  if (correct !== undefined) result.correct = correct
+  return result
 }
 
 // A socket can watch several rooms, but the server binds it to one role and student id.
@@ -44,7 +46,7 @@ function connection(anonId?: string) {
     socket.addEventListener('message', (e) => {
       const msg = JSON.parse(String(e.data)) as ServerMsg
       if (msg.kind === 'result') {
-        pending.get(msg.ref)?.resolve(reply(msg.ok, msg.note))
+        pending.get(msg.ref)?.resolve(reply(msg.ok, msg.note, msg.correct))
         pending.delete(msg.ref)
       } else if (active?.socket === socket && msg.kind === role) {
         views.set(msg.code.toUpperCase(), msg.view)

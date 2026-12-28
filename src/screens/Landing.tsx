@@ -3,6 +3,7 @@ import { Art, Bell, Logo, RollingCount, ThemeToggle } from '../components/ui'
 import { initialEngine, reduce, teacherView } from '../lib/engine'
 import { clockLabel, perMinute } from '../lib/lecture'
 import { SCENARIOS } from '../lib/scenarios'
+import { DemoClassSize } from './DemoBar'
 import './landing.css'
 
 // Preview a tap at the busiest minute without joining or changing the visitor's room.
@@ -139,10 +140,10 @@ export default function Landing() {
         <section className="landing-classes">
           <h2>One button, any size of class</h2>
           <div className="landing-scenarios">
-            {Object.values(SCENARIOS).map(({ code, lecture, sim, useCase }) => (
+            {Object.values(SCENARIOS).map(({ code, lecture, useCase }) => (
               <article key={code} className="card">
                 <h3>{lecture.course}: {lecture.title}</h3>
-                <span className="chip">{sim.length + 1} students</span>
+                <DemoClassSize code={code} />
                 <p className="muted">{useCase}</p>
                 <a className="link" href={`#/demo?code=${code}`}>
                   Try it<span className="sr-only"> in the {lecture.course} demo</span>

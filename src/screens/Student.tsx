@@ -11,7 +11,7 @@ import {
   Spline,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Art, Bell, Logo, ThemeToggle } from '../components/ui'
 import type { Command, ExplanationView, StudentMomentView, StudentView } from '../lib/engine'
 import { REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, type Reason } from '../lib/lecture'
@@ -241,10 +241,10 @@ export function InClass() {
   const { send, sending, error } = useCommand()
 
   if (!v?.isJoined) return <Join />
+  if (v.over) return <ClassOver v={v} error={error} />
   if (v.lastTap?.id === savedId) {
     return <Saved key={savedId} v={v} tap={v.lastTap} onClose={() => changeView(() => setSavedId(null), true)} />
   }
-  if (v.over) return <ClassOver v={v} error={error} />
 
   const tap = async () => {
     const id = newId('t')
@@ -301,6 +301,7 @@ function Recovery({ v }: { v: StudentView }) {
       </section>
     )
   }
+  if (error) return <ErrorLine error={error} />
   if (!v.acked || v.over) return null
   return (
     <p className="toast student-ack" role="status">
@@ -572,9 +573,6 @@ export function Moments() {
 }
 
 function MomentCard({ v, m, next }: { v: StudentView; m: StudentMomentView; next: boolean }) {
-  const [more, setMore] = useState(false)
-  const list = m.explanations
-
   return (
     <article className={`card moment ${next ? 'next-check' : ''}`}>
       <h2 className="h3">{m.topic.name}</h2>
@@ -584,6 +582,21 @@ function MomentCard({ v, m, next }: { v: StudentView; m: StudentMomentView; next
         </p>
         {(m.clear || m.checks > 0) && <span className="chip">{m.clear ? 'Clear' : 'Still fuzzy'}</span>}
       </div>
+      {m.due && m.check ? (
+        <details className="moment-details">
+          <summary>Notes and explanations</summary>
+          <MomentDetails v={v} m={m} />
+        </details>
+      ) : <MomentDetails v={v} m={m} />}
+    </article>
+  )
+}
+
+function MomentDetails({ v, m }: { v: StudentView; m: StudentMomentView }) {
+  const [more, setMore] = useState(false)
+  const list = m.explanations
+  return (
+    <>
       {!v.over ? (
         <p className="muted">Classmates explain it after class.</p>
       ) : list.length === 0 ? (
@@ -601,7 +614,7 @@ function MomentCard({ v, m, next }: { v: StudentView; m: StudentMomentView; next
         </>
       )}
       <NoteBox code={v.code} topic={m.topic.name} />
-    </article>
+    </>
   )
 }
 
@@ -764,16 +777,28 @@ function ReviewCard({
   const note = useNote(v.code, current.topic.name)
   const top = current.explanations[0]
   const { check, lastCorrect } = current
-  const revealed = check ? current.attempts > attemptsBefore : showExplanation
+  const revealed = check ? picked !== null && current.attempts > attemptsBefore : showExplanation
+  const question = useRef<HTMLParagraphElement>(null)
+  const feedback = useRef<HTMLElement>(null)
+  const wasRevealed = useRef(revealed)
+
+  // The tapped button disappears on both answer and retry. Keep the next step in reach.
+  useLayoutEffect(() => {
+    if (wasRevealed.current === revealed) return
+    wasRevealed.current = revealed
+    const target = revealed ? feedback.current : question.current
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'nearest' })
+  }, [revealed])
 
   return (
     <div className="card review">
       <h2 className="h3">{current.topic.name}</h2>
       <p className="muted">{agoLabel(v.day)}</p>
       {check ? (
-        <p className="check-question">{check.question}</p>
+        <p className="check-question" ref={question} tabIndex={-1}>{check.question}</p>
       ) : current.topic.slide && <blockquote className="quote">{current.topic.slide}</blockquote>}
-      <div className={`student-reveal ${revealed ? 'revealed' : ''}`} aria-live="polite">
+      <div className={`student-reveal ${revealed ? 'revealed' : ''}`} aria-live={check ? undefined : 'polite'}>
         {check && !revealed ? (
           check.options.map((option, i) => (
             <button
@@ -799,7 +824,7 @@ function ReviewCard({
           <>
             {check && (
               <>
-                <strong role="status">{lastCorrect ? 'That’s right.' : 'Not quite.'}</strong>
+                <strong ref={feedback} tabIndex={-1}>{lastCorrect ? 'That’s right.' : 'Not quite.'}</strong>
                 <ul className="check-feedback">
                   {check.options.map((option, i) => (
                     <li key={i}>

@@ -439,6 +439,17 @@
   gap: 10px;
 }
 
+.moment-details summary {
+  padding-block: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.moment-details > * + * {
+  margin-top: 10px;
+}
+
 .expl {
   display: grid;
   gap: 10px;
@@ -502,6 +513,10 @@
 
 .check-question {
   font-weight: 550;
+}
+
+.review :is(button, [tabindex]) {
+  scroll-margin-block: 12px calc(76px + env(safe-area-inset-bottom));
 }
 
 .check-option {

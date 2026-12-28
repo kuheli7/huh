@@ -20,7 +20,7 @@ afterEach(async () => {
 type Message =
   | { kind: 'teacher'; code: string; view: TeacherView | null }
   | { kind: 'student'; code: string; anonId: string; view: StudentView | null }
-  | { kind: 'result'; ref: number; ok: boolean; note: string }
+  | { kind: 'result'; ref: number; ok: boolean; note: string; correct?: boolean }
 
 async function connect() {
   const socket = new WebSocket(`ws://localhost:${server.port}`)
@@ -87,6 +87,35 @@ it('binds role, room and student identity even after another watch request', asy
   expect(tags[0]).toMatch(/^#[a-f0-9]{10}$/)
   expect(new Set(tags).size).toBe(1)
   expect(JSON.stringify(log.mock.calls)).not.toMatch(/original|someone-else/)
+})
+
+it('refuses better from a different student socket without consuming the open question', async () => {
+  const anonId = 'asked-student'
+  const asked = await student(anonId)
+  const other = await student('other-student')
+  const teacher = await connect()
+  teacher.send({ kind: 'watch', role: 'teacher', code })
+  expect((await asked.command({ type: 'tap', code, anonId, id: 'tap-feedback' })).ok).toBe(true)
+  expect((await teacher.command({ type: 'ack', code })).ok).toBe(true)
+  const feedback = { type: 'better', code, anonId, answer: 'no' } as const
+  expect(await other.command(feedback)).toMatchObject({ ok: false, note: 'not allowed for this watch' })
+  expect((await asked.command(feedback)).ok).toBe(true)
+})
+
+it('rejects malformed feedback and check answers before running the reducer', async () => {
+  const anonId = 'test-student'
+  const s = await student(anonId)
+  const answer = { type: 'answer', topic: "Banker's algorithm", choice: 0 }
+  for (const cmd of [
+    { type: 'better', answer: 'fuzzy' },
+    { ...answer, topic: 42 },
+    { ...answer, choice: -1 },
+    { ...answer, choice: 0.5 },
+    { ...answer, correct: true },
+  ]) {
+    s.send({ kind: 'command', ref: 10, cmd: { ...cmd, code, anonId } })
+    expect(await s.next('result')).toMatchObject({ ref: 10, ok: false, note: 'invalid command' })
+  }
 })
 
 it('raises the teacher count when a student taps and relays reducer refusals', async () => {
