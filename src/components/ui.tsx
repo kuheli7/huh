@@ -59,6 +59,7 @@ export type ArtName =
   | 'hero'
   | 'mascot-sit'
   | 'mascot-peek'
+  | 'mascot-rim'
   | 'mascot-book'
   | 'mascot-teacher'
   | 'mascot-bell-book'

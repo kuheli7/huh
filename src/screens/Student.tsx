@@ -341,7 +341,7 @@ export function InClass() {
           <Recovery v={v} />
         </div>
         <div className="bell-wrap">
-          <Art name="mascot-peek" className="bell-peek" width={640} height={400} />
+          <Art name="mascot-rim" className="bell-peek" width={640} height={501} />
           <Bell onClick={() => tap()} disabled={sending || tapping || v.coolingDown || early} aria-busy={tapping} />
         </div>
         <div className="class-more">

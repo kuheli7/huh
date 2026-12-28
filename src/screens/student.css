@@ -229,36 +229,43 @@
   padding-block: 18px;
 }
 
-.in-class:has(.student-recovery) .bell-wrap .bell {
+.in-class:has(.student-recovery) .bell-wrap {
   --size: 170px;
 }
 
-.stack:has(.student-recovery) .reason {
+.stack:has(.student-recovery) .reason:not(.own) {
   min-height: 92px;
 }
 
 .bell-wrap {
+  --size: 240px;
   position: relative;
   display: grid;
   place-items: center;
-  margin: 96px 0 30px;
+  margin: calc(var(--size) * 0.4) 0 30px;
 }
 
+.bell-wrap .bell {
+  --size: inherit;
+  z-index: 1;
+}
+
+/* The art's bottom follows the button's rim, and the rim covers it even when the creature lifts.
+   Everything scales with the button, so they meet at every size. */
 .bell-peek {
   position: absolute;
-  top: -86px;
+  top: calc(50% - var(--size) * 0.895);
   left: 50%;
-  width: 150px;
+  width: calc(var(--size) * 0.625);
   height: auto;
   transform: translateX(-50%);
-  z-index: 1;
   pointer-events: none;
   transition: transform 260ms var(--settle);
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .bell-wrap:has(.bell:enabled:hover) .bell-peek {
-    transform: translate(-50%, -5px);
+    transform: translate(-50%, -4px);
   }
 }
 
@@ -1059,11 +1066,11 @@
     padding-block: 18px;
   }
 
-  .bell-wrap .bell {
+  .bell-wrap {
     --size: 186px;
   }
 
-  .in-class:has(.student-recovery) .bell-wrap .bell {
+  .in-class:has(.student-recovery) .bell-wrap {
     --size: 125px;
   }
 
@@ -1072,12 +1079,7 @@
   }
 
   .in-class:has(.student-recovery) .bell-wrap {
-    margin-block: 68px 20px;
-  }
-
-  .in-class:has(.student-recovery) .bell-wrap .bell-peek {
-    width: 106px;
-    top: -61px;
+    margin-bottom: 20px;
   }
 
   .in-class .student-recovery {
@@ -1094,7 +1096,7 @@
     gap: 10px;
   }
 
-  .stack:has(.student-recovery) .reason {
+  .stack:has(.student-recovery) .reason:not(.own) {
     min-height: 80px;
     gap: 4px;
     padding: 6px;
@@ -1294,19 +1296,9 @@
   .wide .in-class .bell-wrap,
   .wide .in-class:has(.student-recovery) .bell-wrap {
     grid-column: 2;
-    grid-row: 1 / span 2;
-    margin: 86px 0 10px;
-  }
-
-  .wide .in-class .bell,
-  .wide .in-class:has(.student-recovery) .bell-wrap .bell {
     --size: clamp(220px, 19vw, 270px);
-  }
-
-  .wide .in-class .bell-peek,
-  .wide .in-class:has(.student-recovery) .bell-wrap .bell-peek {
-    top: -86px;
-    width: 150px;
+    grid-row: 1 / span 2;
+    margin-bottom: 10px;
   }
 
   .class-topics {
