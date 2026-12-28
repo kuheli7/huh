@@ -26,7 +26,7 @@ import type { Command, EarlierMomentView, ExplanationView, Keepsake, StudentMome
 import { pack } from '../lib/carry'
 import { classKey, findKept, hasKept, isStored, keptView, practise, removeKept, useKept } from '../lib/kept'
 import { practiceCalendar, remainingDays } from '../lib/calendar'
-import { CHECK_LIMITS, MEDIA_COUNT, ASIDE, MEDIA_TYPES, PRIVACY_FLOOR, REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, daysBetween, shownCount, validCheck, type Check as Question, type Media, type Reason } from '../lib/lecture'
+import { CHECK_LIMITS, MEDIA_COUNT, ASIDE, MEDIA_TYPES, PRIVACY_FLOOR, REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, daysBetween, revealLabel, shownCount, validCheck, type Check as Question, type Media, type Reason } from '../lib/lecture'
 import { deleteMedia, getMediaUrl, prepareFile, recordVoice, releaseMediaUrl, saveMedia, type Draft } from '../lib/media'
 import { changeView } from '../lib/motion'
 import { readNote, setNote, useNote, useRecall } from '../lib/notes'
@@ -309,6 +309,7 @@ export function InClass() {
     // The updated view can arrive before the response. Keep the original bell
     // in the snapshot until Saved takes over, even if cooldown has begun.
     setTapping(true)
+    noteBefore.set(id, readNote(code, v.topic.name))
     if (await send({ type: 'tap', code, anonId: v.me, id, ...(keep && { private: keep }) })) {
       changeView(() => {
         setSavedId(id)
@@ -339,7 +340,12 @@ export function InClass() {
             <Lock size={16} aria-hidden /> Your name is never sent.
           </p>
           {!tapping && v.coolingDown && v.lastTap && (
-            <p role="status">{v.lastTap.private ? 'Saved just for you' : 'Counted'}. Tap again after {clockLabel(v.lecture, v.lastTap.minute + WINDOW)}</p>
+            <p className="cooling">
+              <span role="status">{v.lastTap.private ? 'Saved just for you' : 'Counted'}. Tap again after {clockLabel(v.lecture, v.lastTap.minute + WINDOW)}</span>
+              {v.lastTap.movable && (
+                <button type="button" className="link" aria-label="Change my last tap" onClick={() => changeView(() => setSavedId(v.lastTap!.id))}>Change</button>
+              )}
+            </p>
           )}
           {early && <p role="status">Opens when your teacher starts the lecture.</p>}
           {!tapping && !v.coolingDown && !early && (
@@ -406,6 +412,9 @@ function Recovery({ v }: { v: StudentView }) {
   )
 }
 
+// What the topic's note said before each tap, so Undo and "Not this?" can put it back. A reload forgets it.
+const noteBefore = new Map<string, string>()
+
 function Saved({
   v,
   tap,
@@ -418,7 +427,6 @@ function Saved({
   const [picked, setPicked] = useState(tap.reason)
   // A reason in the student's own words is their private note on the topic. It never leaves the device.
   const note = useNote(v.code, tap.topic)
-  const [before, setBefore] = useState(note)
   const [own, setOwn] = useState<string | null>(note || null)
   const [moving, setMoving] = useState(false)
   const asked = tap.topic === ASIDE.name
@@ -427,7 +435,8 @@ function Saved({
 
   const undo = async () => {
     if (!(await send({ type: 'undo', ...target }))) return
-    setNote(v.code, tap.topic, before)
+    const before = noteBefore.get(tap.id)
+    if (before !== undefined) setNote(v.code, tap.topic, before)
     onClose()
   }
   const keepPrivate = () => send({ type: 'private', ...target, on: !tap.private })
@@ -439,12 +448,15 @@ function Saved({
   const move = async (topic: string) => {
     if (topic !== tap.topic) {
       if (!(await send({ type: 'topic', ...target, topic }))) return
-      // The student's own words go along with the tap, unless the other topic already has a note.
+      // The student's own words go along with the tap. A note the other topic already has stays in front of them.
+      const before = noteBefore.get(tap.id)
       const there = readNote(v.code, topic)
-      setNote(v.code, tap.topic, before)
-      setBefore(there)
-      if (own && !there) setNote(v.code, topic, own)
-      setOwn(there || own || (topic === ASIDE.name ? '' : null))
+      const written = note === before ? '' : note
+      const joined = there && written && there !== written ? `${there}; ${written}` : there || written
+      if (before !== undefined) setNote(v.code, tap.topic, before)
+      noteBefore.set(tap.id, there)
+      if (written) setNote(v.code, topic, joined)
+      setOwn(joined || (topic === ASIDE.name ? '' : null))
     }
     setMoving(false)
   }
@@ -1684,7 +1696,7 @@ function ReviewCard({
           }} />
         ) : !revealed ? (
           <button type="button" className="btn block" onClick={() => setShowExplanation(true)}>
-            {current.topic.slide?.trim() ? 'Show the key idea' : top ? 'Show the explanation' : 'Next'}
+            {revealLabel(current.topic, !!top)}
           </button>
         ) : (
           <>

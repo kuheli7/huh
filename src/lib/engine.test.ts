@@ -715,6 +715,75 @@ describe('after class', () => {
     expect(revisit(4)).toEqual([['BCNF', 23]])
   })
 
+  it('credits an alert that fires a minute after the last moved tap', () => {
+    const code = 'TAIL'
+    const crowd = ['v-a', 'v-b', 'v-c']
+    const s = run([
+      [{ type: 'create', code, lecture: { ...DB.lecture, code }, simulate: false, students: 30 }, T0],
+      ...[...crowd, 'v-d'].map((anonId): [Command, number] => [{ type: 'join', code, anonId }, T0]),
+      [{ type: 'clock', code, action: 'seek', minute: 22 }, T0],
+      ...crowd.map((anonId): [Command, number] => [{ type: 'tap', code, anonId, id: `t-${anonId}` }, T0]),
+      ...crowd.map((anonId): [Command, number] => [{ type: 'topic', code, anonId, id: `t-${anonId}`, topic: '1NF' }, T0]),
+      [{ type: 'clock', code, action: 'seek', minute: 23 }, T0],
+      [{ type: 'tap', code, anonId: 'v-d', id: 't-d' }, T0],
+      [{ type: 'clock', code, action: 'end' }, T0],
+    ])
+    expect(teacherView(s, code, T0)!.revisit.map((m) => [m.topic.name, m.peakLabel])).toEqual([['1NF', '3'], ['Partial dependency', 'A few']])
+  })
+
+  it('keeps an alert whose taps moved to a topic the class never reached', () => {
+    const code = 'EDGE'
+    const crowd = ['v-a', 'v-b', 'v-c', 'v-d']
+    const topics = ['A', 'B', 'C', 'D'].map((name, i) => ({ name, start: i * 2, end: i * 2 + 2, slide: '' }))
+    const s = run([
+      [{ type: 'create', code, lecture: { ...DB.lecture, code, length: 8, topics }, simulate: false, students: 30 }, T0],
+      ...crowd.map((anonId): [Command, number] => [{ type: 'join', code, anonId }, T0]),
+      [{ type: 'clock', code, action: 'seek', minute: 1 }, T0],
+      ...crowd.map((anonId): [Command, number] => [{ type: 'tap', code, anonId, id: `t-${anonId}` }, T0]),
+      ...crowd.map((anonId): [Command, number] => [{ type: 'topic', code, anonId, id: `t-${anonId}`, topic: 'D' }, T0]),
+      [{ type: 'clock', code, action: 'seek', minute: 2 }, T0],
+      [{ type: 'stay', code }, T0],
+      [{ type: 'clock', code, action: 'end' }, T0],
+    ])
+    expect(teacherView(s, code, T0)!.revisit.map((m) => m.topic.name)).toEqual(['D'])
+  })
+
+  it('keeps its own topic name out of a teacher’s plan, and a moved topic out of the log', () => {
+    const topics = [{ name: 'Intro', start: 0, end: 5, slide: '' }, { name: ASIDE.name, start: 5, end: 50, slide: '' }]
+    expect(reduce(initialEngine(), { type: 'create', code: 'SAME', lecture: { ...DB.lecture, code: 'SAME', topics }, simulate: false, students: 30 }, T0).ok).toBe(false)
+    const { s, now } = demoWithTap()
+    const moved = reduce(s, { type: 'topic', code: 'DB4K', anonId: ME, id: 't-1', topic: ASIDE.name }, now)
+    expect(moved.note).toBe('tap moved')
+    expect(reduce(s, { type: 'reason', code: 'DB4K', anonId: ME, id: 't-1', reason: 'fast' }, now).note).toBe('reason saved')
+  })
+
+  it('leaves an explanation unverified when the teacher took the check back', () => {
+    const { s, now } = demoWithTap()
+    const code = 'DB4K'
+    const over = reduce(s, { type: 'clock', code, action: 'end' }, now).state
+    const late = (state: EngineState) => teacherView(reduce(state, { type: 'day', code, day: 21 }, now).state, code, now)!
+      .revisit[0].explanations.find((e) => e.id === DB.verifiesLater)!.checked
+    const press = (state: EngineState) => reduce(state, { type: 'check', code, id: DB.verifiesLater! }, now).state
+    expect(late(over)).toBe(true)
+    expect(late(press(press(over)))).toBe(false)
+    expect(late(press(press(press(over))))).toBe(true)
+  })
+
+  it('shows a peak out of the students who were there at that minute', () => {
+    const code = 'LATE'
+    const join = (n: number) => Array.from({ length: n }, (_, i): [Command, number] => [{ type: 'join', code, anonId: `v-s${i}` }, T0])
+    const s = run([
+      [{ type: 'create', code, lecture: { ...DB.lecture, code }, simulate: false, students: 30 }, T0],
+      ...join(20),
+      [{ type: 'clock', code, action: 'seek', minute: 5 }, T0],
+      ...[0, 1, 2, 3].map((i): [Command, number] => [{ type: 'tap', code, anonId: `v-s${i}`, id: `t-${i}` }, T0]),
+      [{ type: 'clock', code, action: 'seek', minute: 12 }, T0],
+      ...join(21),
+      [{ type: 'clock', code, action: 'end' }, T0],
+    ])
+    expect(teacherView(s, code, T0)).toMatchObject({ size: 21, revisit: [{ peakLabel: '4', ofLabel: '20' }] })
+  })
+
   it('brings a question from outside the plan back as recall, also from the copy on the phone', () => {
     const code = 'ASKD'
     const s = run([

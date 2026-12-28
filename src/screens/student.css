@@ -283,6 +283,11 @@
   font-size: clamp(1.8rem, 7.4vw, 2.3rem);
 }
 
+.cooling .link {
+  min-height: 32px;
+  margin-left: 6px;
+}
+
 .not-this {
   min-height: 32px;
   margin-inline: -2px;

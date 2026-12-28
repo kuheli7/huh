@@ -52,6 +52,9 @@ export function questionsFor(check: Topic['check']): Check[] {
   return Array.isArray(check) ? check : check ? [check] : []
 }
 
+/** The longest course, title, room or topic name. A calendar reminder's link refuses longer ones. */
+export const NAME_LIMIT = 200
+
 export interface Topic {
   name: string
   start: number // minute from the start of the lecture, inclusive
@@ -182,6 +185,10 @@ export function topicAt(lecture: Lecture, minute: number): Topic {
 export function tapTopic(lecture: Lecture, tap: Tap): Topic {
   return (tap.topic && [...lecture.topics, ASIDE].find((t) => t.name === tap.topic)) || topicAt(lecture, tap.minute)
 }
+
+/** The button that ends a recall without a question. The demo's guide names it too. */
+export const revealLabel = (topic: Topic, explained: boolean) =>
+  topic.slide?.trim() ? 'Show the key idea' : explained ? 'Show the explanation' : 'Next'
 
 /** Something from outside the plan. It counts in the live total and is saved for the student, but classmates aren't asked about it. */
 export const ASIDE: Topic = { name: 'A question someone asked', start: 0, end: 0, slide: '' }
@@ -359,8 +366,10 @@ export interface Moment {
 export function topicMoments(lecture: Lecture, taps: Tap[], size: ClassSize, upTo = lecture.length, limits: Limit[] = []): Moment[] {
   const last = Math.min(upTo, lecture.length - 1)
   const alerts = alertMinutes(taps, last, size, DETECTOR, limits)
+  // A student can move a tap to a topic the class hasn't reached yet.
+  const tapped = new Set(taps.filter((t) => t.minute <= last).map((t) => tapTopic(lecture, t)))
   return lecture.topics
-    .filter((t) => t.start <= last)
+    .filter((t) => t.start <= last || tapped.has(t))
     .map((topic) => {
       const inTopic = taps.filter((t) => tapTopic(lecture, t) === topic && t.minute <= last)
       // A tap recorded just before the teacher moved on still counts for its own topic.
@@ -368,9 +377,10 @@ export function topicMoments(lecture: Lecture, taps: Tap[], size: ClassSize, upT
       let peak = 0
       let at = topic.start
       let alerted = false
-      // A student can move a tap to a topic that comes later in the plan.
       const start = Math.min(topic.start, ...inTopic.map((t) => t.minute))
-      for (let m = start; m < Math.min(end, last + 1); m++) {
+      // Its last tap stays in the two-minute count for one more minute, when the alert may only just fire.
+      const until = Math.max(end, ...inTopic.map((t) => t.minute + WINDOW))
+      for (let m = start; m < Math.min(until, last + 1); m++) {
         const n = lostIn(inTopic, m).size
         if (n > peak) {
           peak = n
@@ -378,7 +388,7 @@ export function topicMoments(lecture: Lecture, taps: Tap[], size: ClassSize, upT
         }
         // An alert at the end of one topic lasts into the next. Credit only a topic someone tapped.
         // One moved tap must not drag along an alert about something else, unless most of the taps behind it moved too.
-        if (alerts[m] && n > 0 && (lostIn(inTopic.filter((t) => !t.moved), m).size || n * 2 >= lostIn(taps, m).size)) alerted = true
+        if (alerts[m] && n > 0 && ((m < end && lostIn(inTopic.filter((t) => !t.moved), m).size) || n * 2 >= lostIn(taps, m).size)) alerted = true
       }
       return { topic, peak, at, alerted, lost: new Set(inTopic.map((t) => t.anonId)) }
     })

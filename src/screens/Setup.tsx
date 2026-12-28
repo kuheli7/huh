@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes }
 import { Art, Logo, ThemeToggle } from '../components/ui'
 import { editTopics, type Draft } from '../lib/drafts'
 import { EXAMPLE } from '../lib/example'
-import { CHECK_LIMITS, MAX_CHECKS, SLIDE_LIMIT, daysBetween, validCheck, validSlide, type Check, type Lecture } from '../lib/lecture'
+import { ASIDE, NAME_LIMIT, CHECK_LIMITS, MAX_CHECKS, SLIDE_LIMIT, daysBetween, validCheck, validSlide, type Check, type Lecture } from '../lib/lecture'
 import { connecting, live, liveAvailable, remote } from '../lib/remote'
 import { codeExists, dispatch, go, setMyCode } from '../lib/store'
 import './teacher.css'
@@ -155,6 +155,8 @@ export default function Setup() {
     if (!Number.isFinite(examDay) || examDay < 4) problems.examDate = 'Choose a date at least 4 days from today.'
     if (topics.length < 2 || topics.length > 12) problems.topics = 'Enter 2 to 12 topics, one per line.'
     else if (new Set(topics.map((t) => t.name)).size !== topics.length) problems.topics = 'Give each topic a different name.'
+    else if (topics.some((t) => t.name === ASIDE.name)) problems.topics = `Rename “${ASIDE.name}”. Huh uses that name for questions outside your plan.`
+    else if (topics.some((t) => t.name.length > NAME_LIMIT)) problems.topics = `Keep each topic under ${NAME_LIMIT} characters.`
     else if (topics.length > length) problems.topics = 'Allow at least one minute per topic.'
     if (simulate && (!Number.isInteger(students) || students < 2 || students > 400)) {
       problems.students = 'Enter a class size from 2 to 400.'
@@ -263,10 +265,10 @@ export default function Setup() {
             }}
           >
             <div className="setup-pair">
-              <SetupInput name="course" label="Course" required error={errors.course} />
-              <SetupInput name="title" label="Lecture title" required error={errors.title} />
+              <SetupInput name="course" label="Course" required maxLength={NAME_LIMIT} error={errors.course} />
+              <SetupInput name="title" label="Lecture title" required maxLength={NAME_LIMIT} error={errors.title} />
             </div>
-            <SetupInput name="room" label="Room (optional)" error={errors.room} />
+            <SetupInput name="room" label="Room (optional)" maxLength={NAME_LIMIT} error={errors.room} />
             <div className="setup-pair">
               <SetupInput
                 name="length" label="Length in minutes" type="number" inputMode="numeric"

@@ -64,6 +64,7 @@ export interface Room {
   explanations: Explanation[]
   helped: { id: string; anonId: string }[]
   checked: string[] // explanation ids the teacher ticked as correct
+  unchecked?: string[] // ids they ticked and then took back
   hidden: string[] // explanation ids the teacher hid
   reviews: Review[]
   // Optional so rooms saved before revision checks and recovery still load.
@@ -420,6 +421,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
     if (SCENARIOS[code] || state.custom[code]) return no(state, 'code already in use')
     const lecture = { ...cmd.lecture, code }
     if (!lecture.topics.length || lecture.length < 5 || lecture.length > 240) return no(state, 'lecture needs topics and 5 to 240 minutes')
+    if (lecture.topics.some((t) => t.name === ASIDE.name)) return no(state, `“${ASIDE.name}” is a name Huh uses itself.`)
     if (lecture.topics.some((t) => !validSlide(t.slide))) return no(state, 'Invalid key idea.')
     if (lecture.topics.some((t) => t.check !== undefined && !validCheck(t.check))) return no(state, 'Invalid revision question.')
     const zone = utcOffset(lecture, now)
@@ -503,7 +505,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       if (!REASONS.includes(cmd.reason)) return no(state, 'unknown reason')
       const t = room.taps.find((x) => x.id === cmd.id && x.anonId === cmd.anonId)
       if (!t) return no(state, 'no such tap')
-      return put({ ...room, taps: room.taps.map((x) => (x === t ? { ...x, reason: cmd.reason } : x)) }, `reason: ${cmd.reason}`)
+      return put({ ...room, taps: room.taps.map((x) => (x === t ? { ...x, reason: cmd.reason } : x)) }, 'reason saved')
     }
 
     case 'topic': {
@@ -514,7 +516,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       const { moved: _, ...rest } = t
       const next: Tap = { ...rest, topic: cmd.topic }
       if (cmd.topic !== topicAt(lecture, t.minute).name) next.moved = true
-      return put({ ...room, taps: room.taps.map((x) => (x === t ? next : x)) }, `tap moved to ${cmd.topic}`)
+      return put({ ...room, taps: room.taps.map((x) => (x === t ? next : x)) }, 'tap moved')
     }
 
     case 'explain': {
@@ -660,7 +662,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       const clock = over ? room.clock : { ...room.clock, running: false, startMinute: lecture.length, holdAt: null }
       // A visitor may skip Verify. The demo's teacher then does it before practice is due.
       const late = sc.verifiesLater
-      const skipped = late !== undefined && day > 0 && ![...room.checked, ...room.hidden].includes(late)
+      const skipped = late !== undefined && day > 0 && ![...room.checked, ...room.hidden, ...room.unchecked ?? []].includes(late)
       return put({ ...room, day, clock, checked: skipped ? [...room.checked, late] : room.checked }, `day ${day}`)
     }
 
@@ -675,8 +677,13 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
     }
 
     case 'check': {
-      const checked = room.checked.includes(cmd.id) ? room.checked.filter((x) => x !== cmd.id) : [...room.checked, cmd.id]
-      return put({ ...room, checked }, 'explanation check toggled')
+      const was = room.checked.includes(cmd.id)
+      const unchecked = (room.unchecked ?? []).filter((x) => x !== cmd.id)
+      return put({
+        ...room,
+        checked: was ? room.checked.filter((x) => x !== cmd.id) : [...room.checked, cmd.id],
+        unchecked: was ? [...unchecked, cmd.id] : unchecked,
+      }, 'explanation check toggled')
     }
 
     case 'recap':
@@ -815,6 +822,8 @@ export interface RevisitView extends AnswerCounts {
   why?: ReasonCount | null
   nextTime?: string | null
   peakLabel: string
+  /** How many were in class at that minute. Older servers don't send it. */
+  ofLabel?: string
   at: number
   alerted: boolean
   marked: boolean
@@ -936,6 +945,7 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
     topic: m.topic,
     ...why(m),
     peakLabel: shownCount(m.peak),
+    ofLabel: shownCount(typeof students === 'number' ? students : students(m.at)),
     at: m.at,
     alerted: m.alerted,
     marked: room.marks.includes(m.topic.name),

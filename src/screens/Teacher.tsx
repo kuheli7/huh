@@ -17,7 +17,7 @@ import {
   WINDOW,
   clockLabel,
   dateLabel,
-  shownCount,
+  revealLabel, shownCount,
   type Reason,
   type ReasonCount,
 } from '../lib/lecture'
@@ -262,7 +262,7 @@ export function DemoGuide({ student, teacher, phonePath, revealed }: {
       return moment.check ? 'See Right first time in the teacher summary' : 'Review saved. Only you see your recall line.'
     }
     if (moment.due && phonePath === '/review') {
-      if (!moment.check) return revealed ? 'Answer Makes sense now?' : 'Write one line, then tap Show the key idea'
+      if (!moment.check) return revealed ? 'Answer Makes sense now?' : `Write one line, then tap ${revealLabel(moment.topic, !!moment.explanations.length)}`
       if (!moment.attempts || revealed === false) return 'Answer the question on the phone'
       return moment.lastCorrect ? 'Answer Makes sense now?' : 'Read why, then Try again'
     }
@@ -656,8 +656,9 @@ export function TeacherSummary() {
   if (!v) return <NoLecture code={code} />
 
   const { lecture, revisit, quiet, waiting } = v
-  const size = shownCount(v.size).toLowerCase()
-  const of = size === 'a few' ? '' : ` of ${size}`
+  const outOf = (size: string) => size === 'A few' ? '' : ` of ${size}`
+  const of = outOf(shownCount(v.size))
+  const lostOf = (m: RevisitView) => `${m.peakLabel}${m.ofLabel ? outOf(m.ofLabel) : of} lost at ${clockLabel(lecture, m.at)}`
   const title = `${lecture.course}: ${lecture.title}, ${dateLabel(lecture, 0)}.`
   const shown = [...revisit, ...quiet, ...(v.over ? waiting : [])]
   // Without a pick, open the first topic. The list for topics nobody explained opens itself when there is nothing else.
@@ -667,7 +668,7 @@ export function TeacherSummary() {
   const share = async () => {
     const text = [
       `${title} Next class we revisit:`,
-      ...revisit.map((m) => `- ${m.topic.name} (${m.peakLabel} of ${size} lost at ${clockLabel(lecture, m.at)})`),
+      ...revisit.map((m) => `- ${m.topic.name} (${lostOf(m)})`),
     ].join('\n')
     setSharing(true)
     setCopied(false)
@@ -697,7 +698,7 @@ export function TeacherSummary() {
                 {m.marked && <BookmarkCheck size={18} aria-label="Marked for recap" />}
                 {verified && <BadgeCheck size={18} aria-label="Verified" />}
               </strong>
-              <span>{m.alerted && <span className="sr-only">Set off the alert. </span>}{m.peakLabel}{of} lost at {clockLabel(lecture, m.at)}</span>
+              <span>{m.alerted && <span className="sr-only">Set off the alert. </span>}{lostOf(m)}</span>
               <ChevronRight size={20} aria-hidden />
             </button>
             {open && (

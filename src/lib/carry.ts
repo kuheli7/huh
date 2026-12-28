@@ -1,5 +1,5 @@
 import type { Keepsake } from './engine'
-import { REASONS, questionsFor, validCheck, validSlide, type Check } from './lecture'
+import { NAME_LIMIT, REASONS, questionsFor, validCheck, validSlide, type Check } from './lecture'
 import { keptView } from './kept'
 
 // Safari deletes a site's storage after seven days without a visit, and an app on an iPhone's home screen can't read what
@@ -71,7 +71,7 @@ function clean(raw: Keepsake, me: string): Keepsake {
   const l = raw.lecture
   need(/^[A-Z0-9]{4}$/.test(l.code) && l.topics.length === 1)
   const [t] = l.topics
-  const topic = text(t.name, 200)
+  const topic = text(t.name, NAME_LIMIT)
   // The engine uses topic names as keys in plain objects.
   need(!Object.hasOwn(Object.prototype, topic))
   const length = whole(l.length, 240)
@@ -80,7 +80,7 @@ function clean(raw: Keepsake, me: string): Keepsake {
   return {
     me,
     lecture: {
-      code: l.code, course: text(l.course, 200), title: text(l.title, 200), room: text(l.room, 200, true), length,
+      code: l.code, course: text(l.course, NAME_LIMIT), title: text(l.title, NAME_LIMIT), room: text(l.room, NAME_LIMIT, true), length,
       date: date(l.date), examDate: date(l.examDate), startHour: whole(l.startHour, 23), startMin: whole(l.startMin ?? 0, 59),
       ...(l.utcOffset !== undefined && { utcOffset: whole(l.utcOffset + 720, 1560) - 720 }),
       topics: [{ name: topic, start: whole(t.start, length), end: whole(t.end, length), slide: t.slide, ...(questions && { check: questions }) }],

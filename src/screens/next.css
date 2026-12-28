@@ -49,27 +49,55 @@
 
 .nx-plans {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(16px, 1.55vw, 22px);
-  padding-block: 42px 32px;
+  gap: 20px;
+  padding-block: 30px 28px;
 }
 
 .nx-card {
-  padding: clamp(20px, 2vw, 30px);
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--edge);
   border-radius: var(--r-card);
-  box-shadow: var(--shadow);
 }
 
-.nx-test {
+/* One colour for each plan, so the three read as three. */
+.nx-plan-1 { --tint: #dcecf9; }
+.nx-plan-2 { --tint: #ffe9ae; }
+.nx-plan-3 { --tint: #f9d7d3; }
+[data-theme='dark'] .nx-plan-1 { --tint: #22303f; }
+[data-theme='dark'] .nx-plan-2 { --tint: #3d3520; }
+[data-theme='dark'] .nx-plan-3 { --tint: #3f2a29; }
+
+.nx-head {
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  padding: 24px 26px;
+  background: var(--tint);
+}
+
+.nx-head p {
+  margin-bottom: 2px;
+  font-size: 17px;
+  font-weight: 600;
+  opacity: .75;
 }
 
 .nx-card h2 {
   font-size: clamp(26px, 2.18vw, 32px);
-  margin-bottom: 24px;
+}
+
+.nx-body {
+  display: grid;
+  align-items: center;
+  padding: 24px 30px;
+}
+
+.nx-plan-1 .nx-body {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 48px;
 }
 
 .nx-page svg {
@@ -78,8 +106,7 @@
 
 .nx-people {
   display: flex;
-  justify-content: space-between;
-  padding: 12px 4px 36px;
+  gap: 36px;
   font-size: clamp(18px, 1.5vw, 20px);
 }
 
@@ -112,9 +139,6 @@
 }
 
 .nx-term {
-  border-top: 1px solid var(--line);
-  padding-top: 32px;
-  text-align: center;
   font-size: clamp(18px, 1.4vw, 19px);
 }
 
@@ -125,10 +149,9 @@
 
 .nx-weeks {
   display: flex;
-  flex: 1;
   gap: 7px;
-  min-height: 29px;
-  margin-top: 18px;
+  height: 22px;
+  margin-top: 10px;
 }
 
 .nx-weeks span {
@@ -140,10 +163,16 @@
 
 .nx-ideas {
   display: grid;
-  gap: 17px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 34px;
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+.nx-plan-3 .nx-ideas {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px;
 }
 
 .nx-ideas li {
@@ -189,15 +218,14 @@
   padding-left: 32px;
 }
 
-@media (width > 1020px) and (height < 820px) {
+@media (width > 1020px) and (height < 950px) {
   .nx-header { padding-block: 16px 26px; }
   .nx-header h1 { margin-block: 14px 10px; font-size: 66px; }
   .nx-peek { width: 320px; }
-  .nx-plans { padding-block: 24px; }
-  .nx-card { padding: 20px; }
-  .nx-card h2 { margin-bottom: 18px; }
-  .nx-ideas { gap: 12px; }
-  .nx-needs { padding-bottom: 20px; }
+  .nx-plans { gap: 14px; padding-block: 22px 18px; }
+  .nx-head, .nx-body { padding-block: 16px; }
+  .nx-ideas { row-gap: 12px; }
+  .nx-needs { padding-bottom: 18px; }
 }
 
 @media (width <= 1020px) {
@@ -208,8 +236,12 @@
   .nx-header strong { display: block; }
   .nx-peek { right: 0; width: min(42%, 178px); }
   .nx-sheet { border-radius: 24px 24px 0 0; }
-  .nx-plans { grid-template-columns: 1fr; gap: 17px; padding-block: 24px; }
-  .nx-card h2 { margin-bottom: 20px; }
+  .nx-plans { padding-block: 24px; }
+  .nx-card, .nx-ideas, .nx-plan-1 .nx-body, .nx-plan-3 .nx-ideas { grid-template-columns: minmax(0, 1fr); }
+  .nx-head { padding: 16px 20px 18px; }
+  .nx-body { padding: 20px; }
+  .nx-plan-1 .nx-body { gap: 24px; }
+  .nx-people { justify-content: space-between; }
   .nx-needs { flex-direction: column; align-items: start; gap: 12px; padding: 6px 20px 35px; font-size: 18px; }
   .nx-needs span { border: none; padding: 0; }
 }
