@@ -57,7 +57,8 @@ async function write(value: unknown) {
 
 it('brings one moment back after the browser cleared its storage', async () => {
   let app = await open()
-  const link = await app.pack(saved(), 'Parity')
+  const k = saved()
+  const link = await app.pack({ ...k, lecture: { ...k.lecture, utcOffset: -210 } }, 'Parity')
   expect(link).toMatch(/^[\w-]+$/)
   const inside = await read(link)
   expect(inside).not.toContain(me)
@@ -68,6 +69,7 @@ it('brings one moment back after the browser cleared its storage', async () => {
   expect(app.hasKept()).toBe(false)
   app.restoreKept((await app.unpack(link, 'v-new-id'))!)
   app = await open()
+  expect(app.findKept(code)!.lecture.utcOffset).toBe(-210)
   const [moment, ...rest] = app.keptView(app.findKept(code, lecture.date)!, later).moments
   expect(rest).toEqual([])
   expect(moment).toMatchObject({ due: true, reason: 'track', topic: { name: 'Parity', slide: 'Pairs' }, explanations: [{ text: 'Count in pairs' }] })

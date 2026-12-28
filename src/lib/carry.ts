@@ -82,6 +82,7 @@ function clean(raw: Keepsake, me: string): Keepsake {
     lecture: {
       code: l.code, course: text(l.course, 200), title: text(l.title, 200), room: text(l.room, 200, true), length,
       date: date(l.date), examDate: date(l.examDate), startHour: whole(l.startHour, 23), startMin: whole(l.startMin ?? 0, 59),
+      ...(l.utcOffset !== undefined && { utcOffset: whole(l.utcOffset + 720, 1560) - 720 }),
       topics: [{ name: topic, start: whole(t.start, length), end: whole(t.end, length), slide: t.slide, ...(questions && { check: questions }) }],
     },
     taps: few(raw.taps, 50, (tap) => {

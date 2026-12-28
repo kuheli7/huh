@@ -105,6 +105,16 @@ it.each(['blocked', 'full'])('keeps practising in memory when storage is %s', as
   expect(phone.keptView(phone.findKept(code)!, later).moments[1].lastCorrect).toBe(true)
 })
 
+it('opens the other classes when one saved class is damaged', async () => {
+  const data = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (k: string) => data.get(k), setItem: (k: string, s: string) => data.set(k, s) })
+  const k = keepsakeFor(room(), code, anonId)!
+  data.set('huh:kept', JSON.stringify([{ ...k, taps: [null] }, { ...k, lecture: { ...k.lecture, code: 'GOOD' } }]))
+  const phone = await import('./kept')
+  expect(phone.findKept(code)).toBeUndefined()
+  expect(phone.keptView(phone.findKept('GOOD')!, later).moments.length).toBeGreaterThan(0)
+})
+
 it('keeps 40 newest dates, replaces the same lecture and removes just one', async () => {
   const data = new Map<string, string>()
   vi.stubGlobal('localStorage', { getItem: (k: string) => data.get(k), setItem: (k: string, s: string) => data.set(k, s) })

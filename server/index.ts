@@ -18,7 +18,7 @@ import {
 } from '../src/lib/engine'
 import { SCENARIOS } from '../src/lib/scenarios'
 import { validTeacherKey } from '../src/lib/teacherKey'
-import { PRIVACY_FLOOR, REASONS, validCheck, validMedia, validSlide } from '../src/lib/lecture'
+import { PRIVACY_FLOOR, REASONS, classroomDate, validCheck, validMedia, validSlide } from '../src/lib/lecture'
 
 type Watch = { role: 'teacher'; code: string } | { role: 'student'; code: string; anonId: string; lastKept?: Room }
 type Fields = Record<string, unknown>
@@ -247,8 +247,9 @@ export function startServer(port: number, {
     expire(now)
     const next = new Map<string, string>()
     for (const [code, { clock }] of Object.entries(state.rooms)) {
-      const minute = currentMinute(clock, now, scenarioFor(state, code)!.lecture.length)
-      const moment = [minute, Math.floor(now / day), clock.startedAt - now > 500].join()
+      const { lecture } = scenarioFor(state, code)!
+      const minute = currentMinute(clock, now, lecture.length)
+      const moment = [minute, classroomDate(lecture, now), clock.startedAt - now > 500].join()
       if (moments.get(code) !== moment) refresh(code)
       next.set(code, moment)
     }

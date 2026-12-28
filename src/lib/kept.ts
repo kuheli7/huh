@@ -17,12 +17,21 @@ export function classKey({ lecture }: Keepsake) {
   return lecture.code + ':' + lecture.date
 }
 
+/** One damaged class must not stop the others from opening. */
+function opens(k: Saved) {
+  try {
+    return !!keptView(k, Date.now())
+  } catch {
+    return false
+  }
+}
+
 function read(): Saved[] {
   try {
     const list: Saved[] = JSON.parse(localStorage.getItem(KEY) ?? '[]')
     return list.filter((k) => Array.isArray(k?.lecture?.topics) && k.lecture.topics.length && !SCENARIOS[k.lecture.code] &&
       k.me && Array.isArray(k.taps) && k.taps.length && Array.isArray(k.explanations) &&
-      Array.isArray(k.reviews) && Array.isArray(k.attempts)).slice(0, LIMIT)
+      Array.isArray(k.reviews) && Array.isArray(k.attempts) && opens(k)).slice(0, LIMIT)
   } catch {
     return []
   }

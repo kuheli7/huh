@@ -188,6 +188,75 @@ describe('the live count', () => {
     expect(studentView(r.state, 'DB4K', ME, now)!.coolingDown).toBe(true)
   })
 
+  describe('a class set up by a teacher', () => {
+    const start = Date.parse('2026-12-01T04:15:00Z') // 9:45 in India
+    const minutes = (n: number) => start + n * 60_000
+    const topics = ['One', 'Two', 'Three', 'Four'].map((name, i) => ({ name, start: i * 10, end: i * 10 + 10, slide: '' }))
+    const lecture = { ...DB.lecture, code: 'REAL', length: 40, topics, date: '2026-12-01', examDate: '2026-12-26', startHour: 9, startMin: 45 }
+    const send = (s: EngineState, at: number, ...cmds: Record<string, unknown>[]) =>
+      cmds.reduce((state, cmd) => {
+        const result = reduce(state, { code: 'REAL', ...cmd } as unknown as Command, at)
+        expect(result.ok, result.note).toBe(true)
+        return result.state
+      }, s)
+    const people = (n: number) => Array.from({ length: n }, (_, i) => 'v-p' + i)
+    const tap = (anonId: string, id = 't-' + anonId) => ({ type: 'tap', anonId, id })
+    const created = send(initialEngine(), start, { type: 'create', lecture, simulate: false, students: 30 })
+    const joined = send(created, start, ...people(12).map((anonId) => ({ type: 'join', anonId })))
+    const at = (s: EngineState, now: number) => teacherView(s, 'REAL', now)!
+
+    it('counts time from Start, not from setting it up', () => {
+      const started = send(joined, minutes(15), { type: 'clock', action: 'play' })
+      const s = send(started, minutes(20), tap('v-p0'))
+      const v = studentView(s, 'REAL', 'v-p0', minutes(20))!
+      expect(clockLabel(v.lecture, v.lastTap!.minute)).toBe('10:05')
+      // Pausing and going on must not move it again.
+      const resumed = send(send(s, minutes(22), { type: 'clock', action: 'pause' }), minutes(30), { type: 'clock', action: 'play' })
+      expect(clockLabel(at(resumed, minutes(30)).lecture, 0)).toBe('10:00')
+      const nextDay = send(joined, minutes(24 * 60), { type: 'clock', action: 'play' })
+      expect(at(nextDay, minutes(24 * 60)).lecture).toMatchObject({ date: '2026-12-02', startHour: 9, startMin: 45 })
+    })
+
+    it("brings practice back on the classroom's day, and stops after the exam", () => {
+      let s = send(send(joined, start, { type: 'clock', action: 'play' }), minutes(1), tap('v-p0'))
+      s = send(s, minutes(2), { type: 'clock', action: 'end' })
+      const due = (iso: string) => studentView(s, 'REAL', 'v-p0', Date.parse(iso))!.moments[0].due
+      expect(due('2026-12-03T18:00:00Z')).toBe(false) // 23:30 on 3 December in India
+      expect(due('2026-12-03T19:30:00Z')).toBe(true) // 01:00 on 4 December in India
+      expect(due('2026-12-25T06:00:00Z')).toBe(true)
+      expect(due('2027-01-02T06:00:00Z')).toBe(false)
+    })
+
+    it('does not credit an alert to a topic nobody tapped', () => {
+      const s = send(send(joined, start, { type: 'clock', action: 'play' }), minutes(9), ...people(5).map((p) => tap(p)))
+      expect(at(s, minutes(10)).alert).toBe(true)
+      expect(at(send(s, minutes(12), { type: 'clock', action: 'end' }), minutes(12)).revisit.map((m) => m.topic.name)).toEqual(['One'])
+    })
+
+    it('keeps an alert that already fired when the teacher raises the number', () => {
+      const s = send(send(joined, start, { type: 'clock', action: 'play' }), minutes(3), ...people(4).map((p) => tap(p)))
+      expect(at(s, minutes(3)).alert).toBe(true)
+      const raised = send(s, minutes(3), { type: 'limit', students: 5 }, { type: 'limit', students: 6 })
+      expect(at(raised, minutes(3))).toMatchObject({ threshold: 6, ownLimit: true })
+      expect(at(raised, minutes(4)).alert).toBe(false)
+      expect(at(send(raised, minutes(5), { type: 'clock', action: 'end' }), minutes(5)).revisit.map((m) => m.topic.name)).toEqual(['One'])
+    })
+
+    it('still lists the fourth topic once it is explained', () => {
+      let s = send(joined, start, { type: 'clock', action: 'play' })
+      topics.forEach((_, i) => { s = send(s, minutes(i * 10 + 4), ...people(9 - i).map((p) => tap(p, `t${i}-${p}`))) })
+      s = send(s, minutes(39), { type: 'clock', action: 'end' })
+      const listed = (state: EngineState) => { const v = at(state, minutes(39)); return [...v.revisit, ...v.quiet, ...v.waiting].map((m) => m.topic.name).sort() }
+      expect(at(s, minutes(39)).revisit).toHaveLength(3)
+      expect(listed(s)).toEqual(['Four', 'One', 'Three', 'Two'])
+      expect(listed(send(s, minutes(39), { type: 'teach', id: 'answer', topic: 'Four', text: 'Start from the key.' }))).toEqual(['Four', 'One', 'Three', 'Two'])
+    })
+
+    it('writes the time after midnight as a clock does', () => {
+      expect(clockLabel({ ...lecture, startHour: 23, startMin: 55 }, 8)).toBe('0:03')
+    })
+  })
+
   it('takes an undone tap out of the "Better now?" poll, with its reply', () => {
     const { s, now } = demoWithTap()
     const asked = reduce(s, { type: 'ack', code: 'DB4K' }, now + 1).state

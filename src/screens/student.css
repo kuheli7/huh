@@ -322,6 +322,48 @@
   border-color: var(--ink);
 }
 
+.reason.own {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  min-height: 60px;
+}
+
+.reason[aria-expanded='true'] {
+  background: var(--chip);
+  border-color: var(--ink);
+}
+
+.own-reason input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--field-edge);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.own-reason p span + span {
+  flex: none;
+}
+
+/* Keep Done on a phone's screen while the box is open. */
+.stack:has(.own-reason) .reason:not(.own) {
+  min-height: 88px;
+  gap: 6px;
+}
+
+.stack:has(.own-reason) {
+  gap: 12px;
+}
+
+.own-reason p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+}
+
 .tick {
   position: absolute;
   top: 10px;

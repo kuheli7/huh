@@ -7,7 +7,6 @@ import {
   WINDOW,
   alertMinutes,
   DETECTOR,
-  limitAt,
   daysBetween,
   explainPrompt,
   explanationsFor,
@@ -18,7 +17,7 @@ import {
   perMinute,
   questionsFor,
   reasonsIn,
-  quietMoments,
+  classroomDate,
   revisitList,
   topicMoments,
   shownCount,
@@ -185,8 +184,27 @@ function size(sc: Scenario, room: Room): number {
 
 function effectiveDay(lecture: Lecture, room: Room, now: number): number {
   if (SCENARIOS[lecture.code]) return room.day
-  const today = new Date(now).toISOString().slice(0, 10)
-  return Math.max(room.day, daysBetween(lecture.date, today))
+  return Math.max(room.day, daysBetween(lecture.date, classroomDate(lecture, now)))
+}
+
+/** The setup form fills in the teacher's local time. Compared with the real time, that gives the time zone. */
+function utcOffset(lecture: Lecture, now: number): number | undefined {
+  // Only the form gives the minute, so a lecture without one was not filled in just now.
+  if (lecture.startMin === undefined) return undefined
+  const local = Date.parse(lecture.date) / 60_000 + lecture.startHour * 60 + lecture.startMin
+  const ahead = local - now / 60_000
+  const zone = Math.round(ahead / 15) * 15
+  return Math.abs(ahead - zone) <= 3 && zone >= -12 * 60 && zone <= 14 * 60 ? zone : undefined
+}
+
+/** A lecture set up early starts when the teacher presses Start, so saved moments show the real time. */
+function startedNow(custom: CustomLecture, now: number): CustomLecture {
+  const { lecture, setAt } = custom
+  if (setAt === undefined || now < setAt) return custom
+  const total = lecture.startHour * 60 + (lecture.startMin ?? 0) + Math.round((now - setAt) / 60_000)
+  const date = new Date(Date.parse(lecture.date) + Math.floor(total / 1440) * 86_400_000).toISOString().slice(0, 10)
+  if (date >= lecture.examDate) return custom
+  return { ...custom, setAt: now, lecture: { ...lecture, date, startHour: Math.floor(total / 60) % 24, startMin: total % 60 } }
 }
 
 // Give the visitor time to pick a reason and see the alert before the window moves.
@@ -328,6 +346,11 @@ export const TEACHER_COMMANDS = new Set<Command['type']>(['clock', 'restart', 'd
 /** Minutes a late lecture gets when the teacher says they're still on a topic, and how long after the change they can say so. */
 export const STAY = 5
 
+function alertOn(sc: Scenario, room: Room, lecture: Lecture, minute: number): boolean {
+  const upTo = Math.min(minute, lecture.length - 1)
+  return alertMinutes(visibleTaps(sharedTaps(sc, room), minute), upTo, size(sc, room), DETECTOR, room.limits)[upTo]
+}
+
 /** The topic the clock just moved past, if the teacher can still say they're on it. Demo classes keep their script. */
 function justLeft(sc: Scenario, lecture: Lecture, minute: number): { from: Topic; to: Topic } | undefined {
   if (SCENARIOS[sc.code]) return undefined
@@ -378,7 +401,9 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
     if (!lecture.topics.length || lecture.length < 5 || lecture.length > 240) return no(state, 'lecture needs topics and 5 to 240 minutes')
     if (lecture.topics.some((t) => !validSlide(t.slide))) return no(state, 'Invalid key idea.')
     if (lecture.topics.some((t) => t.check !== undefined && !validCheck(t.check))) return no(state, 'Invalid revision question.')
-    const custom = { lecture, simulate: cmd.simulate, students: Math.max(1, Math.min(400, Math.round(cmd.students))) }
+    const zone = utcOffset(lecture, now)
+    if (zone !== undefined) lecture.utcOffset = zone
+    const custom: CustomLecture = { lecture, setAt: now, simulate: cmd.simulate, students: Math.max(1, Math.min(400, Math.round(cmd.students))) }
     return ok({ ...state, custom: { ...state.custom, [code]: custom } }, `created lecture ${code}`)
   }
 
@@ -491,7 +516,9 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       if (students !== null && (!Number.isInteger(students) || students < PRIVACY_FLOOR || students > MAX_LIMIT)) {
         return no(state, `Choose ${PRIVACY_FLOOR} students or more.`)
       }
-      const limits = [...(room.limits ?? []).filter((l) => l.minute < minute), { minute, students }]
+      // An alert already on the teacher's screen stays in the record: a new limit counts from the next minute.
+      const from = alertOn(sc, room, lecture, minute) ? minute + 1 : minute
+      const limits = [...(room.limits ?? []).filter((l) => l.minute < from), { minute: from, students }]
       return put({ ...room, limits }, students === null ? 'alert limit back to suggested' : `alert limit set to ${students}`)
     }
 
@@ -577,7 +604,10 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
         if (over) return no(state, 'the lecture is over')
         // Play while the demo waits for the tap goes on without it.
         const holdAt = c.holdAt !== null && minute >= c.holdAt ? null : c.holdAt
-        return put({ ...room, clock: { ...c, holdAt, running: true, startedAt: now, startMinute: minute } }, 'clock running')
+        const played = put({ ...room, clock: { ...c, holdAt, running: true, startedAt: now, startMinute: minute } }, 'clock running')
+        const custom = state.custom[code]
+        if (c.startedAt || !custom) return played
+        return { ...played, state: { ...played.state, custom: { ...state.custom, [code]: startedNow(custom, now) } } }
       }
       if (cmd.action === 'pause') return put({ ...room, clock: { ...c, running: false, startMinute: minute } }, 'clock paused')
       if (cmd.action !== 'end') return no(state, 'unknown clock action')
@@ -841,7 +871,7 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
   const lostNow = b.over ? 0 : lostIn(taps, b.minute).size
   const series = windowSeries(taps, upTo)
   const suggested = thresholdAt(series, upTo, b.size)
-  const limit = limitAt(room.limits ?? [], upTo)
+  const limit = room.limits?.at(-1)?.students ?? null
   const alerts = alertMinutes(taps, upTo, b.size, DETECTOR, room.limits)
   const counts = perMinute(taps, upTo)
   const exps = explanationViews(sc, room)
@@ -849,6 +879,9 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
   const few = (n: number) => (n > 0 && n < PRIVACY_FLOOR ? 1 : n)
   const rawReasons = lostNow >= PRIVACY_FLOOR ? reasonsIn(taps, b.minute) : null
   const revisit = revisitList(b.lecture, taps, b.size, b.minute, room.marks, room.limits)
+  const others = topicMoments(b.lecture, taps, b.size, b.minute, room.limits)
+    .filter((m) => m.peak > 0 && !revisit.some((r) => r.topic === m.topic))
+    .sort((x, y) => y.peak - x.peak || x.at - y.at)
   const row = (m: (typeof revisit)[number]): RevisitView => ({
     topic: m.topic,
     peakLabel: shownCount(m.peak),
@@ -879,13 +912,8 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
     alertMinute: alerts.indexOf(true) >= 0 ? alerts.indexOf(true) : null,
     marks: room.marks,
     revisit: revisit.map(row),
-    quiet: quietMoments(b.lecture, taps, b.size, b.minute, room.limits)
-      .filter((m) => !revisit.some((r) => r.topic === m.topic) && exps.some((e) => e.topic === m.topic.name))
-      .map(row),
-    waiting: topicMoments(b.lecture, taps, b.size, b.minute, room.limits)
-      .filter((m) => m.peak > 0 && !revisit.some((r) => r.topic === m.topic) && !exps.some((e) => e.topic === m.topic.name))
-      .sort((x, y) => y.peak - x.peak || x.at - y.at)
-      .map(row),
+    quiet: others.filter((m) => exps.some((e) => e.topic === m.topic.name)).map(row),
+    waiting: others.filter((m) => !exps.some((e) => e.topic === m.topic.name)).map(row),
     lostAnyLabel: shownCount(new Set(taps.map((t) => t.anonId)).size),
     shared: room.recapDay !== null,
   }
@@ -947,7 +975,7 @@ export function studentView(state: EngineState, code: string, anonId: string, no
       minute: m.minute,
       reason: m.reason,
       explanations: b.over ? explanationsFor(classmates, m.topic.name) : [],
-      due: due !== null && due <= b.day,
+      due: due !== null && due <= b.day && b.day <= daysBetween(b.lecture.date, b.lecture.examDate),
       clear: isClear(reviews),
       checks: reviews.length,
       nextDue: due,

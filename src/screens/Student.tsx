@@ -15,6 +15,7 @@ import {
   Mic,
   NotebookPen,
   Paperclip,
+  PenLine,
   Plus,
   Spline,
   Square,
@@ -425,11 +426,17 @@ function Saved({
   onClose: () => void
 }) {
   const [picked, setPicked] = useState(tap.reason)
+  // A reason in the student's own words is their private note on the topic. It never leaves the device.
+  const note = useNote(v.code, tap.topic)
+  const [before] = useState(note)
+  const [own, setOwn] = useState<string | null>(note || null)
   const { send, sending, error } = useCommand()
   const target = { code: v.code, anonId: v.me, id: tap.id }
 
   const undo = async () => {
-    if (await send({ type: 'undo', ...target })) onClose()
+    if (!(await send({ type: 'undo', ...target }))) return
+    setNote(v.code, tap.topic, before)
+    onClose()
   }
   const keepPrivate = () => send({ type: 'private', ...target, on: !tap.private })
   const choose = async (reason: Reason) => {
@@ -484,12 +491,31 @@ function Saved({
               </button>
             )
           })}
+          <button type="button" className="reason own" aria-expanded={own !== null} aria-controls="own-reason"
+            onClick={() => setOwn(own === null ? note : null)}>
+            <PenLine size={24} strokeWidth={1.8} aria-hidden />
+            <span>Something else</span>
+          </button>
         </div>
+        {own !== null && (
+          <form className="own-reason" id="own-reason" onSubmit={(e) => {
+            e.preventDefault()
+            onClose()
+          }}>
+            <input value={own} maxLength={120} autoFocus={!note} enterKeyHint="done" placeholder="What lost you?"
+              aria-label="What lost you?" aria-describedby="own-privacy"
+              onChange={(e) => {
+                setOwn(e.target.value)
+                setNote(v.code, tap.topic, e.target.value)
+              }} />
+            <p className="muted"><span id="own-privacy">Only you see this. Saved in My moments.</span> <span>{own.length}/120</span></p>
+          </form>
+        )}
         <ErrorLine error={error} />
         <button type="button" className="link center" aria-pressed={!!tap.private} disabled={sending} onClick={keepPrivate}>
           {tap.private ? 'Count me too' : 'Save it just for me'}
         </button>
-        {picked ? (
+        {picked || own !== null ? (
           <button type="button" className="btn block" disabled={sending} onClick={onClose}>
             Done
           </button>

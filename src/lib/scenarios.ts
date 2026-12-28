@@ -612,6 +612,7 @@ export interface CustomLecture {
   lecture: Lecture
   simulate: boolean // fill the room with a simulated class
   students: number
+  setAt?: number // when the start time was filled in; pressing Start later moves it
 }
 
 export function customScenario(c: CustomLecture): Scenario {

@@ -689,8 +689,9 @@ export function TeacherSummary({ compact = false }: { compact?: boolean }) {
           <p className="muted">Moments you marked are added even when few were lost.</p>
           {v.quiet.length > 0 && (
             <section className="sum-quiet" aria-labelledby="sum-quiet">
-              <h2 id="sum-quiet">Explained without an alert</h2>
-              <p className="muted">Only a few tapped these, and a classmate explained them. Verifying is optional.</p>
+              {/* A lecture with more alerts than fit above keeps the rest here, so the title has to cover both. */}
+              <h2 id="sum-quiet">{v.quiet.some((m) => m.alerted) ? 'Also explained' : 'Explained without an alert'}</h2>
+              <p className="muted">{v.quiet.some((m) => m.alerted) ? 'Fewer students tapped these.' : 'Only a few tapped these, and a classmate explained them.'} Verifying is optional.</p>
               <ol className="rv-list">
                 {v.quiet.map((m, i) => (
                   <RevisitRow key={`quiet-${code}-${m.topic.start}-${m.topic.name}`} over={v.over} m={m} lecture={lecture} size={size}

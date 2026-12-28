@@ -15,12 +15,19 @@ export const connecting = 'Connecting. This can take up to a minute.'
 
 // Never send a saved key to a different endpoint supplied in a ?server link.
 const endpoint = url ?? configured
+// With full or blocked storage, the class still runs until this tab closes.
+const unsaved = new Map<string, string>()
 function remember(code: string, key: string) {
-  localStorage.setItem('huh:key:' + code, key)
-  localStorage.setItem('huh:server:' + code, endpoint!)
+  try {
+    localStorage.setItem('huh:key:' + code, key)
+    localStorage.setItem('huh:server:' + code, endpoint!)
+  } catch {
+    unsaved.set(code, key)
+  }
 }
 
 export function teacherKey(code: string) {
+  if (unsaved.has(code)) return unsaved.get(code)
   if (globalThis.localStorage?.getItem('huh:server:' + code) === endpoint) {
     return localStorage.getItem('huh:key:' + code) ?? undefined
   }

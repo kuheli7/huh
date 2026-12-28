@@ -69,6 +69,7 @@ export interface Lecture {
   startMin?: number
   length: number // minutes
   date: string // the lecture day, ISO
+  utcOffset?: number // the classroom's minutes ahead of UTC; optional so saved lectures still load
   examDate: string // ISO
   topics: Topic[]
 }
@@ -168,7 +169,7 @@ export interface Attempt {
 
 export function clockLabel(lecture: Lecture, minute: number): string {
   const total = lecture.startHour * 60 + (lecture.startMin ?? 0) + minute
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+  return `${Math.floor(total / 60) % 24}:${String(total % 60).padStart(2, '0')}`
 }
 
 export function topicAt(lecture: Lecture, minute: number): Topic {
@@ -184,6 +185,11 @@ export function tapTopic(lecture: Lecture, tap: Tap): Topic {
 const DAY_MS = 86_400_000
 export function daysBetween(fromIso: string, toIso: string): number {
   return Math.round((Date.parse(toIso) - Date.parse(fromIso)) / DAY_MS)
+}
+
+/** Today's date in the classroom, so practice comes back on the same day everywhere. */
+export function classroomDate(lecture: Lecture, now: number): string {
+  return new Date(now + (lecture.utcOffset ?? 0) * 60_000).toISOString().slice(0, 10)
 }
 
 export function dateLabel(lecture: Lecture, day: number): string {
@@ -346,7 +352,8 @@ export function topicMoments(lecture: Lecture, taps: Tap[], size: number, upTo =
           peak = n
           at = m
         }
-        if (alerts[m]) alerted = true
+        // An alert at the end of one topic lasts into the next. Credit only a topic someone tapped.
+        if (alerts[m] && n > 0) alerted = true
       }
       return { topic, peak, at, alerted, lost: new Set(inTopic.map((t) => t.anonId)) }
     })
