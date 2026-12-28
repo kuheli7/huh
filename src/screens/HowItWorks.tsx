@@ -100,7 +100,7 @@ function Practice() {
 const steps = [
   { label: 'Tap when lost', detail: 'Your name is never sent.', Scene: Tap },
   { label: 'Your teacher sees the count', detail: 'Counts, never names.', Scene: Count },
-  { label: 'A classmate explains', detail: 'Your teacher checks it first.', Scene: Explanation },
+  { label: 'A classmate explains', detail: 'Your teacher ticks the right ones.', Scene: Explanation },
   { label: 'It comes back as practice', detail: 'Only your first try counts.', Scene: Practice },
 ]
 
