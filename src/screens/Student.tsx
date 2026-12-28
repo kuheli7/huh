@@ -824,7 +824,7 @@ function ReviewCard({
           <>
             {check && (
               <>
-                <strong ref={feedback} tabIndex={-1}>{lastCorrect ? 'That’s right.' : 'Not quite.'}</strong>
+                <strong ref={feedback} tabIndex={-1} className="check-result">{lastCorrect ? 'That’s right.' : 'Not quite.'}</strong>
                 <ul className="check-feedback">
                   {check.options.map((option, i) => (
                     <li key={i}>

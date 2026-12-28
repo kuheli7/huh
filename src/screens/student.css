@@ -681,3 +681,8 @@
     border-radius: 20px;
   }
 }
+
+/* Focus moves to the result so screen readers announce it; it is not a control, so no box. */
+.check-result:focus {
+  outline: none;
+}
