@@ -19,7 +19,8 @@ import {
 import { remote } from './remote'
 import { DEFAULT_CODE } from './scenarios'
 
-const KEY = 'huh:v2'
+// v3: built-in demo rooms changed shape (they open at the held minute), so earlier saved rooms are dropped.
+const KEY = 'huh:v3'
 const ME_KEY = 'huh:me'
 const CODE_KEY = 'huh:code'
 
@@ -38,13 +39,18 @@ function load(): EngineState {
 
 try {
   localStorage.removeItem('huh:v1') // the first prototype's state
+  if (localStorage.getItem('huh:v2') !== null) {
+    // Rooms saved by the previous build, and the class code they used, would reopen an old demo.
+    localStorage.removeItem('huh:v2')
+    localStorage.removeItem(CODE_KEY)
+  }
 } catch {
   // private mode: nothing to clean
 }
 
 let state: EngineState = load()
 const listeners = new Set<() => void>()
-const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('huh-v2')
+const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('huh-v3')
 
 function emit() {
   for (const fn of listeners) fn()

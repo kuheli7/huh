@@ -514,3 +514,15 @@ html[data-theme='dark'] .landing-art {
     padding-inline: 16px;
   }
 }
+
+.landing-when {
+  display: block;
+  font-size: 0.8em;
+  color: var(--ink-2);
+  margin-bottom: 0.2em;
+}
+
+.landing-example .landing-question {
+  max-width: 16em;
+  font-size: 0.95em;
+}

@@ -686,3 +686,8 @@
 .check-result:focus {
   outline: none;
 }
+
+.field-hint {
+  margin: 0;
+  font-size: 0.9em;
+}

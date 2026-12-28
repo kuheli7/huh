@@ -20,6 +20,8 @@ function lecturePreview() {
 
 const { before, preview } = lecturePreview()
 const explanation = preview.revisit[0].explanations[0]
+const checkTopic = SCENARIOS.DB4K.lecture.topics.find((t) => t.name === 'Partial dependency')
+const check = checkTopic?.check
 const taps = preview.bars.map(({ count }) => count === 'few' ? 1 : count)
 const peak = Math.max(...taps)
 
@@ -78,7 +80,7 @@ export default function Landing() {
           <div className="landing-copy">
             <h1>Wait, what was that?</h1>
             <p>Tap once when you're lost. Your name stays private.</p>
-            <p className="landing-revision">One tap tells your teacher, and saves the moment for revision.</p>
+            <p className="landing-revision">The tap tells your teacher now, and comes back as a question before your exam.</p>
             <div className="landing-actions">
               <a className="btn" href="#/demo">Try the full demo</a>
               <a className="link" href="#/join">Join a class</a>
@@ -124,15 +126,19 @@ export default function Landing() {
               <div className="card landing-example">
                 <Art name="mascot-peek" width={640} height={400} />
                 <div>
-                  <strong>{explanation.topic}</strong>
-                  <p>Makes sense now?</p>
+                  <span className="landing-when">3 weeks later</span>
+                  <strong>{checkTopic?.name}</strong>
+                  <p className="landing-question">Key: (order_id, product_id). Which column needs only part of it?</p>
                 </div>
-                <div className="landing-answers">
-                  <span className="btn">Yes</span>
-                  <span className="btn ghost">Still fuzzy</span>
-                </div>
+                {check && (
+                  <div className="landing-answers">
+                    {check.options.slice(0, 2).map((option, i) => (
+                      <span key={option} className={i === check.answer ? 'btn' : 'btn ghost'}>{option}</span>
+                    ))}
+                  </div>
+                )}
               </div>
-              <h3>It comes back before exams</h3>
+              <h3>It comes back as a question</h3>
             </div>
           </div>
         </section>

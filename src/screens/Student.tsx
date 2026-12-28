@@ -404,6 +404,7 @@ function Recap({ topics }: { topics: string[] }) {
 }
 
 function ClassOver({ v, error }: { v: StudentView; error: string }) {
+  const mine = v.moments.length > 0
   return (
     <Shell
       v={v}
@@ -414,14 +415,15 @@ function ClassOver({ v, error }: { v: StudentView; error: string }) {
       <div className="stack">
         <h1>Class is over</h1>
         <Recovery v={v} />
-        <p className="muted">Help a classmate, or look back at what lost you.</p>
+        <p className="muted">{mine ? 'Look back at what lost you, or help a classmate.' : 'Help a classmate with a part you followed.'}</p>
         <ErrorLine error={error} />
         {v.recap && <Recap topics={v.recap} />}
-        <a className="btn block" href={studentHref('explain')}>
-          Explain a moment
-        </a>
-        <a className="btn ghost block" href={studentHref('moments')}>
+        {/* A student who got lost comes for their own moment first. */}
+        <a className={mine ? 'btn block' : 'btn ghost block'} href={studentHref('moments')}>
           My lost moments
+        </a>
+        <a className={mine ? 'btn ghost block' : 'btn block'} href={studentHref('explain')}>
+          Explain a moment
         </a>
       </div>
     </Shell>
@@ -502,6 +504,7 @@ function ExplainScreen({ v }: { v: StudentView }) {
         {prompt.topic.slide && <blockquote className="quote">{prompt.topic.slide}</blockquote>}
         <div className="field">
           <label htmlFor="explanation">Explain it in a line, your way</label>
+          <p className="muted field-hint">Only if this part made sense to you. Your teacher checks explanations before marking them correct.</p>
           <textarea
             id="explanation"
             value={text}
