@@ -188,6 +188,39 @@ describe('the live count', () => {
     expect(studentView(r.state, 'DB4K', ME, now)!.coolingDown).toBe(true)
   })
 
+  it('takes an undone tap out of the "Better now?" poll, with its reply', () => {
+    const { s, now } = demoWithTap()
+    const asked = reduce(s, { type: 'ack', code: 'DB4K' }, now + 1).state
+    const label = (state: EngineState, t: number) => teacherView(state, 'DB4K', t)!.recovery!
+    const before = label(asked, now + 1)
+    const undo: Command = { type: 'undo', code: 'DB4K', anonId: ME, id: 't-1' }
+    const undone = reduce(asked, undo, now + 1).state
+    const later = now + 20_000
+    expect(studentView(undone, 'DB4K', ME, later)!.askBetter).toBe(false)
+    expect(reduce(undone, { type: 'better', code: 'DB4K', anonId: ME, answer: 'no' }, later).ok).toBe(false)
+    expect(Number(label(undone, now + 1).askedLabel)).toBe(Number(before.askedLabel) - 1)
+  })
+
+  it.each([[['stay']], [['stay', 'nextTopic']], [['nextTopic', 'stay']]] as const)('keeps the timetable in order when a short lecture runs late (%j)', (moves) => {
+    const topics = ['One', 'Two', 'Three', 'Four'].map((name, i) => ({ name, start: i * 2, end: i * 2 + 2, slide: '' }))
+    const lecture = { ...DB.lecture, code: 'TINY', length: 8, topics }
+    let s = run([
+      [{ type: 'create', code: 'TINY', lecture, simulate: false, students: 30 }, T0],
+      [{ type: 'clock', code: 'TINY', action: 'play' }, T0],
+    ])
+    for (let minute = 1; minute < 8; minute++) {
+      const at = T0 + minute * 60_000 + 1
+      for (const type of moves) s = reduce(s, { type, code: 'TINY' }, at).state
+      const now = teacherView(s, 'TINY', at)!.lecture.topics
+      expect(now.map((t) => t.name)).toEqual(['One', 'Two', 'Three', 'Four'])
+      now.forEach((t, i) => {
+        expect(t.end).toBeGreaterThanOrEqual(t.start)
+        expect(t.end).toBeLessThanOrEqual(8)
+        if (i) expect(t.start).toBe(now[i - 1].end)
+      })
+    }
+  })
+
   it('lowers the count when a tap is undone', () => {
     const { s, now } = demoWithTap()
     const after = reduce(s, { type: 'undo', code: 'DB4K', anonId: ME, id: 't-1' }, now).state

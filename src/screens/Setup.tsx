@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react'
 import { Art, Logo, ThemeToggle } from '../components/ui'
+import { editTopics, type Draft } from '../lib/drafts'
 import { EXAMPLE } from '../lib/example'
 import { CHECK_LIMITS, MAX_CHECKS, SLIDE_LIMIT, daysBetween, validCheck, validSlide, type Check, type Lecture } from '../lib/lecture'
 import { connecting, live, liveAvailable, remote } from '../lib/remote'
@@ -26,20 +27,6 @@ function localDate(now: Date, days = 0) {
 
 type Field = 'course' | 'title' | 'room' | 'length' | 'examDate' | 'topics' | 'students'
 type Errors = Partial<Record<Field, string>>
-type Draft = { name: string; slide: string; questions: Required<Check>[] }
-
-function editTopics(previous: Draft[], text: string): Draft[] {
-  // Keep one extra row so the form can flag a list beyond the twelve-topic limit.
-  const names = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(0, 13)
-  // Follow named topics on reorder and keep the draft when editing a name in place.
-  return names.map((name, i) => {
-    if (previous.length === names.length && names.indexOf(name) !== names.lastIndexOf(name)) return { ...previous[i], name }
-    const existing = previous.find((t) => t.name === name)
-    if (existing) return existing
-    if (previous.length === names.length && !names.includes(previous[i].name)) return { ...previous[i], name }
-    return { name, slide: '', questions: [] }
-  })
-}
 
 function TopicQuestion({ check, id, number, error, update }: {
   check: Required<Check>
@@ -112,6 +99,8 @@ export default function Setup() {
   const simulate = fillRoom ?? !phones
   const [errors, setErrors] = useState<Errors>({})
   const [topics, setTopics] = useState<Draft[]>([])
+  // Topics whose line was deleted, in case it is typed again.
+  const dropped = useRef(new Map<string, Draft>())
   const [invalidQuestion, setInvalidQuestion] = useState(-1)
   const [note, setNote] = useState('')
   const [creating, setCreating] = useState(false)
@@ -129,6 +118,7 @@ export default function Setup() {
       (form.current!.elements.namedItem(name) as HTMLInputElement).value = String(value)
     }
     setTopics(filling ? EXAMPLE.topics.map(({ name, slide, question }) => ({ name, slide, questions: [question] })) : [])
+    dropped.current.clear()
     setFillRoom(filling || undefined)
     setErrors({})
     setInvalidQuestion(-1)
@@ -292,7 +282,7 @@ export default function Setup() {
                 id="topics" name="topics" rows={4} required aria-invalid={!!errors.topics}
                 aria-describedby={errors.topics ? 'topics-error' : undefined}
                 onChange={(event) => {
-                  setTopics(editTopics(topics, event.target.value))
+                  setTopics(editTopics(topics, event.target.value, dropped.current))
                   setInvalidQuestion(-1)
                 }}
               />

@@ -136,7 +136,13 @@ export function effectiveLecture(sc: Scenario, room: Room): Lecture {
     topics[i - 1].end = s
     if (topics[i].end <= s) topics[i].end = Math.min(sc.lecture.length, s + 1)
   }
-  for (let i = 1; i < topics.length; i++) if (topics[i].start < topics[i - 1].end) topics[i].start = topics[i - 1].end
+  // A topic that runs over pushes the ones after it. Each keeps at least a minute while the lecture has any left.
+  const { length } = sc.lecture
+  for (let i = 1; i < topics.length; i++) {
+    const t = topics[i]
+    t.start = Math.min(length, Math.max(t.start, topics[i - 1].end))
+    t.end = Math.min(length, Math.max(t.end, t.start + 1))
+  }
   return { ...sc.lecture, topics }
 }
 
@@ -187,6 +193,12 @@ function effectiveDay(lecture: Lecture, room: Room, now: number): number {
 const GRACE_MS = 60_000
 // Include taps exactly five minutes ago as well as taps earlier in the ack minute.
 const ACK_WINDOW = 5 + 1
+
+/** Once none of a student's recent taps count, they leave the open "Better now?" poll, along with any reply. */
+function leavePoll(poll: Room['recovery'], taps: Tap[], anonId: string, minute: number): Room['recovery'] {
+  if (!poll || taps.some((t) => t.anonId === anonId && !t.private && t.minute > minute - ACK_WINDOW)) return poll
+  return { ...poll, asked: poll.asked.filter((id) => id !== anonId), replies: poll.replies.filter((r) => r.anonId !== anonId) }
+}
 
 function askBetter(room: Room, anonId: string, minute: number): boolean {
   const poll = room.recovery
@@ -421,7 +433,8 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       const t = room.taps.find((x) => x.id === cmd.id && x.anonId === cmd.anonId)
       if (!t) return no(state, 'no such tap')
       if (minute - t.minute > 5) return no(state, 'too late to undo')
-      return put({ ...room, taps: room.taps.filter((x) => x !== t) }, 'tap undone')
+      const taps = room.taps.filter((x) => x !== t)
+      return put({ ...room, taps, recovery: leavePoll(room.recovery, taps, cmd.anonId, minute) }, 'tap undone')
     }
 
     case 'private': {
@@ -432,12 +445,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       const { private: _, ...shared } = t
       const next: Tap = cmd.on ? { ...t, private: true } : shared
       const taps = room.taps.map((x) => (x === t ? next : x))
-      // Leave an open "Better now?" poll too, along with any reply already given.
-      const leaves = cmd.on && !taps.some((x) => x.anonId === cmd.anonId && !x.private && x.minute > minute - ACK_WINDOW)
-      const poll = room.recovery
-      const recovery = poll && leaves
-        ? { ...poll, asked: poll.asked.filter((id) => id !== cmd.anonId), replies: poll.replies.filter((r) => r.anonId !== cmd.anonId) }
-        : poll
+      const recovery = cmd.on ? leavePoll(room.recovery, taps, cmd.anonId, minute) : room.recovery
       return put({ ...room, taps, recovery }, cmd.on ? 'tap kept private' : 'tap counted')
     }
 

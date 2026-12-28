@@ -615,7 +615,7 @@ function RevisitRow({ over, m, lecture, size, send, initiallyOpen }: RevisitRowP
               </li>
             ))}
           </ul>
-          {over && <TeacherAnswer m={m} code={lecture.code} send={send} />}
+          {over && m.peakLabel !== '0' && <TeacherAnswer m={m} code={lecture.code} send={send} />}
         </div>
       )}
     </li>

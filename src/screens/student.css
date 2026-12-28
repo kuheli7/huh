@@ -229,7 +229,7 @@
   padding-block: 18px;
 }
 
-.student-recovery + .bell-wrap .bell {
+.in-class:has(.student-recovery) .bell-wrap .bell {
   --size: 170px;
 }
 
@@ -1021,7 +1021,7 @@
     --size: 186px;
   }
 
-  .student-recovery + .bell-wrap .bell {
+  .in-class:has(.student-recovery) .bell-wrap .bell {
     --size: 125px;
   }
 
@@ -1029,11 +1029,11 @@
     font-size: 1.6rem;
   }
 
-  .student-recovery + .bell-wrap {
+  .in-class:has(.student-recovery) .bell-wrap {
     margin-block: 68px 20px;
   }
 
-  .student-recovery + .bell-wrap .bell-peek {
+  .in-class:has(.student-recovery) .bell-wrap .bell-peek {
     width: 106px;
     top: -61px;
   }
@@ -1079,9 +1079,22 @@
   }
 }
 
-/* ---------- My moments on a laptop: what to practise on the left, everything else on the right ---------- */
+/* ---------- Laptops: the main thing in a large card on the left, everything else on the right ---------- */
 
-.practise-now {
+.practise-now,
+.practise-art {
+  display: none;
+}
+
+.ex-topic,
+.class-now,
+.class-more {
+  display: contents;
+}
+
+.class-topics,
+.saved-card,
+.over-moments {
   display: none;
 }
 
@@ -1119,6 +1132,10 @@
     flex-direction: column;
     justify-content: space-between;
     gap: 24px;
+  }
+
+  .wide .practise-now,
+  .wide .wide-card {
     min-height: 400px;
     padding: 30px;
     border-radius: 24px;
@@ -1138,7 +1155,8 @@
     font-weight: 650;
   }
 
-  .practise-now h1 {
+  .practise-now h1,
+  .wide .wide-card h1 {
     font-size: clamp(2rem, 3.1vw, 2.7rem);
     line-height: 1.04;
     text-wrap: balance;
@@ -1162,6 +1180,7 @@
   }
 
   .practise-art {
+    display: block;
     position: absolute;
     right: 18px;
     bottom: 14px;
@@ -1190,6 +1209,227 @@
   .wide .moment-list:not(:has(.moment:not(.lead), .student-recap, .link:not(.practise-now .link))) > * {
     grid-column: 1 / -1;
     grid-row: auto;
+  }
+
+  /* Class: the button in the middle, the current topic on its left, today's topics on its right. */
+  .wide .in-class {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: 1fr 1fr;
+    gap: 14px 44px;
+    align-items: center;
+    min-height: 440px;
+    text-align: left;
+  }
+
+  .wide .class-now,
+  .wide .class-more {
+    grid-column: 1;
+    display: grid;
+    gap: 10px;
+    justify-items: start;
+  }
+
+  .wide .class-now {
+    align-self: end;
+  }
+
+  .wide .class-more {
+    align-self: start;
+    grid-row: 2;
+  }
+
+  .wide .class-now .topic,
+  .wide .in-class:has(.student-recovery) .topic {
+    font-size: clamp(2.1rem, 3.3vw, 3rem);
+    overflow-wrap: anywhere;
+  }
+
+  .wide .class-more > * {
+    margin: 0;
+  }
+
+  .wide .in-class .bell-wrap,
+  .wide .in-class:has(.student-recovery) .bell-wrap {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 86px 0 10px;
+  }
+
+  .wide .in-class .bell,
+  .wide .in-class:has(.student-recovery) .bell-wrap .bell {
+    --size: clamp(220px, 19vw, 270px);
+  }
+
+  .wide .in-class .bell-peek,
+  .wide .in-class:has(.student-recovery) .bell-wrap .bell-peek {
+    top: -86px;
+    width: 150px;
+  }
+
+  .class-topics {
+    display: block;
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+
+  .class-topics h2,
+  .over-moments h2 {
+    font-size: 1.08rem;
+    margin-bottom: 10px;
+  }
+
+  .class-topics ol {
+    margin: 0;
+    padding: 0;
+    max-height: 400px;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .class-topics li {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    padding: 9px 12px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    font-size: .95rem;
+  }
+
+  .class-topics li > :first-child {
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .class-topics .done {
+    color: var(--ink-2);
+  }
+
+  .class-topics [aria-current] {
+    border-color: var(--line);
+    background: var(--surface);
+    font-weight: 650;
+  }
+
+  .class-topics b {
+    color: var(--accent-2);
+  }
+
+  /* Just tapped: what was saved on the left, why on the right. */
+  .student.wide:has(.saved-card, .over-card) .s-band,
+  .student.wide:has(.saved-card) .s-top-right > .link {
+    display: none;
+  }
+
+  .wide .sheet:has(.saved-card),
+  .wide .sheet:has(.over-moments) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 36px;
+    align-items: start;
+  }
+
+  .wide .saved-card {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    align-self: stretch;
+    gap: 8px;
+    text-align: center;
+  }
+
+  .saved-card .saved-band {
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .saved-card .badge {
+    width: 150px;
+  }
+
+  .wide .wide-card .muted {
+    color: var(--ink);
+  }
+
+  .wide .ex-topic .muted {
+    color: var(--ink-2);
+  }
+
+  /* Class over. */
+  .wide .over-card {
+    position: relative;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .wide .over-card .btn {
+    width: auto;
+    padding-inline: 26px;
+  }
+
+  .wide .over-card .student-recap,
+  .wide .over-card .student-recovery {
+    max-width: calc(100% - 200px);
+  }
+
+  .over-moments {
+    display: grid;
+    gap: 10px;
+  }
+
+  /* Explain: read the topic on the left, write on the right. */
+  .wide .ex-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 0 36px;
+    align-items: start;
+  }
+
+  .wide .ex-form > * {
+    grid-column: 2;
+    margin: 0 0 16px;
+  }
+
+  .wide .ex-form > .btn {
+    margin: 0;
+  }
+
+  .wide .ex-form > .ex-topic {
+    grid-column: 1;
+    grid-row: 1 / span 60;
+    position: sticky;
+    top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin: 0;
+  }
+
+  .wide .ex-box textarea {
+    min-height: 210px;
+  }
+
+  .student.wide:has(.ex-none) .s-band {
+    display: none;
+  }
+
+  .wide .ex-none .wide-card {
+    position: relative;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .wide .ex-none .wide-card .btn {
+    width: auto;
+    margin-top: 12px;
+    padding-inline: 26px;
+  }
+
+  .wide .ex-form + section,
+  .wide .ex-none > section + section {
+    margin-top: 14px;
   }
 }
 

@@ -178,7 +178,8 @@ function Tabs({ tab, v }: { tab: Tab; v: StudentView }) {
   )
 }
 
-function LiveTag({ running, over }: { running: boolean; over: boolean }) {
+function LiveTag({ running, over, notStarted }: { running: boolean; over: boolean; notStarted?: boolean }) {
+  if (notStarted) return <span className="live-tag">Not started</span>
   if (over) return <span className="live-tag">Ended</span>
   return running ? (
     <span className="live-tag">
@@ -310,6 +311,8 @@ export function InClass() {
     return <Saved key={savedId} v={v} tap={v.lastTap} onClose={() => changeView(() => setSavedId(null), true)} />
   }
 
+  const early = v.notStarted && !v.demo
+
   const tap = async (keep?: true) => {
     const id = newId('t')
     // The updated view can arrive before the response. Keep the original bell
@@ -324,32 +327,67 @@ export function InClass() {
   }
 
   return (
-    <Shell v={v} tab="class" right={<LiveTag running={v.running} over={v.over} />}>
+    <Shell v={v} tab="class" wide right={<LiveTag running={v.running} over={v.over} notStarted={early} />}>
       <div className="in-class">
-        <p className="muted">
-          {v.lecture.course}, {v.lecture.room}
-        </p>
-        <h1 className="topic" aria-live="polite">
-          {v.topic.name}
-        </h1>
-        <Recovery v={v} />
+        {/* On a laptop these two groups sit left of the button. On a phone they make no difference. */}
+        <div className="class-now">
+          <p className="muted">
+            {v.lecture.course}, {v.lecture.room}
+          </p>
+          <h1 className="topic" aria-live="polite">
+            {v.topic.name}
+          </h1>
+          <Recovery v={v} />
+        </div>
         <div className="bell-wrap">
           <Art name="mascot-peek" className="bell-peek" width={640} height={400} />
-          <Bell onClick={() => tap()} disabled={sending || tapping || v.coolingDown} aria-busy={tapping} />
+          <Bell onClick={() => tap()} disabled={sending || tapping || v.coolingDown || early} aria-busy={tapping} />
         </div>
-        <p className="lock-line">
-          <Lock size={16} aria-hidden /> Your name is never sent.
-        </p>
-        {!tapping && v.coolingDown && v.lastTap && (
-          <p role="status">{v.lastTap.private ? 'Saved just for you' : 'Counted'}. Tap again after {clockLabel(v.lecture, v.lastTap.minute + WINDOW)}</p>
-        )}
-        {!tapping && !v.coolingDown && (
-          <button type="button" className="link center" disabled={sending} onClick={() => tap(true)}>Save it just for me</button>
-        )}
-        {v.holding && <p className="demo-tag">Demo paused here until you tap.</p>}
-        <ErrorLine error={error} />
+        <div className="class-more">
+          <p className="lock-line">
+            <Lock size={16} aria-hidden /> Your name is never sent.
+          </p>
+          {!tapping && v.coolingDown && v.lastTap && (
+            <p role="status">{v.lastTap.private ? 'Saved just for you' : 'Counted'}. Tap again after {clockLabel(v.lecture, v.lastTap.minute + WINDOW)}</p>
+          )}
+          {early && <p role="status">Opens when your teacher starts the lecture.</p>}
+          {!tapping && !v.coolingDown && !early && (
+            <button type="button" className="link center" disabled={sending} onClick={() => tap(true)}>Save it just for me</button>
+          )}
+          {v.holding && <p className="demo-tag">Demo paused here until you tap.</p>}
+          <ErrorLine error={error} />
+        </div>
+        <Topics v={v} />
       </div>
     </Shell>
+  )
+}
+
+/** Laptops only: where the lecture is. A phone keeps the button alone. */
+function Topics({ v }: { v: StudentView }) {
+  const { topics } = v.lecture
+  const now = topics.findIndex((t) => t.name === v.topic.name)
+  const list = useRef<HTMLOListElement>(null)
+
+  // A long list scrolls by itself, so the current topic is always in view.
+  useEffect(() => {
+    const row = list.current?.children[now] as HTMLElement | undefined
+    if (list.current && row) list.current.scrollTop = row.offsetTop - list.current.offsetTop - row.offsetHeight
+  }, [now])
+
+  return (
+    <section className="class-topics" aria-labelledby="class-topics">
+      <h2 id="class-topics">Today's topics</h2>
+      <ol ref={list}>
+        {topics.map((t, i) => (
+          <li key={t.name} aria-current={i === now ? 'step' : undefined} className={i < now ? 'done' : undefined}>
+            <span>{clockLabel(v.lecture, t.start)}</span>
+            <span>{t.name}</span>
+            {i < now ? <Check size={16} aria-label="Done" /> : i === now && <b>Now</b>}
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 
@@ -399,25 +437,29 @@ function Saved({
     if (!(await send({ type: 'reason', ...target, reason }))) setPicked(tap.reason)
   }
 
+  const undoLink = (
+    <button type="button" className="link" disabled={sending} onClick={undo}>
+      Undo
+    </button>
+  )
+  const head = (
+    <div className="saved-band">
+      <Art name="badge-saved" className="badge" width={640} height={640} />
+      <div>
+        <h1>Saved at {clockLabel(v.lecture, tap.minute)}</h1>
+        <p className="muted" aria-live="polite">{tap.topic}{tap.private && '. Not counted: only you see it.'}</p>
+      </div>
+    </div>
+  )
+
   return (
-    <Shell
-      v={v}
-      right={
-        <button type="button" className="link" disabled={sending} onClick={undo}>
-          Undo
-        </button>
-      }
-      band={
-        <div className="saved-band">
-          <Art name="badge-saved" className="badge" width={640} height={640} />
-          <div>
-            <h1>Saved at {clockLabel(v.lecture, tap.minute)}</h1>
-            <p className="muted" aria-live="polite">{tap.topic}{tap.private && '. Not counted: only you see it.'}</p>
-          </div>
-        </div>
-      }
-    >
-      <div className="stack">
+    <Shell v={v} wide right={undoLink} band={head}>
+      {/* On a laptop the heading moves into the card, and the one above is hidden. */}
+      <div className="wide-card saved-card">
+        {head}
+        {undoLink}
+      </div>
+      <div className="stack saved-reasons">
         <Recovery v={v} />
         <div>
           <h2>What happened?</h2>
@@ -480,10 +522,11 @@ function ClassOver({ v, error }: { v: StudentView; error: string }) {
     <Shell
       v={v}
       tab="class"
+      wide
       right={<LiveTag running={v.running} over={v.over} />}
       band={<Art name="mascot-book" className="band-art" width={640} height={640} />}
     >
-      <div className="stack">
+      <div className="stack wide-card over-card">
         <h1>Class is over</h1>
         <Recovery v={v} />
         <p className="muted">{mine ? 'Look back at what lost you, or help a classmate.' : 'Help a classmate with a part you followed.'}</p>
@@ -496,7 +539,14 @@ function ClassOver({ v, error }: { v: StudentView; error: string }) {
         <a className={mine ? 'btn ghost block' : 'btn block'} href={studentHref('explain')}>
           Explain a moment
         </a>
+        <Art name="mascot-book" className="practise-art" width={640} height={640} />
       </div>
+      {mine && (
+        <section className="over-moments" aria-labelledby="over-moments">
+          <h2 id="over-moments">Your moments today</h2>
+          {v.moments.map((m) => <MomentRow key={m.topic.name} v={v} m={m} />)}
+        </section>
+      )}
     </Shell>
   )
 }
@@ -622,32 +672,35 @@ function ExplainScreen({ v }: { v: StudentView }) {
 
   if (!over || !prompt) {
     return (
-      <Shell v={v} tab="explain" band={<Art name="mascot-sit" className="band-art" width={640} height={640} />}>
-        <div className="stack">
-          {!over ? (
-            <>
-              <h1>Explaining opens after class</h1>
-              <p className="muted">Then you can help with a moment you understood.</p>
-            </>
-          ) : (
-            <>
-              <h1 aria-live="polite">{sentTopic ? 'Sent. Thank you.' : 'Nothing to explain right now'}</h1>
-              <p className="muted">
-                {sentTopic ? 'It goes to the classmates who got lost there.' : 'New moments show up after each class.'}
-              </p>
-              <a className="btn ghost block" href={studentHref('moments', undefined, v)}>
-                My lost moments
-              </a>
-              <SentExplanations v={v} />
-            </>
-          )}
+      <Shell v={v} tab="explain" wide band={<Art name="mascot-sit" className="band-art" width={640} height={640} />}>
+        <div className="stack ex-none">
+          <section className="stack wide-card" aria-label="Explain">
+            {!over ? (
+              <>
+                <h1>Explaining opens after class</h1>
+                <p className="muted">Then you can help with a moment you understood.</p>
+              </>
+            ) : (
+              <>
+                <h1 aria-live="polite">{sentTopic ? 'Sent. Thank you.' : 'Nothing to explain right now'}</h1>
+                <p className="muted">
+                  {sentTopic ? 'It goes to the classmates who got lost there.' : 'New moments show up after each class.'}
+                </p>
+                <a className="btn ghost block" href={studentHref('moments', undefined, v)}>
+                  My lost moments
+                </a>
+              </>
+            )}
+            <Art name="mascot-sit" className="practise-art" width={640} height={640} />
+          </section>
+          {over && <SentExplanations v={v} />}
         </div>
       </Shell>
     )
   }
 
   return (
-    <Shell v={v} tab="explain">
+    <Shell v={v} tab="explain" wide>
       <div className="stack">
         <ExplainForm key={prompt.topic.name} v={v} prompt={prompt} sentTopic={sentTopic} setSentTopic={setSentTopic} />
         <SentExplanations v={v} />
@@ -778,14 +831,17 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
           Sent. Here is one more.
         </p>
       )}
-      <div className="ex-head" aria-live="polite">
-        <h1>{prompt.topic.name}</h1>
-        <span className="muted">at {clockLabel(v.lecture, prompt.at)}</span>
-        <p className="ex-need muted">
-          <Users size={17} aria-hidden /> {prompt.peakLabel} classmates need help with this
-        </p>
+      {/* On a laptop this is the card on the left. On a phone the wrapper makes no difference. */}
+      <div className="ex-topic wide-card">
+        <div className="ex-head" aria-live="polite">
+          <h1>{prompt.topic.name}</h1>
+          <span className="muted">at {clockLabel(v.lecture, prompt.at)}</span>
+          <p className="ex-need muted">
+            <Users size={17} aria-hidden /> {prompt.peakLabel} classmates need help with this
+          </p>
+        </div>
+        {prompt.topic.slide && <blockquote className="quote ex-idea">{prompt.topic.slide}</blockquote>}
       </div>
-      {prompt.topic.slide && <blockquote className="quote ex-idea">{prompt.topic.slide}</blockquote>}
       <div className="stack ex-answer">
         <div className="ex-box">
           <label className="sr-only" htmlFor="explanation">Explain it in your words</label>
@@ -1109,10 +1165,10 @@ function MomentsFor({ v, local }: { v: StudentView; local?: boolean }) {
           <PractiseNow v={lead && v} m={lead} more={waiting.length - 1} next={next}
             details={lead && studentHref('moments', topicName(lead))}
             href={lead && studentHref('review', 'date' in lead ? lead.topic : undefined)} />
-          {checks.length > 0 && (
+          {waiting.length > 0 && (
             <div className="due">
-              <strong aria-live="polite">{checks.length} {checks.length === 1 ? 'moment' : 'moments'} to check</strong>
-              <a className="btn" href={studentHref('review')}>Check now</a>
+              <strong aria-live="polite">{waiting.length} {waiting.length === 1 ? 'moment' : 'moments'} to check</strong>
+              <a className="btn" href={studentHref('review', lead && 'date' in lead ? lead.topic : undefined)}>Check now</a>
             </div>
           )}
           {v.moments.length > 0 && (

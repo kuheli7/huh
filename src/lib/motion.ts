@@ -17,6 +17,11 @@ const shared = {
   heading: '.moment.next-check .h3, .review .h3',
 }
 
+// A laptop and a phone can each hide a copy of the same piece. Move only the one on screen.
+function visibleBox(selector: string) {
+  return [...document.querySelectorAll(selector)].map((el) => el.getBoundingClientRect()).find((box) => box.width && box.height)
+}
+
 let active: ViewTransition | undefined
 
 export function changeView(update: () => void, back = false) {
@@ -26,15 +31,15 @@ export function changeView(update: () => void, back = false) {
   }
   const root = document.documentElement
   const pieces = Object.entries(shared).map(([name, selector]) => ({
-    name, selector, before: document.querySelector(selector)?.getBoundingClientRect(),
+    name, selector, before: visibleBox(selector),
   }))
   root.dataset.direction = back ? 'back' : 'forward'
   const transition = document.startViewTransition(() => {
     flushSync(update)
     for (const { name, selector, before } of pieces) {
-      const after = document.querySelector(selector)?.getBoundingClientRect()
-      root.toggleAttribute(`data-move-${name}`, !!(before && after?.width && after.height))
-      if (!before || !after?.width || !after.height) continue
+      const after = visibleBox(selector)
+      root.toggleAttribute(`data-move-${name}`, !!(before && after))
+      if (!before || !after) continue
       const move = `translate(${before.x}px, ${before.y}px) scale(${before.width / after.width}, ${before.height / after.height})`
       root.style.setProperty(`--from-${name}`, move)
     }
