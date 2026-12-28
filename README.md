@@ -32,7 +32,7 @@ A topic only one or two students tapped never sets off the alert, but it isn't d
 
 ### 3. Try the idea again before the exam
 
-Huh schedules checks three days after class, three weeks after class and two days before the exam, when those dates fit. A due question uses a new example. Explanations stay closed until you try it. Choose **Show them now** to read them first. Choose an answer, see why each option is right or wrong, and try again. The teacher sees how many got it right first time, so a retry after reading the answer doesn't count. Teachers can write a question for any topic when they set up a lecture. Where they didn't, a classmate who explains the topic can suggest one, and students get it only after the teacher ticks **Correct**. **Still fuzzy** brings a topic back in two days, or sooner if the exam is close.
+Huh schedules checks three days after class, three weeks after class and two days before the exam, when those dates fit. A due question uses a new example. Explanations stay closed until you try it. Choose **Show them now** to read them first. Choose an answer, see why each option is right or wrong, and try again. The teacher sees how many got it right first time, so a retry after reading the answer doesn't count. Teachers can write a question for any topic when they set up a lecture. Where they didn't, a classmate who explains the topic can suggest one, and students get it only after the teacher presses **Verify**. **Still fuzzy** brings a topic back in two days, or sooner if the exam is close.
 
 ## Try four classes
 
