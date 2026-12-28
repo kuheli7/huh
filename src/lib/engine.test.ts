@@ -47,9 +47,53 @@ describe('demo playback', () => {
     ], jumped)
     expect(studentView(paused, code, ME, now + 5 * MS)).toMatchObject({ minute: 42, running: false })
     expect(teacherView(reduce(paused, seek(50), now + MS).state, code, now + MS)?.over).toBe(true)
-    for (const minute of [41, 42, 42.5, 51, NaN]) {
+    for (const minute of [42, 42.5, 51, -1, NaN]) {
       expect(reduce(paused, seek(minute), now + MS)).toMatchObject({ ok: false, state: paused })
     }
+  })
+
+  it('goes back in a demo, undoing what came later and waiting for the tap again', () => {
+    const { s, now } = demoWithTap()
+    const later = run([
+      [{ type: 'ack', code }, now + MS],
+      [seek(40), now + 2 * MS],
+    ], s)
+    const back = reduce(later, seek(DB.holdAt! - 2), now + 3 * MS).state
+    expect(back.rooms[code]).toMatchObject({ taps: [], acks: [], recovery: undefined })
+    expect(teacherView(back, code, now + 3 * MS)).toMatchObject({ minute: DB.holdAt! - 2, alert: false })
+    expect(teacherView(back, code, now + 100 * MS)).toMatchObject({ holding: true, minute: DB.holdAt })
+    // Back to a minute after the tap keeps it.
+    const kept = reduce(later, seek(DB.holdAt! + 1), now + 3 * MS).state
+    expect(kept.rooms[code].taps).toHaveLength(1)
+  })
+
+  it('leaves the after-class part when going back into the lecture', () => {
+    const { s, now } = demoWithTap()
+    const after = run([
+      [{ type: 'clock', code, action: 'end' }, now + MS],
+      [{ type: 'day', code, day: 21 }, now + MS],
+    ], s)
+    expect(teacherView(after, code, now + MS)).toMatchObject({ over: true })
+    const back = reduce(after, seek(30), now + 2 * MS).state
+    expect(back.rooms[code]).toMatchObject({ day: 0, attempts: [], explanations: [] })
+    expect(teacherView(back, code, now + 2 * MS)).toMatchObject({ over: false, minute: 30, running: false })
+  })
+
+  it('never rewinds a real class', () => {
+    const real = 'REAL'
+    const s = run([
+      [{ type: 'create', code: real, lecture: DB.lecture, simulate: false, students: 12 }, T0],
+      [{ type: 'join', code: real, anonId: ME }, T0],
+      [{ type: 'clock', code: real, action: 'seek', minute: 20 }, T0],
+    ])
+    expect(reduce(s, { type: 'clock', code: real, action: 'seek', minute: 10 }, T0)).toMatchObject({ ok: false })
+  })
+
+  it('keeps a tap on its topic when the teacher moves on in the same minute', () => {
+    const { s, now } = demoWithTap()
+    const moved = reduce(s, { type: 'nextTopic', code }, now).state
+    expect(teacherView(moved, code, now)?.topic.name).toBe('Transitive dependency')
+    expect(studentView(moved, code, ME, now)?.lastTap?.topic).toBe('Partial dependency')
   })
 
   it('stops at the tap point when seeking from before it, across a speed change', () => {
@@ -87,7 +131,7 @@ describe('demo playback', () => {
     expect(studentView(running, code, ME, t + 1000)).toMatchObject({ minute: 26, msPerMinute: 1000 })
     const paused = run([[ack, t + 1000], [{ type: 'clock', code, action: 'pause' }, t + 1000], [speed(10000), t + 1000]], running)
     expect(teacherView(paused, code, t + 30000)).toMatchObject({ minute: 26, running: false, msPerMinute: 10000, ackMinutes: [23, 26] })
-    for (const ms of [999, 10001, 1234.5, NaN, Infinity]) {
+    for (const ms of [499, 10001, 1234.5, NaN, Infinity]) {
       expect(reduce(s, speed(ms), now)).toMatchObject({ ok: false, state: s })
     }
   })

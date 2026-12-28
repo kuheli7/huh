@@ -20,6 +20,7 @@ import {
   shownCount,
   suggestion,
   thresholdAt,
+  tapTopic,
   topicAt,
   validCheck,
   validMedia,
@@ -215,6 +216,24 @@ export type Command =
 /** The server binds a role on the socket's first watch and checks the room for each command. The local demo trusts the tab. */
 export const TEACHER_COMMANDS = new Set<Command['type']>(['clock', 'restart', 'day', 'mark', 'hide', 'check', 'recap', 'ack', 'nextTopic'])
 
+/** A demo class as it was at minute m: everything recorded later is undone, and the
+ * scripted wait for the visitor's tap comes back if it lies ahead again. */
+function rewind(sc: Scenario, room: Room, m: number, now: number, wasOver: boolean): Room {
+  const c = room.clock
+  const hold = sc.holdAt ?? null
+  const back: Room = {
+    ...room,
+    taps: room.taps.filter((t) => t.minute <= m),
+    acks: room.acks.filter((a) => a <= m),
+    recovery: room.recovery && (room.recovery.minute ?? 0) <= m ? room.recovery : undefined,
+    topicStarts: Object.fromEntries(Object.entries(room.topicStarts).filter(([, s]) => s <= m)),
+    clock: { ...c, running: wasOver ? false : c.running, startMinute: m, startedAt: now, holdAt: hold !== null && m < hold ? hold : null },
+  }
+  // Leaving the after-class part undoes it too: the lecture is running again.
+  if (wasOver) Object.assign(back, { explanations: [], helped: [], checked: [], hidden: [], reviews: [], attempts: [], day: 0, recapDay: null })
+  return back
+}
+
 export interface Result {
   state: EngineState
   ok: boolean
@@ -274,7 +293,8 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
         at = Math.max(minute, clock.holdAt)
         clock = { ...clock, holdAt: null, startMinute: at, startedAt: now + GRACE_MS, running: true }
       }
-      return put({ ...room, taps: [...room.taps, { id: cmd.id, anonId: cmd.anonId, minute: at }], clock }, `tap at minute ${at}`)
+      const tap = { id: cmd.id, anonId: cmd.anonId, minute: at, topic: topicAt(lecture, at).name }
+      return put({ ...room, taps: [...room.taps, tap], clock }, `tap at minute ${at}`)
     }
 
     case 'undo': {
@@ -336,7 +356,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       const day = effectiveDay(lecture, room, now)
       const { check, questionIndex, attempts: previous } = practiceFor(sc, room, cmd.anonId, cmd.topic, day)
       if (!check) return no(state, 'no question for this topic')
-      if (!room.taps.some((t) => t.anonId === cmd.anonId && topicAt(lecture, t.minute).name === cmd.topic)) {
+      if (!room.taps.some((t) => t.anonId === cmd.anonId && tapTopic(lecture, t).name === cmd.topic)) {
         return no(state, 'this topic is not in your moments')
       }
       if (!Number.isInteger(cmd.choice) || cmd.choice < 0 || cmd.choice >= check.options.length) return no(state, 'choose a listed option')
@@ -355,8 +375,13 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
     case 'clock': {
       const c = room.clock
       if (cmd.action === 'seek') {
-        if (!Number.isInteger(cmd.minute) || cmd.minute <= minute || cmd.minute > lecture.length) {
-          return no(state, 'choose a later minute within the lecture')
+        if (!Number.isInteger(cmd.minute) || cmd.minute < 0 || cmd.minute > lecture.length || cmd.minute === minute) {
+          return no(state, 'choose another minute within the lecture')
+        }
+        if (cmd.minute < minute) {
+          // Only a demo can rewind: in a real class it would erase students' taps.
+          if (!sc.autoStart) return no(state, 'a live class only moves forward')
+          return put(rewind(sc, room, cmd.minute, now, over), `went back to minute ${cmd.minute}`)
         }
         // While the demo waits for the tap, moving on skips it. Before that point, a seek still stops there.
         const waiting = c.holdAt !== null && minute >= c.holdAt
@@ -366,8 +391,8 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       }
       if (cmd.action === 'speed') {
         const { msPerMinute } = cmd
-        if (!Number.isInteger(msPerMinute) || msPerMinute < 1000 || msPerMinute > 10000) {
-          return no(state, 'choose 1000 to 10000 ms per minute')
+        if (!Number.isInteger(msPerMinute) || msPerMinute < 500 || msPerMinute > 10000) {
+          return no(state, 'choose 500 to 10000 ms per minute')
         }
         const clock = { ...c, startMinute: minute, startedAt: now, msPerMinute }
         return put({ ...room, clock }, `speed: ${msPerMinute} ms per minute`)
@@ -702,7 +727,7 @@ export function studentView(state: EngineState, code: string, anonId: string, no
     ...b,
     me: anonId,
     isJoined: room.joined.includes(anonId),
-    lastTap: last ? { id: last.id, minute: last.minute, reason: last.reason, topic: topicAt(b.lecture, last.minute).name } : null,
+    lastTap: last ? { id: last.id, minute: last.minute, reason: last.reason, topic: tapTopic(b.lecture, last).name } : null,
     coolingDown: !!last && !b.over && last.minute > b.minute - WINDOW,
     acked: !!last && room.acks.some((m) => m >= last.minute && m - last.minute <= 5 && b.minute - m <= 3),
     askBetter: askBetter(room, anonId, b.minute),

@@ -99,7 +99,7 @@ function LecturePlot({ student, teacher: v, onSeek }: Views & { onSeek?: (minute
   )
 }
 
-const speeds = [2000, 5000, 8000]
+const speeds = [5000, 2000, 1000, 500]
 
 export default function DemoTimeline({ student, teacher: v, onRestart }: Views & { onRestart: () => void }) {
   const { pending, send, note } = useDemoCommand()

@@ -78,6 +78,7 @@ export interface Tap {
   anonId: string
   minute: number
   reason?: Reason
+  topic?: string // the topic when the tap was recorded, so a later "next topic" cannot move it
 }
 
 export const OFFICE_TYPES = {
@@ -166,6 +167,11 @@ export function clockLabel(lecture: Lecture, minute: number): string {
 export function topicAt(lecture: Lecture, minute: number): Topic {
   const m = Math.min(Math.max(minute, 0), lecture.length - 1)
   return lecture.topics.find((t) => m >= t.start && m < t.end) ?? lecture.topics[lecture.topics.length - 1]
+}
+
+/** The topic a tap belongs to: the one recorded with it, else the one at its minute. */
+export function tapTopic(lecture: Lecture, tap: Tap): Topic {
+  return (tap.topic && lecture.topics.find((t) => t.name === tap.topic)) || topicAt(lecture, tap.minute)
 }
 
 const DAY_MS = 86_400_000
@@ -310,11 +316,13 @@ export function topicMoments(lecture: Lecture, taps: Tap[], size: number, upTo =
   return lecture.topics
     .filter((t) => t.start <= last)
     .map((topic) => {
-      const inTopic = taps.filter((t) => t.minute >= topic.start && t.minute < topic.end && t.minute <= last)
+      const inTopic = taps.filter((t) => tapTopic(lecture, t) === topic && t.minute <= last)
+      // A tap recorded just before the teacher moved on still counts for its own topic.
+      const end = Math.max(topic.end, ...inTopic.map((t) => t.minute + 1))
       let peak = 0
       let at = topic.start
       let alerted = false
-      for (let m = topic.start; m < Math.min(topic.end, last + 1); m++) {
+      for (let m = topic.start; m < Math.min(end, last + 1); m++) {
         const n = lostIn(inTopic, m).size
         if (n > peak) {
           peak = n
@@ -352,7 +360,7 @@ export function myMoments(lecture: Lecture, taps: Tap[], anonId: string): MyMome
   const out = new Map<string, MyMoment>()
   for (const t of [...taps].sort((a, b) => a.minute - b.minute)) {
     if (t.anonId !== anonId) continue
-    const topic = topicAt(lecture, t.minute)
+    const topic = tapTopic(lecture, t)
     const moment = out.get(topic.name)
     if (!moment) out.set(topic.name, { topic, minute: t.minute, reason: t.reason })
     else if (t.reason) moment.reason = t.reason

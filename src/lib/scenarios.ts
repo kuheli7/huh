@@ -363,7 +363,7 @@ function hallScenario(): Scenario {
     ),
     startMinute: 30, // a short run-up, so the clock visibly moves before the class waits for you
     holdAt: 33,
-    msPerMinute: 4000,
+    msPerMinute: 5000,
     autoStart: true,
   }
 }
@@ -397,7 +397,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     seedExplanations: LAB_EXPLANATIONS,
     startMinute: 19, // a short run-up, so the clock visibly moves before the class waits for you
     holdAt: 22,
-    msPerMinute: 4000,
+    msPerMinute: 5000,
     autoStart: true,
   },
   ECO1: hallScenario(),
@@ -454,6 +454,6 @@ export function customScenario(c: CustomLecture): Scenario {
     seedTaps: sim.taps,
     seedExplanations: [],
     startMinute: 0,
-    msPerMinute: c.simulate ? 4000 : 60000,
+    msPerMinute: c.simulate ? 5000 : 60000,
   }
 }
