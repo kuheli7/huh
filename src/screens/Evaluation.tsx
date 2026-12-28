@@ -2,7 +2,7 @@ import { Art, Logo, ThemeToggle } from '../components/ui'
 import data from '../data/evaluation.json'
 import './evaluation.css'
 
-const { config, overall, bySize, predictions, amendment2: stress } = data
+const { config, overall, bySize, predictions, amendment2: stress, timely } = data
 const { postHoc } = overall
 const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 })
 const rate = new Intl.NumberFormat('en', { minimumFractionDigits: 4, maximumFractionDigits: 4 })
@@ -18,10 +18,10 @@ const hall = data.bySizeAndParticipation.find(row =>
 type Metrics = { recall: number; falsePerLecture: number }
 type Comparison = Record<typeof rules[number], Metrics> & { label: string; v2?: Metrics }
 
-function Recall({ value, falseRate }: { value: number; falseRate?: number }) {
+function Recall({ value, falseRate, label = 'Recall' }: { value: number; falseRate?: number; label?: string }) {
   return (
     <td>
-      <span className="sr-only">Recall </span>{percent.format(value)}
+      <span className="sr-only">{label} </span>{percent.format(value)}
       <span className="evaluation-track" aria-hidden="true">
         <span style={{ width: `${value * 100}%` }} />
       </span>
@@ -99,6 +99,48 @@ function Results() {
         The adaptive and {labels.fixed} rules were pre-specified. We added simple after review.
         The plan and results were committed together, so the git history cannot prove when the predictions were written.
       </p>
+    </section>
+  )
+}
+
+function TimelyAlerts() {
+  const room = timely.bySize.find(row => row.students === demo.students)!
+  return (
+    <section className="card evaluation-results evaluation-posthoc" aria-labelledby="evaluation-timely">
+      <span className="chip">Amendment 3 · Post-hoc analysis</span>
+      <h2 id="evaluation-timely">Did alerts come in time to help?</h2>
+      <p>
+        We counted a hard topic only if a new alert began during it, from the start of confusion
+        through {timely.maxDelay} minutes later. An alert already running didn’t count.
+      </p>
+      <p className="quote">
+        In classes of {room.students}, adaptive caught {room.detector.caught} of {room.planted.toLocaleString('en')} topics in time.
+        Simple caught {room.simple.caught}.
+      </p>
+      <table>
+        <caption>Share of hard topics caught in time in the original run.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Students</th>
+            {rules.map(rule => <th key={rule} scope="col">{labels[rule]}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {[...timely.bySize, { students: 'All', ...timely.overall }].map(row => (
+            <tr key={row.students}>
+              <th scope="row">{row.students}</th>
+              {rules.map(rule => <Recall key={rule} value={row[rule].rate} label="Caught in time" />)}
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Median delay</th>
+            {rules.map(rule => <td key={rule}>{timely.overall[rule].medianMinutes} min</td>)}
+          </tr>
+        </tfoot>
+      </table>
+      <p className="muted">Median delay measures time to the first alert across all topics caught, including early and late alerts.</p>
     </section>
   )
 }
@@ -217,6 +259,7 @@ export default function Evaluation() {
           <Art name="mascot-book" width={640} height={640} />
         </div>
         <Results />
+        <TimelyAlerts />
         <StressTest />
         <DetectableTopics />
         <Amendment />

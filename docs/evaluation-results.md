@@ -34,6 +34,20 @@ In the comparison tables below, each pair is **recall / false alerts per lecture
 
 We flagged recall below 70% because teachers would miss more than three chances to pause in ten. We flagged more than 0.5 false alerts per lecture because this would interrupt more than once every two classes on average. These cutoffs were judgment calls. Of 576 conditions, 427 fell below the recall target for adaptive, 417 for simple and 576 for fixed. None exceeded the false alert limit. Each condition has just 20 lectures.
 
+## Amendment 3. Post-hoc: alerts in time to help
+
+A reviewer asked whether alerts came soon enough for a teacher to pause. We defined this measure after seeing the results. We counted each of the original 17,280 hard topics once if a new alert episode started during the topic, from the onset of confusion through three minutes later, inclusive. Consecutive alert minutes form one episode, even across topic boundaries.
+
+| Rule | Caught in time overall | 32 students | 180 students | Median delay overall |
+| --- | ---: | ---: | ---: | ---: |
+| Adaptive | 27.5% | 15.4% | 47.7% | 2 min |
+| Simple | 29.1% | 15.4% | 53.3% | 2 min |
+| Fixed 20% | 1.4% | 0.6% | 0.0% | 3 min |
+
+Median delay uses the first alert minute in the topic minus onset for every topic caught under the original definition, including early and late alerts.
+
+Adaptive caught 36.8% of hard topics by the original measure and 27.5% in time. Simple caught 276 more topics in time overall, but only three more in classes of 32 (667 versus 664). The simulation cannot tell us whether three minutes leaves enough time to help.
+
 ## Amendment 2. Post-hoc stress test
 
 **Added after a reviewer's comparison**

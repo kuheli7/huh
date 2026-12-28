@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 import {
   alertMinutes, DETECTOR, fixedAlertMinutes, PRIVACY_FLOOR, WINDOW, windowSeries, type Lecture,
 } from '../src/lib/lecture'
@@ -63,7 +64,20 @@ function detectableTopics(lecture: Lecture, sim: SimResult) {
   return detectable
 }
 
-function score(lecture: Lecture, sim: SimResult, alerts: boolean[], detectable?: Set<string>) {
+// Amendment 3 uses the original alerts, including the minute before the topic.
+const maxDelay = 3
+export function caughtInTime(alerts: boolean[], start: number, end: number, onset: number) {
+  for (let m = Math.max(start, onset); m < end && m <= onset + maxDelay; m++) {
+    if (alerts[m] && !alerts[m - 1]) return true
+  }
+  return false
+}
+
+function timing() {
+  return { caught: 0, delays: [] as number[] }
+}
+
+function score(lecture: Lecture, sim: SimResult, alerts: boolean[], detectable?: Set<string>, times?: ReturnType<typeof timing>) {
   const result = counts()
   for (const { name, start, end } of lecture.topics) {
     const onset = sim.onset.get(name)
@@ -80,6 +94,11 @@ function score(lecture: Lecture, sim: SimResult, alerts: boolean[], detectable?:
     if (detectable?.has(name)) result.caughtDetectable++
     result.totalMinutes += first - onset
     if (first < onset) result.early++
+    if (times) {
+      // Keep the original signed delay for every hit, even if no new episode qualifies.
+      times.delays.push(first - onset)
+      if (caughtInTime(alerts, start, end, onset)) times.caught++
+    }
   }
   return result
 }
@@ -150,9 +169,29 @@ function* simulations(condition: typeof grid[number], firstSeed: number) {
   }
 }
 
-function evaluate(factors: typeof config) {
+function classTiming() {
+  return { detector: timing(), simple: timing(), fixed: timing() }
+}
+
+type ClassTiming = ReturnType<typeof classTiming>
+
+function timelySummary(groups: ClassTiming[], original: ReturnType<typeof summary>) {
+  function metrics(rule: typeof rules[number]) {
+    const caught = groups.reduce((sum, group) => sum + group[rule].caught, 0)
+    const delays = groups.flatMap(group => group[rule].delays).sort((a, b) => a - b)
+    assert.equal(delays.length, original[rule].caught)
+    assert.ok(caught <= delays.length)
+    const mid = Math.floor(delays.length / 2)
+    const medianMinutes = !delays.length ? null : delays.length % 2 ? delays[mid] : (delays[mid - 1] + delays[mid]) / 2
+    return { caught, rate: caught / original.planted, medianMinutes }
+  }
+  return { planted: original.planted, detector: metrics('detector'), simple: metrics('simple'), fixed: metrics('fixed') }
+}
+
+function evaluate(factors: typeof config, timingBySize?: Map<number, ClassTiming>) {
   const rows = Array.from(conditions(factors), (condition, i) => {
     const { students, topics } = condition
+    const times = timingBySize?.get(students)
     const firstSeed = factors.firstSeed + i * config.seedsPerCondition
     const row = totals()
     for (const { lecture, sim, last } of simulations(condition, firstSeed)) {
@@ -162,9 +201,9 @@ function evaluate(factors: typeof config) {
         planted: sim.onset.size,
         emptyPlants: topics.filter(name => sim.lostBy.get(name)?.size === 0).length,
         detectable: detectable.size,
-        detector: score(lecture, sim, alertMinutes(sim.taps, last, students, config.detector), detectable),
-        simple: score(lecture, sim, simpleAlertMinutes(sim.taps, last, students), detectable),
-        fixed: score(lecture, sim, fixedAlertMinutes(sim.taps, last, students, config.fixedShare), detectable),
+        detector: score(lecture, sim, alertMinutes(sim.taps, last, students, config.detector), detectable, times?.detector),
+        simple: score(lecture, sim, simpleAlertMinutes(sim.taps, last, students), detectable, times?.simple),
+        fixed: score(lecture, sim, fixedAlertMinutes(sim.taps, last, students, config.fixedShare), detectable, times?.fixed),
       })
     }
     return { condition, firstSeed, row }
@@ -183,37 +222,7 @@ function evaluate(factors: typeof config) {
   return { rows, pool }
 }
 
-const { rows, pool } = evaluate(config)
-const overall = pool()
-assert.equal(rows.length, 576)
-assert.equal(overall.lectures, 11_520)
-assert.equal(overall.planted, 17_280)
-const bySize = config.sizes.map(students => ({ students, ...pool(students) }))
-const byParticipation = config.participation.map(participation => ({ participation, ...pool(undefined, participation) }))
-const bySizeAndParticipation = config.sizes.flatMap(students =>
-  config.participation.map(participation => ({ students, participation, ...pool(students, participation) })),
-)
-const misses = rows.flatMap(({ condition, firstSeed, row }) => {
-  const result = summary(row)
-  const detector = miss(result.detector)
-  const simple = miss(result.simple)
-  const fixed = miss(result.fixed)
-  return detector || simple || fixed ? [{ ...condition, firstSeed, detector, simple, fixed }] : []
-})
-
-const hall = pool(180, 0.35)
-const lab = pool(12)
-const predictions = {
-  hall: {
-    students: 180, participation: 0.35, minRecall: 0.85, fixedBelow: 0.3,
-    held: hall.detector.recall >= 0.85 && hall.fixed.recall < 0.3,
-  },
-  lab: { students: 12, below: 0.25, held: lab.detector.recall < 0.25 && lab.detector.recall < lab.fixed.recall },
-  falseAlerts: { below: 0.05, held: overall.detector.falsePerLecture < 0.05 },
-  delay: { maxMinutes: 3, held: overall.detector.meanMinutes !== null && overall.detector.meanMinutes <= 3 },
-}
-
-function holdout() {
+function holdout(overall: ReturnType<typeof summary>) {
   const firstSeed = 2_000_000
   const { seedsPerCondition, detector, privacyFloor } = config
   assert.ok(firstSeed >= config.firstSeed + grid.length * seedsPerCondition)
@@ -292,54 +301,103 @@ function stressTest(holdoutEnd: number) {
   return { ...changes, seedsPerCondition: config.seedsPerCondition, conditions: rows.length, overall, byNoise, bySizeAndNoise, predictions }
 }
 
-const report = {
-  config, conditions: rows.length,
-  overall, bySize, byParticipation, bySizeAndParticipation, predictions, misses,
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const timingBySize = new Map(config.sizes.map(students => [students, classTiming()]))
+  const { rows, pool } = evaluate(config, timingBySize)
+  const overall = pool()
+  assert.equal(rows.length, 576)
+  assert.equal(overall.lectures, 11_520)
+  assert.equal(overall.planted, 17_280)
+  const bySize = config.sizes.map(students => ({ students, ...pool(students) }))
+  const byParticipation = config.participation.map(participation => ({ participation, ...pool(undefined, participation) }))
+  const bySizeAndParticipation = config.sizes.flatMap(students =>
+    config.participation.map(participation => ({ students, participation, ...pool(students, participation) })),
+  )
+  const misses = rows.flatMap(({ condition, firstSeed, row }) => {
+    const result = summary(row)
+    const detector = miss(result.detector)
+    const simple = miss(result.simple)
+    const fixed = miss(result.fixed)
+    return detector || simple || fixed ? [{ ...condition, firstSeed, detector, simple, fixed }] : []
+  })
+
+  const hall = pool(180, 0.35)
+  const lab = pool(12)
+  const predictions = {
+    hall: {
+      students: 180, participation: 0.35, minRecall: 0.85, fixedBelow: 0.3,
+      held: hall.detector.recall >= 0.85 && hall.fixed.recall < 0.3,
+    },
+    lab: { students: 12, below: 0.25, held: lab.detector.recall < 0.25 && lab.detector.recall < lab.fixed.recall },
+    falseAlerts: { below: 0.05, held: overall.detector.falsePerLecture < 0.05 },
+    delay: { maxMinutes: 3, held: overall.detector.meanMinutes !== null && overall.detector.meanMinutes <= 3 },
+  }
+
+  const timely = {
+    maxDelay,
+    overall: timelySummary([...timingBySize.values()], overall),
+    bySize: bySize.map(row => ({
+      students: row.students, ...timelySummary([timingBySize.get(row.students)!], row),
+    })),
+  }
+
+  const report = {
+    config, conditions: rows.length,
+    overall, bySize, byParticipation, bySizeAndParticipation, predictions, misses,
+  }
+  const directory = new URL('../src/data/', import.meta.url)
+  mkdirSync(directory, { recursive: true })
+  const file = new URL('evaluation.json', directory)
+  const previous = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
+  const amendment1 = holdout(overall)
+  const amendment2 = stressTest(amendment1.firstSeed + amendment1.lectures)
+  const output = { date: previous.date ?? new Date().toISOString(), ...report, amendment1, amendment2, timely }
+  // All runs regenerate all three amendments. The holdout flag also verifies reproducibility.
+  if (process.argv.includes('--holdout') && previous.amendment2) assert.deepEqual(output, previous)
+  writeFileSync(file, JSON.stringify(output, null, 2) + '\n')
+
+  const rate = new Intl.NumberFormat('en', { minimumFractionDigits: 4, maximumFractionDigits: 4 })
+  console.log(`${overall.lectures} simulated lectures, ${overall.planted} planted topics`)
+  console.table([...bySize, { students: 'All', ...overall }].flatMap(row =>
+    rules.map(rule => ({
+      students: row.students, rule,
+      recall: (row[rule].recall * 100).toFixed(2) + '%',
+      'false/lecture': rate.format(row[rule].falsePerLecture),
+      'mean minutes': row[rule].meanMinutes?.toFixed(2) ?? 'n/a',
+    })),
+  ))
+  for (const [name, prediction] of Object.entries(predictions)) {
+    console.log(name, prediction.held ? 'held' : 'failed')
+  }
+
+  const percent = (value: number | null) => value === null ? 'n/a' : (value * 100).toFixed(1) + '%'
+  console.log('Added after seeing the results')
+  console.table([...bySizeAndParticipation, { students: 'All', participation: null, ...overall }].map(row => ({
+    students: row.students, participation: percent(row.participation),
+    detectable: row.postHoc.detectable, share: percent(row.postHoc.share),
+    'detector recall': percent(row.postHoc.detector.recall),
+    'simple recall': percent(row.postHoc.simple.recall),
+    'fixed recall': percent(row.postHoc.fixed.recall),
+    'detector false/lecture': rate.format(row.detector.falsePerLecture),
+    'simple false/lecture': rate.format(row.simple.falsePerLecture),
+    'fixed false/lecture': rate.format(row.fixed.falsePerLecture),
+  })))
+  console.log('Detector misses below the floor:', percent(overall.postHoc.shareOfMissesBelowFloor))
+
+  console.log("Post-hoc stress test. Added after a reviewer's comparison", amendment2.predictions)
+  console.table([...amendment2.bySizeAndNoise, ...amendment2.byNoise, amendment2.overall].map(row => ({
+    students: 'students' in row ? row.students : 'All', noise: 'noise' in row ? row.noise : 'All',
+    ...Object.fromEntries(rules.flatMap(rule => [
+      [rule + ' recall', percent(row[rule].recall)],
+      [rule + ' false/lecture', rate.format(row[rule].falsePerLecture)],
+    ])),
+  })))
+
+  console.log('Amendment 3. Post-hoc timing on the original lectures')
+  console.table([...timely.bySize, { students: 'All', ...timely.overall }].flatMap(row =>
+    rules.map(rule => ({
+      students: row.students, rule, 'caught in time': percent(row[rule].rate),
+      'median minutes': row[rule].medianMinutes ?? 'n/a',
+    })),
+  ))
 }
-const directory = new URL('../src/data/', import.meta.url)
-mkdirSync(directory, { recursive: true })
-const file = new URL('evaluation.json', directory)
-const previous = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
-const amendment1 = holdout()
-const amendment2 = stressTest(amendment1.firstSeed + amendment1.lectures)
-const output = { date: previous.date ?? new Date().toISOString(), ...report, amendment1, amendment2 }
-// All runs regenerate both amendments. The holdout flag also verifies reproducibility.
-if (process.argv.includes('--holdout') && previous.amendment2) assert.deepEqual(output, previous)
-writeFileSync(file, JSON.stringify(output, null, 2) + '\n')
-
-const rate = new Intl.NumberFormat('en', { minimumFractionDigits: 4, maximumFractionDigits: 4 })
-console.log(`${overall.lectures} simulated lectures, ${overall.planted} planted topics`)
-console.table([...bySize, { students: 'All', ...overall }].flatMap(row =>
-  rules.map(rule => ({
-    students: row.students, rule,
-    recall: (row[rule].recall * 100).toFixed(2) + '%',
-    'false/lecture': rate.format(row[rule].falsePerLecture),
-    'mean minutes': row[rule].meanMinutes?.toFixed(2) ?? 'n/a',
-  })),
-))
-for (const [name, prediction] of Object.entries(predictions)) {
-  console.log(name, prediction.held ? 'held' : 'failed')
-}
-
-const percent = (value: number | null) => value === null ? 'n/a' : (value * 100).toFixed(1) + '%'
-console.log('Added after seeing the results')
-console.table([...bySizeAndParticipation, { students: 'All', participation: null, ...overall }].map(row => ({
-  students: row.students, participation: percent(row.participation),
-  detectable: row.postHoc.detectable, share: percent(row.postHoc.share),
-  'detector recall': percent(row.postHoc.detector.recall),
-  'simple recall': percent(row.postHoc.simple.recall),
-  'fixed recall': percent(row.postHoc.fixed.recall),
-  'detector false/lecture': rate.format(row.detector.falsePerLecture),
-  'simple false/lecture': rate.format(row.simple.falsePerLecture),
-  'fixed false/lecture': rate.format(row.fixed.falsePerLecture),
-})))
-console.log('Detector misses below the floor:', percent(overall.postHoc.shareOfMissesBelowFloor))
-
-console.log("Post-hoc stress test. Added after a reviewer's comparison", amendment2.predictions)
-console.table([...amendment2.bySizeAndNoise, ...amendment2.byNoise, amendment2.overall].map(row => ({
-  students: 'students' in row ? row.students : 'All', noise: 'noise' in row ? row.noise : 'All',
-  ...Object.fromEntries(rules.flatMap(rule => [
-    [rule + ' recall', percent(row[rule].recall)],
-    [rule + ' false/lecture', rate.format(row[rule].falsePerLecture)],
-  ])),
-})))

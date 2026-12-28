@@ -16859,5 +16859,104 @@
       "fixedLowestRecall": true,
       "fixedFewestFalse": true
     }
+  },
+  "timely": {
+    "maxDelay": 3,
+    "overall": {
+      "planted": 17280,
+      "detector": {
+        "caught": 4746,
+        "rate": 0.2746527777777778,
+        "medianMinutes": 2
+      },
+      "simple": {
+        "caught": 5022,
+        "rate": 0.290625,
+        "medianMinutes": 2
+      },
+      "fixed": {
+        "caught": 246,
+        "rate": 0.01423611111111111,
+        "medianMinutes": 3
+      }
+    },
+    "bySize": [
+      {
+        "students": 12,
+        "planted": 4320,
+        "detector": {
+          "caught": 27,
+          "rate": 0.00625,
+          "medianMinutes": 4
+        },
+        "simple": {
+          "caught": 27,
+          "rate": 0.00625,
+          "medianMinutes": 4
+        },
+        "fixed": {
+          "caught": 202,
+          "rate": 0.04675925925925926,
+          "medianMinutes": 3
+        }
+      },
+      {
+        "students": 32,
+        "planted": 4320,
+        "detector": {
+          "caught": 664,
+          "rate": 0.1537037037037037,
+          "medianMinutes": 3
+        },
+        "simple": {
+          "caught": 667,
+          "rate": 0.15439814814814815,
+          "medianMinutes": 3
+        },
+        "fixed": {
+          "caught": 26,
+          "rate": 0.0060185185185185185,
+          "medianMinutes": 4
+        }
+      },
+      {
+        "students": 60,
+        "planted": 4320,
+        "detector": {
+          "caught": 1994,
+          "rate": 0.4615740740740741,
+          "medianMinutes": 2
+        },
+        "simple": {
+          "caught": 2025,
+          "rate": 0.46875,
+          "medianMinutes": 2
+        },
+        "fixed": {
+          "caught": 18,
+          "rate": 0.004166666666666667,
+          "medianMinutes": 3
+        }
+      },
+      {
+        "students": 180,
+        "planted": 4320,
+        "detector": {
+          "caught": 2061,
+          "rate": 0.47708333333333336,
+          "medianMinutes": 2
+        },
+        "simple": {
+          "caught": 2303,
+          "rate": 0.5331018518518519,
+          "medianMinutes": 2
+        },
+        "fixed": {
+          "caught": 0,
+          "rate": 0,
+          "medianMinutes": null
+        }
+      }
+    ]
   }
 }
