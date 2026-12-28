@@ -79,6 +79,15 @@ describe('demo playback', () => {
     expect(teacherView(back, code, now + 2 * MS)).toMatchObject({ over: false, minute: 30, running: false })
   })
 
+  it('starts an ended demo class again when someone joins it', () => {
+    const { s, now } = demoWithTap()
+    const ended = reduce(s, { type: 'clock', code, action: 'end' }, now + MS).state
+    expect(teacherView(ended, code, now + MS)?.over).toBe(true)
+    const again = reduce(ended, { type: 'join', code, anonId: ME }, now + 2 * MS).state
+    expect(again.rooms[code]).toMatchObject({ taps: [], joined: [ME] })
+    expect(teacherView(again, code, now + 2 * MS)).toMatchObject({ over: false, minute: DB.startMinute, running: true })
+  })
+
   it('never rewinds a real class', () => {
     const real = 'REAL'
     const s = run([

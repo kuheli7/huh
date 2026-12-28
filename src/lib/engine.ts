@@ -271,6 +271,11 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
 
   switch (cmd.type) {
     case 'join': {
+      // Joining a demo class that has ended starts it again, so it can be replayed any number of times.
+      if (sc.autoStart && over) {
+        const again = freshRoom(sc)
+        return put({ ...again, joined: [cmd.anonId], clock: { ...again.clock, running: true, startedAt: now } }, 'demo class started again')
+      }
       if (room.joined.includes(cmd.anonId)) return ok(state, 'already joined')
       let clock = room.clock
       // The demo lecture starts when the first student joins.

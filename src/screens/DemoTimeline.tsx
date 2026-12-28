@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { StudentView, TeacherView } from '../lib/engine'
 import { clockLabel, WINDOW } from '../lib/lecture'
 import { reducedMotion } from '../lib/motion'
-import { demoSteps } from './demoSteps'
+import { demoSteps, SPEEDS } from './demoSteps'
 import { useDemoCommand } from './useDemoCommand'
 
 type Views = { student: StudentView | null; teacher: TeacherView }
@@ -99,7 +99,7 @@ function LecturePlot({ student, teacher: v, onSeek }: Views & { onSeek?: (minute
   )
 }
 
-const speeds = [5000, 2000, 1000, 500]
+const speeds = SPEEDS
 
 export default function DemoTimeline({ student, teacher: v, onRestart }: Views & { onRestart: () => void }) {
   const { pending, send, note } = useDemoCommand()

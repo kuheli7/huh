@@ -2,6 +2,7 @@ import { Pause, Play } from 'lucide-react'
 import { useState } from 'react'
 import { clockLabel, shownCount } from '../lib/lecture'
 import { myCode, useTeacherView } from '../lib/store'
+import { SPEEDS } from './demoSteps'
 import { useClassSize } from './useClassSize'
 import { useDemoCommand } from './useDemoCommand'
 import './demo.css'
@@ -17,6 +18,9 @@ export function DemoControls() {
   const v = useTeacherView(code)
   const { pending, note, send } = useDemoCommand()
   if (!v) return null
+  // While the class waits for a tap, the clock is technically running: show Play, which goes on without it.
+  const playing = v.running && !v.holding
+  const speed = SPEEDS.reduce((a, b) => Math.abs(a - v.msPerMinute) < Math.abs(b - v.msPerMinute) ? a : b)
   return (
     <div className="demo-controls">
       <span className="demo-clock" aria-live="polite" aria-atomic="true">
@@ -28,13 +32,19 @@ export function DemoControls() {
         <button
           type="button"
           className="icon-btn"
-          aria-label={v.running ? 'Pause the lecture clock' : 'Play the lecture clock'}
-          aria-pressed={v.running}
+          aria-label={playing ? 'Pause the lecture clock' : v.holding ? 'Go on without tapping' : 'Play the lecture clock'}
+          aria-pressed={playing}
           disabled={pending}
-          onClick={() => send({ type: 'clock', code, action: v.running ? 'pause' : 'play' })}
+          onClick={() => send({ type: 'clock', code, action: playing ? 'pause' : 'play' })}
         >
-          {v.running ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
+          {playing ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
         </button>
+      )}
+      {!v.over && (
+        <select className="demo-speed" aria-label="Playback speed" value={speed} disabled={pending}
+          onChange={(e) => send({ type: 'clock', code, action: 'speed', msPerMinute: Number(e.target.value) })}>
+          {SPEEDS.map((ms) => <option key={ms} value={ms}>1 min = {ms / 1000} s</option>)}
+        </select>
       )}
       {!v.over && (
         <button type="button" className="link" disabled={pending} onClick={() => send({ type: 'clock', code, action: 'end' })}>

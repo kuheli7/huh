@@ -27,3 +27,6 @@ export function demoSteps({ code, lecture, minute, over, day, holdAt }: TeacherV
   }
   return { next, tail }
 }
+
+/** Playback speeds offered for a demo class, in ms per lecture minute. */
+export const SPEEDS = [5000, 2000, 1000, 500]
