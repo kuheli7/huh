@@ -203,6 +203,25 @@ describe('the live count', () => {
     expect(teacherView(reduce(kept, keep(false), now).state, 'DB4K', now)).toMatchObject({ lost: 8, alert: true })
   })
 
+  it('lets the teacher set the alert limit without rewriting earlier alerts', () => {
+    const limit = (students: number | null) => ({ type: 'limit', code: DB.code, students }) as const
+    const at = (m: number) => ({ type: 'clock', code: DB.code, action: 'seek', minute: m }) as const
+    const waiting = run([[{ type: 'join', code: DB.code, anonId: ME }, T0], [at(23), T0]])
+    const before = teacherView(waiting, DB.code, T0)!
+    expect(before).toMatchObject({ ownLimit: false, alert: false, threshold: before.suggested })
+    // Seven are lost already, so a limit of 7 sets it off without anyone else tapping.
+    const lower = reduce(waiting, limit(7), T0).state
+    const view = teacherView(lower, DB.code, T0)!
+    expect(view).toMatchObject({ threshold: 7, suggested: before.suggested, ownLimit: true, alert: true })
+    expect(view.alerts.slice(0, 23)).toEqual(before.alerts.slice(0, 23))
+    expect(view.revisit.map((r) => r.topic.name)).toContain('Partial dependency')
+    // Raising it means the eighth tap no longer alerts.
+    const tapped = reduce(reduce(waiting, limit(9), T0).state, { type: 'tap', code: DB.code, anonId: ME, id: 'mine' }, T0).state
+    expect(teacherView(tapped, DB.code, T0)).toMatchObject({ lost: 8, alert: false })
+    expect(teacherView(reduce(tapped, limit(null), T0).state, DB.code, T0)).toMatchObject({ ownLimit: false, alert: true })
+    for (const bad of [0, 2, 2.5, 401]) expect(reduce(waiting, limit(bad), T0).ok).toBe(false)
+  })
+
   it('lets the teacher answer a moment nobody explained, and sends it to the student who got lost', () => {
     const s = run([
       [{ type: 'join', code: QUIET_CODE, anonId: ME }, T0],

@@ -11,8 +11,9 @@ import {
   TEACHER_COMMANDS,
   type Command,
   type Result,
+  MAX_LIMIT,
 } from '../src/lib/engine'
-import { REASONS, validCheck, validMedia, validSlide } from '../src/lib/lecture'
+import { PRIVACY_FLOOR, REASONS, validCheck, validMedia, validSlide } from '../src/lib/lecture'
 
 type Watch = { role: 'teacher'; code: string } | { role: 'student'; code: string; anonId: string }
 type Fields = Record<string, unknown>
@@ -82,6 +83,8 @@ function validCommand(c: unknown): c is Command {
     case 'check':
     case 'hide':
       return fields('id') && id(c.id)
+    case 'limit':
+      return fields('students') && (c.students === null || integer(c.students, PRIVACY_FLOOR, MAX_LIMIT))
     case 'teach':
       return fields('id', 'topic', 'text') && id(c.id) && string(c.topic) && string(c.text)
     case 'restart':

@@ -2,12 +2,11 @@ import { Bookmark, BookmarkCheck, Check, ChevronDown, Copy, Eye, EyeOff, Lightbu
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Art, Logo, RollingCount, ThemeToggle } from '../components/ui'
 import type { Command, RevisitView, StudentView, TeacherView } from '../lib/engine'
-import { TEACHER_ANSWER_MAX } from '../lib/engine'
+import { MAX_LIMIT, TEACHER_ANSWER_MAX } from '../lib/engine'
 import { ease, reducedMotion } from '../lib/motion'
-import { useAlertNotification } from '../lib/notify'
+import { useAlertNotification, useAlertSound } from '../lib/notify'
 import { QUIET_CODE, SCENARIOS } from '../lib/scenarios'
 import {
-  DETECTOR,
   PRIVACY_FLOOR,
   REASONS,
   REASON_LABEL,
@@ -62,7 +61,7 @@ function NoLecture({ code }: { code: string }) {
 // ---------- The live timeline ----------
 
 function Timeline({ v }: { v: TeacherView }) {
-  const { lecture, minute, lostBars, threshold } = v
+  const { lecture, minute, lostBars, threshold, alerts } = v
   const [zoom, setZoom] = useState(1)
   const upTo = Math.min(minute, lecture.length - 1)
   // Match the alert's rolling window, including its privacy-filtered counts.
@@ -131,7 +130,7 @@ function Timeline({ v }: { v: TeacherView }) {
           <div className="bars" style={{ gridTemplateColumns: `repeat(${lecture.length}, 1fr)` }}>
             <div className="t-future" style={{ left: `${100 * (upTo + 1) / lecture.length}%` }} />
             {lostBars.map((count, m) => {
-              const hot = typeof count === 'number' && count >= threshold
+              const hot = alerts[m]
               const height = `${100 * (count === 'few' ? 1.5 : count) / max}%`
               const label = `${clockLabel(lecture, m)}, ${count === 'few' ? 'a few' : count} lost`
               return (
@@ -326,17 +325,50 @@ export function TeacherResponse({ v }: { v: TeacherView }) {
   )
 }
 
+/** How many students set off the alert. Huh suggests a number for the class; the teacher can keep it or choose their own. */
+function AlertLimit({ v, send }: { v: TeacherView; send: (command: Command) => Promise<boolean> }) {
+  const { threshold, suggested, ownLimit, code } = v
+  const set = (students: number | null) => send({ type: 'limit', code, students })
+  return (
+    <div className="t-limit" role="group" aria-label="Alert limit">
+      <span>Alert me at</span>
+      <div className="t-zoom">
+        <button type="button" aria-label="Fewer students" disabled={threshold <= PRIVACY_FLOOR} onClick={() => set(threshold - 1)}>
+          <Minus size={18} aria-hidden />
+        </button>
+        <output aria-live="polite">{threshold}</output>
+        <button type="button" aria-label="More students" disabled={threshold >= Math.min(MAX_LIMIT, Math.max(v.size, suggested))} onClick={() => set(threshold + 1)}>
+          <Plus size={18} aria-hidden />
+        </button>
+      </div>
+      <span>students in {WINDOW} minutes</span>
+      {ownLimit
+        ? <button type="button" className="link" onClick={() => set(null)}>Use suggested ({suggested})</button>
+        : <span className="muted">Suggested</span>}
+    </div>
+  )
+}
+
+function AlertSound({ v }: { v: TeacherView }) {
+  const { on, toggle } = useAlertSound(v)
+  return (
+    <>
+      <button type="button" className="link" aria-pressed={on} onClick={toggle}>{on ? 'Sound on' : 'Sound off'}</button>
+      {on && <span className="muted">The class may hear it.</span>}
+    </>
+  )
+}
+
 function NotifyMe({ v }: { v: TeacherView }) {
   const { state, failed, toggle } = useAlertNotification(v)
   if (state === 'unsupported') return null
-  if (state === 'blocked') return <span> Notifications are blocked in this browser's settings.</span>
+  if (state === 'blocked') return <span className="muted">Notifications are blocked in this browser's settings.</span>
   return (
     <>
-      {' '}
       <button type="button" className="link" aria-pressed={state === 'on'} onClick={toggle}>
-        {state === 'on' ? 'Notifications on' : 'Notify me on this device'}
+        {state === 'on' ? 'Notifications on' : 'Notifications off'}
       </button>
-      {failed && <span role="alert"> Could not turn on notifications.</span>}
+      {failed && <span role="alert">Could not turn on notifications.</span>}
     </>
   )
 }
@@ -436,10 +468,12 @@ export function TeacherLive() {
 
         <section className="t-section" aria-labelledby="tl">
           <Timeline key={code} v={v} />
-          <p className="muted t-threshold" aria-live="polite">
-            Alert at {DETECTOR.lift}× the usual level and at least {DETECTOR.minShare * 100}% of the room.
-            {!inDemo && !over && <NotifyMe v={v} />}
-          </p>
+          {!over && (
+            <div className="t-threshold">
+              <AlertLimit v={v} send={send} />
+              {!inDemo && <div className="t-tell"><AlertSound v={v} /><NotifyMe v={v} /></div>}
+            </div>
+          )}
         </section>
 
         <section className="t-section" aria-labelledby="why">

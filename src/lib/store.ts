@@ -113,6 +113,7 @@ function describe(cmd: Command, r: Result): string {
     hide: 'POST /hide',
     check: 'POST /tick',
   teach: 'POST /teacher-answer',
+    limit: 'POST /alert-limit',
     recap: 'POST /recap',
     ack: 'POST /ack',
     nextTopic: 'POST /next-topic',
@@ -183,8 +184,14 @@ export function resetAll(): void {
 export function useNow(ms = 500): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), ms)
-    return () => clearInterval(id)
+    const tick = () => setNow(Date.now())
+    const id = setInterval(tick, ms)
+    // Behind the teacher's slides the browser slows this timer to once a minute, but a tap still arrives at once.
+    const stop = subscribe(tick)
+    return () => {
+      clearInterval(id)
+      stop()
+    }
   }, [ms])
   return now
 }
