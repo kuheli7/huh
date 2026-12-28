@@ -18,6 +18,7 @@ import {
   type ReasonCount,
 } from '../lib/lecture'
 import { dispatch, go, myCode, useTeacherView } from '../lib/store'
+import { ExplanationMedia } from './Student'
 import './teacher.css'
 
 const inDemo = new URLSearchParams(window.location.search).get('frame') === 'teacher'
@@ -447,7 +448,10 @@ function RevisitRow({ m, lecture, size, send, initiallyOpen }: RevisitRowProps) 
           <ul className="rv-expls">
             {explanations.map((e) => (
               <li key={e.id} className={e.hidden ? 'is-hidden' : ''}>
-                <p>{e.text}</p>
+                <div className="rv-explanation">
+                  <p>{e.text}</p>
+                  <ExplanationMedia explanation={e} />
+                </div>
                 <span className="chip" aria-live="polite">Helped {shownCount(e.helped).toLowerCase()}</span>
                 <button
                   type="button"

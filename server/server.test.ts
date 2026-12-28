@@ -2,6 +2,7 @@ import { on, once } from 'node:events'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
 import type { Command, StudentView, TeacherView } from '../src/lib/engine'
+import { OFFICE_TYPES } from '../src/lib/lecture'
 import { SCENARIOS } from '../src/lib/scenarios'
 
 import { startServer } from './index'
@@ -119,6 +120,40 @@ it('rejects malformed feedback and check answers before running the reducer', as
     s.send({ kind: 'command', ref: 10, cmd: { ...cmd, code, anonId } })
     expect(await s.next('result')).toMatchObject({ ref: 10, ok: false, note: 'invalid command' })
   }
+})
+
+it('rejects invalid attachment metadata on the wire and sends only approved media to classmates', async () => {
+  const code = 'DB4K'
+  const anonId = 'author'
+  const author = await student(anonId, code)
+  const reader = await student('reader', code)
+  await reader.command({ type: 'tap', code, id: 'tap', anonId: 'reader' })
+  const teacher = await connect()
+  teacher.send({ kind: 'watch', role: 'teacher', code })
+  await teacher.command({ type: 'clock', action: 'end', code })
+  const cmd = { type: 'explain', id: 'x-media', code, anonId, topic: 'Partial dependency', text: 'See' } as const
+  const file = { kind: 'file', name: 'notes.txt', bytes: 10, mime: 'text/plain', id: 'notes-1' } as const
+  for (const media of [
+    [file, file, file, file], [{ ...file, kind: 'other' }], [{ ...file, bytes: 6 * 1024 ** 2 }],
+    [{ ...file, src: 'https://example.org' }], [{ ...file, blob: {} }], [{ ...file, mime: 'text/html' }],
+    [{ ...file, id: '../notes' }], [{ ...file, name: '<script>' }], [{ ...file, kind: 'audio', mime: 'audio/mpeg', seconds: 61 }],
+    [{ ...file, name: 'notes.pptx', mime: OFFICE_TYPES.docx }],
+  ]) {
+    author.send({ kind: 'command', ref: 42, cmd: { ...cmd, media } })
+    expect(await author.next('result')).toMatchObject({ ok: false, note: 'invalid command' })
+  }
+  expect((await author.command({ ...cmd, media: [file] })).ok).toBe(true)
+  const row = async () => {
+    for (;;) {
+      const view = (await reader.next('student')).view!
+      const match = view.moments[0]?.explanations.find((e) => e.id === cmd.id)
+      if (match) return match
+    }
+  }
+  expect(await row()).toMatchObject({ text: 'See', mediaPending: true })
+  expect(JSON.stringify(reader.seen)).not.toContain(file.name)
+  expect((await teacher.command({ type: 'check', code, id: cmd.id })).ok).toBe(true)
+  expect((await row()).media).toEqual([file])
 })
 
 it('raises the teacher count when a student taps and relays reducer refusals', async () => {

@@ -8,7 +8,8 @@ import {
   type Command,
   type EngineState,
 } from './engine'
-import { alertMinutes, clockLabel, isClear, lostIn, nextDue, questionsFor, topicMoments, type Review } from './lecture'
+import { OFFICE_TYPES, alertMinutes, clockLabel, isClear, lostIn, nextDue, questionsFor, topicMoments, type Media, type Review } from './lecture'
+import { prepareFile, recordVoice } from './media'
 import { QUIET_CODE, SCENARIOS } from './scenarios'
 
 const ME = 'v-me1'
@@ -189,6 +190,100 @@ describe('after class', () => {
     expect(studentView(s, 'DB4K', ME, now)!.moments[0].explanations).toEqual([])
   })
 
+  const photo: Media = { id: 'photo-1', kind: 'image', name: 'Example.jpg', mime: 'image/jpeg', bytes: 5200 }
+  const pdf: Media = { id: 'pdf-1', kind: 'pdf', name: 'Notes.pdf', mime: 'application/pdf', bytes: 5 * 1024 ** 2 }
+  const audio: Media = { id: 'voice-1', kind: 'audio', name: 'Voice note', mime: 'audio/webm', bytes: 3 * 1024 ** 2, seconds: 60 }
+  const explain = {
+    type: 'explain', code: 'DB4K', anonId: 'v-author', id: 'x-voice', topic: 'Partial dependency', text: 'Key',
+  } as const
+
+  it('allows a short caption with up to three valid attachments and still requires text', () => {
+    const { s, now } = ended()
+    const media = [pdf, photo, audio]
+    const result = reduce(s, { ...explain, media }, now)
+    expect(result.ok).toBe(true)
+    expect(result.state.rooms.DB4K.explanations[0]).toMatchObject({ text: 'Key', media })
+    expect(reduce(s, explain, now).ok).toBe(false)
+    expect(reduce(s, { ...explain, media: [] }, now).ok).toBe(false)
+    expect(reduce(s, { ...explain, media, text: ' ok ' }, now).ok).toBe(false)
+    expect(reduce(s, { ...explain, media, id: 'db-x2' }, now).ok).toBe(false)
+    for (const [extension, mime] of Object.entries(OFFICE_TYPES)) {
+      const doc = { ...pdf, kind: 'file' as const, name: 'Notes.' + extension, mime }
+      expect(reduce(s, { ...explain, media: [doc] }, now).ok).toBe(true)
+      expect(reduce(s, { ...explain, media: [{ ...doc, name: 'Notes.zip' }] }, now).ok).toBe(false)
+    }
+  })
+
+  it('rejects malformed, oversized or untrusted attachment metadata without changing the room', () => {
+    const { s, now } = ended()
+    for (const media of [
+      null, photo, [null], [pdf, photo, audio, { ...photo, id: 'fourth' }], [photo, photo],
+      [{ ...photo, kind: 'script' }], [{ ...photo, mime: 'image/svg+xml' }], [{ ...photo, mime: 'application/pdf' }],
+      [{ ...photo, id: '../test' }], [{ ...photo, name: 'x'.repeat(81) }], [{ ...photo, name: 'a\nb' }],
+      [{ ...photo, src: '/demo/marks-table.svg' }], [{ ...photo, data: 'bytes' }], [{ ...photo, seconds: 1 }],
+      [{ ...pdf, bytes: pdf.bytes + 1 }], [{ ...photo, bytes: 0 }], [{ ...photo, bytes: 0.5 }],
+      [{ ...audio, bytes: audio.bytes + 1 }], [{ ...audio, seconds: undefined }], [{ ...audio, seconds: NaN }],
+      [{ ...audio, seconds: 0 }], [{ ...audio, seconds: 60.1 }],
+    ]) {
+      const result = reduce(s, { ...explain, text: 'A full line', media: media as Media[] }, now)
+      expect(result.ok, JSON.stringify(media)).toBe(false)
+      expect(result.state).toBe(s)
+    }
+  })
+
+  it('shares only the caption until Correct, withdraws on uncheck, and hides media even from the teacher and author', () => {
+    const { s, now } = ended()
+    const { id, code, anonId } = explain
+    const media = [photo, audio]
+    let state = reduce(s, { ...explain, media }, now).state
+    const reader = () => studentView(state, code, ME, now)!
+    const classmate = () => reader().moments[0].explanations.find((e) => e.id === id)
+    const teacher = () => teacherView(state, code, now)!.revisit[0].explanations.find((e) => e.id === id)
+    const author = () => studentView(state, code, anonId, now)!.myExplanations?.find((e) => e.id === id)
+    expect(teacher()?.media).toEqual(media)
+    expect(author()?.media).toEqual(media)
+    expect(classmate()).toMatchObject({ text: 'Key', mediaPending: true })
+    expect(classmate()).not.toHaveProperty('media')
+    expect(JSON.stringify(reader())).not.toMatch(/photo-1|Example.jpg|voice-1|audio\/webm/)
+    const toggle = (type: 'check' | 'hide') => {
+      state = reduce(state, { type, code, id }, now).state
+    }
+    toggle('check')
+    expect(classmate()?.media).toEqual(media)
+    expect(classmate()?.mediaPending).toBeUndefined()
+    toggle('check')
+    expect(classmate()?.media).toBeUndefined()
+    toggle('check')
+    toggle('hide')
+    expect(classmate()).toBeUndefined()
+    expect(author()).toBeUndefined()
+    expect(teacher()?.hidden).toBe(true)
+    expect(teacher()).not.toHaveProperty('media')
+    toggle('hide')
+    expect(classmate()?.media).toEqual(media)
+  })
+
+  it('releases the seeded marks table to the lost student at the guide’s roll no step', () => {
+    const { s, now } = ended()
+    const picture = { kind: 'image', src: '/demo/marks-table.svg', mime: 'image/svg+xml' }
+    const row = teacherView(s, 'DB4K', now)!.revisit[0].explanations.find((e) => e.id === 'db-x2')!
+    expect(row).toMatchObject({ topic: 'Partial dependency', checked: false, media: [picture] })
+    expect(JSON.stringify(studentView(s, 'DB4K', ME, now))).not.toContain(picture.src)
+    const checked = reduce(s, { type: 'check', code: 'DB4K', id: row.id }, now).state
+    expect(studentView(checked, 'DB4K', ME, now)!.moments[0].explanations[0]).toMatchObject({
+      id: row.id, checked: true, media: [picture],
+    })
+  })
+
+  it('checks document content and refuses disguised files before saving', async () => {
+    const text = new File(['A short note'], 'notes.txt', { type: 'text/plain' })
+    expect((await prepareFile(text, false)).info).toMatchObject({ kind: 'file', mime: 'text/plain', bytes: text.size })
+    await expect(prepareFile(text, true)).rejects.toThrow(/photo/)
+    await expect(prepareFile(new File(['oops'], 'bad.pdf', { type: 'application/pdf' }), false)).rejects.toThrow(/PDF/)
+    await expect(prepareFile(new File(['<svg/>'], 'bad.svg', { type: 'image/svg+xml' }), false)).rejects.toThrow()
+    await expect(prepareFile(new File(['fake'], 'bad.docx'), false)).rejects.toThrow(/Word/)
+  })
+
   it('hides an explanation the teacher hid, and shows the teacher tick', () => {
     let { s, now } = ended()
     s = reduce(s, { type: 'hide', code: 'DB4K', id: 'db-x1' }, now).state
@@ -224,6 +319,65 @@ describe('after class', () => {
     expect(studentView(s, 'DB4K', ME, now)!.recap).toBeNull()
     s = reduce(s, { type: 'recap', code: 'DB4K' }, now).state
     expect(studentView(s, 'DB4K', ME, now)!.recap).toEqual(['Partial dependency', 'BCNF', 'Transitive dependency'])
+  })
+})
+
+describe('preparing attachments on the device', () => {
+  it('redraws photos at most 1600 pixels long and keeps only a new JPEG', async () => {
+    const bitmap = { width: 2400, height: 4800, close: vi.fn() }
+    const drawImage = vi.fn()
+    const encoded = new Blob(['new pixels'], { type: 'image/jpeg' })
+    const canvas = {
+      width: 0, height: 0,
+      getContext: () => ({ drawImage, fillRect: vi.fn() }),
+      toBlob: (done: BlobCallback) => done(encoded),
+    }
+    vi.stubGlobal('createImageBitmap', async () => bitmap)
+    vi.stubGlobal('document', { createElement: () => canvas })
+    try {
+      const file = new File([new Uint8Array([255, 216, 255]), 'private metadata'], 'my name.jpg', { type: 'image/jpeg' })
+      const draft = await prepareFile(file, true)
+      expect(drawImage).toHaveBeenCalledWith(bitmap, 0, 0, 800, 1600)
+      expect(bitmap.close).toHaveBeenCalled()
+      expect(draft.blob).toBe(encoded)
+      expect(draft.info).toEqual({ name: 'Photo.jpg', mime: 'image/jpeg', kind: 'image', bytes: encoded.size })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('stops the microphone at one minute and offers a playable draft', async () => {
+    vi.useFakeTimers()
+    const stopTrack = vi.fn()
+    class Recorder {
+      static isTypeSupported(type: string) { return type === 'audio/webm' }
+      state = 'inactive'
+      onstop?: () => void
+      ondataavailable?: (event: { data: Blob }) => void
+      start() { this.state = 'recording' }
+      stop() {
+        this.state = 'inactive'
+        this.ondataavailable?.({ data: new Blob(['voice']) })
+        this.onstop?.()
+      }
+    }
+    vi.stubGlobal('MediaRecorder', Recorder)
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop: stopTrack }] }) } })
+    vi.stubGlobal('window', { setTimeout, setInterval, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+    try {
+      const tick = vi.fn()
+      const pending = recordVoice(new AbortController().signal, vi.fn(), tick)
+      await vi.advanceTimersByTimeAsync(59_000)
+      expect(tick).toHaveBeenLastCalledWith(59)
+      expect(stopTrack).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(stopTrack).toHaveBeenCalled()
+      expect((await pending).info).toMatchObject({ kind: 'audio', mime: 'audio/webm', seconds: 60, bytes: 5 })
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
   })
 })
 

@@ -3,18 +3,25 @@ import {
   BookOpen,
   Bookmark,
   Check,
+  FileText,
   Gauge,
+  ImagePlus,
   Lightbulb,
   Lock,
   MessageCircle,
+  Mic,
   NotebookPen,
+  Paperclip,
   Spline,
+  Square,
+  X,
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Art, Bell, Logo, ThemeToggle } from '../components/ui'
 import type { Command, ExplanationView, StudentMomentView, StudentView } from '../lib/engine'
-import { REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, type Reason } from '../lib/lecture'
+import { MEDIA_COUNT, MEDIA_TYPES, REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, type Media, type Reason } from '../lib/lecture'
+import { deleteMedia, getMediaUrl, prepareFile, recordVoice, releaseMediaUrl, saveMedia, type Draft } from '../lib/media'
 import { changeView } from '../lib/motion'
 import { setNote, useNote, useRecall } from '../lib/notes'
 import { DEFAULT_CODE } from '../lib/scenarios'
@@ -432,6 +439,112 @@ function ClassOver({ v, error }: { v: StudentView; error: string }) {
 
 // ---------- Explain ----------
 
+function duration(seconds: number) {
+  return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0')
+}
+
+function fileSize(bytes: number) {
+  if (bytes < 1024) return bytes + ' B'
+  if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB'
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
+}
+
+function Attachment({ item, blob }: { item: Media; blob?: Blob }) {
+  const { id, src, kind, name, bytes, seconds } = item
+  const [url, setUrl] = useState<string | null>(() => src ? import.meta.env.BASE_URL + src.slice(1) : null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const player = useRef<HTMLAudioElement>(null)
+
+  useEffect(() => {
+    const audio = player.current
+    return () => audio?.pause()
+  }, [url])
+
+  useEffect(() => {
+    if (src) return
+    let active = true
+    let current: string | undefined
+    const load = blob ? Promise.resolve(URL.createObjectURL(blob)) : getMediaUrl(id)
+    load.then((value) => {
+      if (!active) return releaseMediaUrl(value)
+      current = value
+      setUrl(value)
+    }, () => {
+      if (active) setUrl('')
+    })
+    return () => {
+      active = false
+      if (current) releaseMediaUrl(current)
+    }
+  }, [id, src, blob])
+
+  if (url === null) return <span className="media-hint muted">Opening attachment…</span>
+  if (!url) return <span className="media-hint muted">{name} is unavailable on this device.</span>
+  if (kind === 'image') {
+    return (
+      <>
+        <button ref={trigger} type="button" className="media-photo" aria-label={'Enlarge ' + name}
+          onClick={() => dialog.current?.showModal()}>
+          <img src={url} alt={name} />
+        </button>
+        <dialog ref={dialog} className="media-dialog" aria-label={name} onClose={() => trigger.current?.focus()}>
+          <button type="button" className="link" onClick={() => dialog.current?.close()}>
+            <X size={18} aria-hidden /> Close
+          </button>
+          <img src={url} alt={name} />
+        </dialog>
+      </>
+    )
+  }
+  if (kind === 'audio') {
+    return (
+      <div className="media-audio">
+        <audio ref={player} src={url} aria-label={name} controls preload="metadata" />
+        {seconds && <span>{duration(Math.ceil(seconds))}</span>}
+      </div>
+    )
+  }
+  return (
+    <a className="media-file" href={url} target="_blank" rel="noopener noreferrer">
+      <FileText size={18} aria-hidden /> <span>{name}</span> <small>{fileSize(bytes)}</small>
+      <span className="sr-only">Opens in a new tab</span>
+    </a>
+  )
+}
+
+export function ExplanationMedia({ explanation }: { explanation: ExplanationView }) {
+  if (explanation.hidden) return null
+  if (explanation.mediaPending) {
+    return <span className="media-hint muted">Attachment waiting for your teacher's check</span>
+  }
+  if (!explanation.media?.length) return null
+  return (
+    <div className="media-list">
+      {explanation.media.map((item) => <Attachment key={item.id} item={item} />)}
+    </div>
+  )
+}
+
+function SentExplanations({ v }: { v: StudentView }) {
+  if (!v.myExplanations?.length) return null
+  return (
+    <section className="stack">
+      <h2>Your explanations</h2>
+      {v.myExplanations.map((e) => (
+        <div className="expl" key={e.id}>
+          <strong>{e.topic}</strong>
+          <p>{e.text}</p>
+          <ExplanationMedia explanation={e} />
+          {!!e.media?.length && <span className="media-hint muted">
+            {e.checked ? 'Checked by your teacher' : 'Only you and your teacher can see these attachments.'}
+          </span>}
+        </div>
+      ))}
+    </section>
+  )
+}
+
 export function Explain() {
   const code = myCode()
   const v = useStudentView(code)
@@ -440,9 +553,7 @@ export function Explain() {
 }
 
 function ExplainScreen({ v }: { v: StudentView }) {
-  const [text, setText] = useState('')
   const [sentTopic, setSentTopic] = useState<string | null>(null)
-  const { send, sending, error, setError } = useCommand()
   const { prompt, over } = v
 
   if (!over || !prompt) {
@@ -463,6 +574,7 @@ function ExplainScreen({ v }: { v: StudentView }) {
               <a className="btn ghost block" href={studentHref('moments')}>
                 My lost moments
               </a>
+              <SentExplanations v={v} />
             </>
           )}
         </div>
@@ -470,68 +582,184 @@ function ExplainScreen({ v }: { v: StudentView }) {
     )
   }
 
+  return (
+    <Shell v={v} tab="explain">
+      <div className="stack">
+        <ExplainForm key={prompt.topic.name} v={v} prompt={prompt} sentTopic={sentTopic} setSentTopic={setSentTopic} />
+        <SentExplanations v={v} />
+      </div>
+    </Shell>
+  )
+}
+
+type Pending = Draft & { key: string }
+
+function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
+  v: StudentView
+  prompt: NonNullable<StudentView['prompt']>
+  sentTopic: string | null
+  setSentTopic: (topic: string | null) => void
+}) {
+  const [text, setText] = useState('')
+  const [drafts, setDrafts] = useState<Pending[]>([])
+  const [busy, setBusy] = useState<'' | 'preparing' | 'microphone' | 'recording' | 'sending'>('')
+  const [mediaError, setMediaError] = useState('')
+  const [elapsed, setElapsed] = useState(0)
+  const recorder = useRef<AbortController | null>(null)
+  const stop = useRef<(() => void) | null>(null)
+  const photo = useRef<HTMLInputElement>(null)
+  const file = useRef<HTMLInputElement>(null)
+  const { send, sending, error, setError } = useCommand()
+  const minimum = drafts.length ? 3 : 4
+  const locked = sending || !!busy
+  const full = drafts.length >= MEDIA_COUNT
+  const ready = !locked && text.trim().replace(/\s+/g, ' ').length >= minimum
+
+  useEffect(() => () => recorder.current?.abort(), [])
+
+  async function add(selected?: File, photoOnly = false) {
+    if (locked || full) return
+    setMediaError('')
+    setBusy(selected ? 'preparing' : 'microphone')
+    const controller = new AbortController()
+    recorder.current = controller
+    try {
+      const draft = selected
+        ? await prepareFile(selected, photoOnly)
+        : await recordVoice(controller.signal, (finish) => {
+          stop.current = finish
+          setElapsed(0)
+          setBusy('recording')
+        }, setElapsed)
+      const key = newId('draft')
+      setDrafts((items) => [...items, { ...draft, key }])
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setMediaError(err instanceof Error && !(err instanceof DOMException) ? err.message : 'Could not add the attachment.')
+      }
+    } finally {
+      recorder.current = null
+      stop.current = null
+      setBusy('')
+    }
+  }
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!text.trim() || sending) return
-    const ok = await send({
-      type: 'explain',
-      code: v.code,
-      anonId: v.me,
-      id: newId('x'),
-      topic: prompt.topic.name,
-      text,
-    })
-    if (ok) {
-      setText('')
-      setSentTopic(prompt.topic.name)
+    if (!ready) return
+    setBusy('sending')
+    setMediaError('')
+    const media: Media[] = []
+    let sent = false
+    try {
+      for (const { blob, info } of drafts) media.push({ ...info, id: await saveMedia(blob) })
+      sent = await send({
+        type: 'explain', code: v.code, anonId: v.me, id: newId('x'),
+        topic: prompt.topic.name, text, media: media.length ? media : undefined,
+      })
+      if (sent) {
+        setDrafts([])
+        setText('')
+        setSentTopic(prompt.topic.name)
+      }
+    } catch {
+      setMediaError('Could not save attachments. Check storage on this device.')
+    } finally {
+      if (!sent) await Promise.allSettled(media.map((item) => deleteMedia(item.id)))
+      setBusy('')
     }
   }
 
   return (
-    <Shell v={v} tab="explain">
-      <form className="stack" onSubmit={submit}>
-        {sentTopic && sentTopic !== prompt.topic.name && (
-          <p className="toast" role="status">
-            Sent. Here is one more.
-          </p>
-        )}
-        <div aria-live="polite">
-          <h1>{prompt.peakLabel} got lost here</h1>
-          <p className="muted">
-            {prompt.topic.name}, {clockLabel(v.lecture, prompt.at)}
-          </p>
-        </div>
-        {prompt.topic.slide && <blockquote className="quote">{prompt.topic.slide}</blockquote>}
-        <div className="field">
-          <label htmlFor="explanation">Explain it in a line, your way</label>
-          <p className="muted field-hint">Only if this part made sense to you. Your teacher checks explanations before marking them correct.</p>
-          <textarea
-            id="explanation"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value)
-              setError('')
-              setSentTopic(null)
-            }}
-            maxLength={160}
-            rows={3}
-            readOnly={sending}
-            aria-invalid={!!error}
-            aria-describedby="explanation-count"
-          />
-          <span className="muted student-counter" id="explanation-count" aria-live="polite" aria-atomic="true">
-            {text.length}/160
-          </span>
-          <ErrorLine error={error} />
-        </div>
-        <button className="btn block" type="submit" disabled={sending || !text.trim()}>
-          Send
-        </button>
-        <p className="lock-line">
-          <Lock size={16} aria-hidden /> Anonymous
+    <form className="stack" onSubmit={submit}>
+      {sentTopic && sentTopic !== prompt.topic.name && (
+        <p className="toast" role="status">
+          Sent. Here is one more.
         </p>
-      </form>
-    </Shell>
+      )}
+      <div aria-live="polite">
+        <h1>{prompt.peakLabel} got lost here</h1>
+        <p className="muted">
+          {prompt.topic.name}, {clockLabel(v.lecture, prompt.at)}
+        </p>
+      </div>
+      {prompt.topic.slide && <blockquote className="quote">{prompt.topic.slide}</blockquote>}
+      <div className="field">
+        <label htmlFor="explanation">Explain it in a line, your way</label>
+        <textarea
+          id="explanation"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            setError('')
+            setSentTopic(null)
+          }}
+          maxLength={160}
+          rows={3}
+          required
+          readOnly={busy === 'sending'}
+          aria-invalid={!!error}
+          aria-describedby="explanation-count"
+        />
+        <span className="muted student-counter" id="explanation-count" aria-live="polite" aria-atomic="true">
+          At least {minimum} characters · {text.length}/160
+        </span>
+        <ErrorLine error={error} />
+      </div>
+      <div className="media-picker" role="group" aria-label="Attachments">
+        <input hidden type="file" ref={photo} aria-label="Photo" accept={MEDIA_TYPES.image.join(',')}
+          onChange={(e) => {
+            const selected = e.target.files?.[0]
+            e.target.value = ''
+            if (selected) void add(selected, true)
+          }} />
+        <input hidden type="file" ref={file} aria-label="PDF or file"
+          accept={[...MEDIA_TYPES.pdf, ...MEDIA_TYPES.file, ...MEDIA_TYPES.audio, '.docx', '.pptx', '.webm', '.m4a', '.mp4'].join(',')}
+          onChange={(e) => {
+            const selected = e.target.files?.[0]
+            e.target.value = ''
+            if (selected) void add(selected)
+          }} />
+        <div className="media-actions">
+          <button type="button" disabled={locked || full} onClick={() => photo.current?.click()}>
+            <ImagePlus size={18} aria-hidden /> Add a photo
+          </button>
+          <button type="button" disabled={locked || full} onClick={() => file.current?.click()}>
+            <Paperclip size={18} aria-hidden /> Add a PDF or file
+          </button>
+          {busy === 'recording' ? (
+            <button type="button" className="media-stop" onClick={() => stop.current?.()}>
+              <Square size={16} fill="currentColor" aria-hidden /> Stop <span role="timer">{duration(elapsed)} / 1:00</span>
+            </button>
+          ) : (
+            <button type="button" disabled={locked || full} onClick={() => void add()} aria-describedby="voice-privacy">
+              <Mic size={18} aria-hidden /> Record a voice note
+            </button>
+          )}
+        </div>
+        <ErrorLine error={mediaError} />
+        <p className="media-hint muted" id="voice-privacy">Up to 3. Classmates see them after your teacher checks. A voice or a name in a photo can identify you.</p>
+        <p className="media-hint muted" role="status">
+          {busy ? { preparing: 'Preparing file…', microphone: 'Starting microphone…', recording: 'Recording', sending: 'Sending…' }[busy]
+            : full ? '3 attachments added' : ''}
+        </p>
+        {drafts.map(({ info, blob, key }) => (
+          <div className="media-draft" key={key}>
+            <Attachment item={{ ...info, id: key }} blob={blob} />
+            <button className="link" type="button" disabled={locked} aria-label={'Remove ' + info.name}
+              onClick={() => {
+                setDrafts(drafts.filter((d) => d.key !== key))
+                setMediaError('')
+              }}>
+              Remove
+            </button>
+          </div>
+        ))}
+      </div>
+      <button className="btn block" type="submit" disabled={!ready}>
+        Send
+      </button>
+    </form>
   )
 }
 
@@ -635,6 +863,7 @@ function ExplanationRow({ v, e }: { v: StudentView; e: ExplanationView }) {
   return (
     <div className="expl">
       <p>{e.text}</p>
+      <ExplanationMedia explanation={e} />
       {e.checked && (
         <span className="chip student-checked">
           <Check size={16} aria-hidden /> Checked by your teacher
@@ -871,6 +1100,7 @@ function ReviewCard({
             {top ? (
               <>
                 <p className="expl-line">{top.text}</p>
+                <ExplanationMedia explanation={top} />
                 {top.checked && <span className="chip student-checked"><Check size={16} aria-hidden /> Checked by your teacher</span>}
               </>
             ) : check && <p className="muted">No explanations yet.</p>}

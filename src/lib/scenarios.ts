@@ -175,7 +175,15 @@ const DBMS_TAPS = taps(
 
 const DBMS_EXPLANATIONS: Explanation[] = [
   { id: 'db-x1', anonId: 's03', topic: 'Partial dependency', text: "It depends on only part of the key, not the whole key, so it's a partial dependency.", helped: ['s01', 's06', 's13', 's15', 's18'] },
-  { id: 'db-x2', anonId: 's16', topic: 'Partial dependency', text: 'If the key is (roll no, subject), student name only needs roll no.', helped: ['s22', 's26'] },
+  {
+    id: 'db-x2', anonId: 's16', topic: 'Partial dependency',
+    text: 'If the key is (roll no, subject), student name only needs roll no.', helped: ['s22', 's26'],
+    // The walkthrough asks the teacher to release this picture by ticking Correct.
+    media: [{
+      id: 'db-marks', kind: 'image', name: 'Marks table', mime: 'image/svg+xml', bytes: 1817,
+      src: '/demo/marks-table.svg',
+    }],
+  },
   { id: 'db-x3', anonId: 's27', topic: 'Partial dependency', text: 'Split the table until every column needs the whole key.', helped: [] },
   { id: 'db-x4', anonId: 's09', topic: 'Transitive dependency', text: 'Roll no gives dept, dept gives HOD. HOD hangs on dept, not on the key.', helped: ['s05'] },
   { id: 'db-x5', anonId: 's04', topic: 'BCNF', text: 'Anything that decides another column must itself be a key.', helped: ['s07', 's19'] },

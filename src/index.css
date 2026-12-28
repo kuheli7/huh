@@ -2,6 +2,9 @@
 :root {
   /* Light: powder blue, cream, navy, tomato red */
   --ground: #bcdaf0;
+  --sky: #e4f4ff;
+  --light: #fff7f0;
+  --grain: 0.08;
   --sheet: #fbf6ec;
   --surface: #ffffff;
   --ink: #0d1838;
@@ -29,7 +32,6 @@
 
   color-scheme: light;
   color: var(--ink);
-  background: var(--ground);
   font-family: var(--font-body);
   font-size: 17px;
   line-height: 1.45;
@@ -40,6 +42,9 @@
 /* Dark: midnight navy, cream type, lamp yellow */
 :root[data-theme='dark'] {
   --ground: #0a1230;
+  --sky: #101d40;
+  --light: #203257;
+  --grain: 0.045;
   --sheet: #0e1838;
   --surface: #131f45;
   --ink: #f6ecd6;
@@ -57,6 +62,25 @@
   --glow: rgb(246 196 43 / 0.16);
   --shadow: 0 0 0 1px #24335f;
   color-scheme: dark;
+}
+
+html {
+  background-color: var(--ground);
+  background-image:
+    radial-gradient(ellipse 55% 78% at 3% 4%, var(--light), transparent 74%),
+    linear-gradient(135deg, var(--sky) 30%, color-mix(in srgb, var(--sky) 82%, var(--ground)) 72%, var(--ground) 120%);
+  background-attachment: fixed;
+}
+
+html::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='1' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+  opacity: var(--grain);
 }
 
 * {

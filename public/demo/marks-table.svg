@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 310" width="640" height="310" role="img" aria-labelledby="title desc">
+  <title id="title">Marks by roll number and subject</title>
+  <desc id="desc">Roll no 17 has different marks in maths and history. Both rows have the same name, Mira. The note reads “name only needs roll no”.</desc>
+  <rect width="640" height="310" fill="#fffaf0"/>
+  <path d="M0 246H640M0 286H640" stroke="#d6e7ed" stroke-width="2"/>
+  <rect x="24" y="22" width="592" height="56" rx="10" fill="#d4e8f7"/>
+  <path d="M24 65H616V78H24Z" fill="#d4e8f7"/>
+  <path d="M492 93L602 90L600 121L490 125ZM489 153L600 149L604 182L493 184Z" fill="#ffe276"/>
+  <g fill="none" stroke="#2b4161" stroke-width="2.5">
+    <rect x="24" y="22" width="592" height="174" rx="10"/>
+    <path d="M24 78H616M24 137H616M156 22V196M336 22V196M476 22V196"/>
+  </g>
+  <g text-anchor="middle" font-family="Arial, sans-serif" font-size="29" fill="#132544">
+    <text y="60" font-weight="bold"><tspan x="90">roll no</tspan><tspan x="246">subject</tspan><tspan x="406">marks</tspan><tspan x="546">name</tspan></text>
+    <text y="118"><tspan x="90">17</tspan><tspan x="246">Maths</tspan><tspan x="406">84</tspan><tspan x="546">Mira</tspan></text>
+    <text y="177"><tspan x="90">17</tspan><tspan x="246">History</tspan><tspan x="406">92</tspan><tspan x="546">Mira</tspan></text>
+  </g>
+  <g transform="rotate(-2 315 252)">
+    <text x="270" y="261" fill="#b5232c" text-anchor="middle" font-family="Segoe Print, Comic Sans MS, cursive" font-style="italic" font-size="36" font-weight="bold">name only needs roll no</text>
+    <path d="M344 273Q410 265 462 272M498 255Q550 268 557 204L539 220M557 204L568 224" fill="none" stroke="#c12430" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

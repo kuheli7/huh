@@ -12,7 +12,7 @@ import {
   type Command,
   type Result,
 } from '../src/lib/engine'
-import { REASONS, validCheck, validSlide } from '../src/lib/lecture'
+import { REASONS, validCheck, validMedia, validSlide } from '../src/lib/lecture'
 
 type Watch = { role: 'teacher'; code: string } | { role: 'student'; code: string; anonId: string }
 type Fields = Record<string, unknown>
@@ -59,7 +59,8 @@ function validCommand(c: unknown): c is Command {
     case 'reason':
       return student('id', 'reason') && id(c.id) && REASONS.some((r) => r === c.reason)
     case 'explain':
-      return student('id', 'topic', 'text') && id(c.id) && string(c.topic) && string(c.text)
+      return student('id', 'topic', 'text', 'media') && id(c.id) && string(c.topic) && string(c.text) &&
+        (c.media === undefined || validMedia(c.media))
     case 'better':
       return student('answer') && (c.answer === 'yes' || c.answer === 'no')
     case 'answer':

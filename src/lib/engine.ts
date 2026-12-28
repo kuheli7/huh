@@ -22,12 +22,14 @@ import {
   thresholdAt,
   topicAt,
   validCheck,
+  validMedia,
   validSlide,
   visibleTaps,
   windowSeries,
   type Attempt,
   type Explanation,
   type Lecture,
+  type Media,
   type Reason,
   type ReasonCount,
   type Review,
@@ -192,7 +194,7 @@ export type Command =
   | { type: 'tap'; code: string; anonId: string; id: string }
   | { type: 'undo'; code: string; anonId: string; id: string }
   | { type: 'reason'; code: string; anonId: string; id: string; reason: Reason }
-  | { type: 'explain'; code: string; anonId: string; id: string; topic: string; text: string }
+  | { type: 'explain'; code: string; anonId: string; id: string; topic: string; text: string; media?: Media[] }
   | { type: 'helped'; code: string; anonId: string; id: string }
   | { type: 'better'; code: string; anonId: string; answer: 'yes' | 'no' }
   | { type: 'answer'; code: string; anonId: string; topic: string; choice: number }
@@ -285,11 +287,22 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
     case 'explain': {
       const text = cmd.text.trim().replace(/\s+/g, ' ')
       if (!over) return no(state, 'explaining opens after class')
-      if (text.length < 4 || text.length > 160) return no(state, 'explanations are 4 to 160 characters')
+      if (cmd.media !== undefined && !validMedia(cmd.media)) return no(state, 'Invalid attachment.')
+      const min = cmd.media?.length ? 3 : 4
+      if (text.length < min || text.length > 160) return no(state, `Use ${min} to 160 characters.`)
+      const existing = allExplanations(sc, room)
+      // An explanation must never inherit a previous teacher check.
+      if (!ID.test(cmd.id) || existing.some((e) => e.id === cmd.id) || room.checked.includes(cmd.id)) {
+        return no(state, 'Invalid explanation id.')
+      }
+      if (cmd.media?.some((m) => existing.some((e) => e.media?.some((other) => other.id === m.id)))) {
+        return no(state, 'Attachment already used.')
+      }
       const taps = allTaps(sc, room)
-      const prompt = explainPrompt(lecture, taps, allExplanations(sc, room), cmd.anonId, size(sc, room))
+      const prompt = explainPrompt(lecture, taps, existing, cmd.anonId, size(sc, room))
       if (!prompt || prompt.topic.name !== cmd.topic) return no(state, 'not your moment to explain')
       const e: Explanation = { id: cmd.id, anonId: cmd.anonId, topic: cmd.topic, text, helped: [] }
+      if (cmd.media?.length) e.media = cmd.media.map((m) => ({ ...m }))
       return put({ ...room, explanations: [...room.explanations, e] }, `explanation for ${cmd.topic}`)
     }
 
@@ -401,19 +414,28 @@ export interface ExplanationView {
   checked: boolean
   hidden: boolean
   mine: boolean
+  media?: Media[]
+  mediaPending?: boolean
 }
 
 function explanationViews(sc: Scenario, room: Room, anonId?: string): ExplanationView[] {
-  return allExplanations(sc, room).map((e) => ({
-    id: e.id,
-    topic: e.topic,
-    text: e.text,
-    helped: e.helped.length,
-    helpedByMe: anonId ? e.helped.includes(anonId) : false,
-    checked: room.checked.includes(e.id),
-    hidden: room.hidden.includes(e.id),
-    mine: anonId ? e.anonId === anonId : false,
-  }))
+  return allExplanations(sc, room).map((e) => {
+    const view: ExplanationView = {
+      id: e.id,
+      topic: e.topic,
+      text: e.text,
+      helped: e.helped.length,
+      helpedByMe: anonId ? e.helped.includes(anonId) : false,
+      checked: room.checked.includes(e.id),
+      hidden: room.hidden.includes(e.id),
+      mine: e.anonId === anonId,
+    }
+    if (e.media?.length && !view.hidden) {
+      if (anonId === undefined || view.mine || view.checked) view.media = e.media
+      else view.mediaPending = true
+    }
+    return view
+  })
 }
 
 export interface Base {
@@ -598,6 +620,7 @@ export interface StudentView extends Base {
   acked: boolean
   askBetter: boolean
   moments: StudentMomentView[]
+  myExplanations?: ExplanationView[]
   prompt: { topic: Topic; peakLabel: string; at: number } | null
   recap: string[] | null
   examDay: number
@@ -612,7 +635,8 @@ export function studentView(state: EngineState, code: string, anonId: string, no
   const taps = visibleTaps(allTaps(sc, room), b.minute)
   const mine = room.taps.filter((t) => t.anonId === anonId).sort((a, c) => a.minute - c.minute)
   const last = mine.at(-1)
-  const exps = explanationViews(sc, room, anonId).filter((e) => !e.hidden && !e.mine)
+  const exps = explanationViews(sc, room, anonId).filter((e) => !e.hidden)
+  const classmates = exps.filter((e) => !e.mine)
   const prompt = b.over ? explainPrompt(b.lecture, taps, allExplanations(sc, room), anonId, b.size) : undefined
   const moments = myMoments(b.lecture, taps, anonId).map((m) => {
     const { reviews, check, attempts } = practiceFor(sc, room, anonId, m.topic.name, b.day)
@@ -621,7 +645,7 @@ export function studentView(state: EngineState, code: string, anonId: string, no
       topic: m.topic,
       minute: m.minute,
       reason: m.reason,
-      explanations: b.over ? explanationsFor(exps, m.topic.name) : [],
+      explanations: b.over ? explanationsFor(classmates, m.topic.name) : [],
       due: due !== null && due <= b.day,
       clear: isClear(reviews),
       checks: reviews.length,
@@ -640,6 +664,7 @@ export function studentView(state: EngineState, code: string, anonId: string, no
     acked: !!last && room.acks.some((m) => m >= last.minute && m - last.minute <= 5 && b.minute - m <= 3),
     askBetter: askBetter(room, anonId, b.minute),
     moments,
+    myExplanations: b.over ? exps.filter((e) => e.mine) : [],
     prompt: prompt ? { topic: prompt.topic, peakLabel: shownCount(prompt.peak), at: prompt.at } : null,
     recap:
       room.recapDay !== null

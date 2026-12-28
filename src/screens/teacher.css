@@ -558,6 +558,14 @@
   border-top: 1px solid var(--line);
 }
 
+.rv-explanation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .rv-expls li.is-hidden p {
   opacity: 0.45;
   text-decoration: line-through;
@@ -813,7 +821,7 @@
     gap: 6px 10px;
   }
 
-  .rv-expls li p {
+  .rv-explanation {
     flex-basis: 100%;
   }
 }

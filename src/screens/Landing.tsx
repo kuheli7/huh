@@ -1,9 +1,11 @@
+import { ArrowRight, CirclePlay } from 'lucide-react'
 import { useState } from 'react'
 import { Art, Bell, Logo, RollingCount, ThemeToggle } from '../components/ui'
 import { initialEngine, reduce, teacherView } from '../lib/engine'
 import { clockLabel, perMinute, questionsFor } from '../lib/lecture'
 import { ALERT_DEMOS, SCENARIOS } from '../lib/scenarios'
 import { DemoClassSize } from './DemoBar'
+import '@fontsource/caveat/latin-700.css'
 import './landing.css'
 
 // Preview a tap at the busiest minute without joining or changing the visitor's room.
@@ -28,6 +30,34 @@ const peak = Math.max(...taps)
 function scrollToSection(id: 'how' | 'teachers') {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   document.getElementById(id)?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth' })
+}
+
+function ClassStrip({ sample }: { sample: typeof preview }) {
+  // One midpoint between minutes keeps the sparkline dense without adding future minutes.
+  const minutes = sample.bars.map(({ count }) => count === 'few' ? 1 : count)
+  const bars = minutes.flatMap((count, i) => i ? [(minutes[i - 1] + count) / 2, count] : [count])
+  return (
+    <a className="hero-count" href="#/demo">
+      <div>
+        <span className="hero-label">
+          <span className="live-dot" aria-hidden />
+          Class demo<span className="sr-only"> (simulated data)</span>
+        </span>
+        <strong aria-live="polite" aria-atomic="true">
+          <RollingCount label={sample.lostLabel} /> of {sample.size} students are lost
+        </strong>
+      </div>
+      <div className="hero-graph" aria-hidden>
+        {bars.map((count, i) => (
+          <span
+            key={i}
+            style={{ height: `${12 + 88 * count / peak}%`, animationDelay: `${i * 320 / bars.length}ms` }}
+          />
+        ))}
+      </div>
+      <span className="hero-now">Now</span>
+    </a>
+  )
 }
 
 function LecturePreview() {
@@ -65,12 +95,13 @@ export default function Landing() {
       <header className="landing-header">
         <Logo />
         <nav>
-          <button type="button" className="link" onClick={() => scrollToSection('how')}>
+          <button type="button" className="link nav-extra" onClick={() => scrollToSection('how')}>
             How it works
           </button>
-          <button type="button" className="link" onClick={() => scrollToSection('teachers')}>
+          <button type="button" className="link nav-extra" onClick={() => scrollToSection('teachers')}>
             For teachers
           </button>
+          <a className="link" href="#/join">Join a class</a>
           <ThemeToggle />
         </nav>
       </header>
@@ -78,32 +109,37 @@ export default function Landing() {
       <main>
         <section className="landing-hero">
           <div className="landing-copy">
-            <h1>Wait, what was that?</h1>
-            <p>Tap once when you're lost. Your name stays private.</p>
+            <h1>
+              Wait, what <br />was <em>that?</em>
+            </h1>
+            <p className="landing-intro">Tap once to tell your teacher <br />you're lost. Your name stays private.</p>
             <p className="landing-revision">Your teacher sees the tap in class. Later, it comes back to you as a practice question.</p>
             <div className="landing-actions">
-              <a className="btn" href="#/demo">Try the full demo</a>
-              <a className="link" href="#/join">Join a class</a>
-            </div>
-            <div className="hero-count">
-              <div>
-                <span className="demo-tag">Demo data</span>
-                <strong aria-live="polite" aria-atomic="true">
-                  <RollingCount label={sample.lostLabel} /> of {sample.size} lost
-                </strong>
-              </div>
-              <div className="hero-graph" aria-hidden>
-                {sample.bars.map(({ count, hot }, minute) => (
-                  <span key={minute} className={hot ? 'hot' : undefined}
-                    style={{ transform: `scaleY(${(count === 'few' ? 1 : count) / peak})` }} />
-                ))}
-              </div>
+              <a className="btn" href="#/demo">
+                Try the demo <ArrowRight size="1.1em" strokeWidth={3} aria-hidden />
+              </a>
+              <a className="link" href="#how" onClick={(event) => {
+                event.preventDefault()
+                scrollToSection('how')
+              }}>
+                <CirclePlay size="1.65em" aria-hidden /> See how it works
+              </a>
             </div>
           </div>
           <div className="landing-art">
             <Art name="hero" width={1400} height={933} />
+            <div className="hero-note" aria-hidden>
+              press me!
+              <svg viewBox="0 0 70 80">
+                <path d="M6 4 Q1 40 62 73 M39 72 L63 74 56 51" />
+              </svg>
+            </div>
+            <svg className="hero-marks" viewBox="0 0 50 64" aria-hidden>
+              <path d="M4 24 21 4 M12 36 44 24 M13 51 40 59" />
+            </svg>
             <Bell className="hero-bell" aria-pressed={pressed} onClick={() => setPressed(!pressed)} />
           </div>
+          <ClassStrip sample={sample} />
         </section>
 
         <section id="how" className="landing-how">

@@ -389,6 +389,163 @@
   flex: 1;
 }
 
+/* ---------- Explanation attachments, shared with the teacher summary ---------- */
+
+.media-picker,
+.media-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 8px;
+}
+
+.media-hint {
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.media-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.media-actions button,
+.media-file,
+.media-dialog .link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 650;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.media-actions button {
+  flex: 1 1 auto;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+}
+
+.media-actions button:hover:enabled {
+  background: var(--chip);
+}
+
+.media-actions button:disabled {
+  cursor: not-allowed;
+  color: var(--ink-2);
+  background: var(--sheet);
+}
+
+.media-actions .media-stop {
+  color: var(--accent-2);
+  border-color: currentColor;
+  font-variant-numeric: tabular-nums;
+}
+
+.media-picker :is(button, a, audio),
+.media-list :is(button, a, audio) {
+  scroll-margin-block: 12px 84px;
+}
+
+.media-draft {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.media-draft .link {
+  font-size: 0.88rem;
+}
+
+.media-file {
+  justify-self: start;
+  max-width: 100%;
+  padding: 6px 12px;
+  background: var(--chip);
+  color: var(--chip-ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  border-radius: var(--r-btn);
+}
+
+.media-file svg,
+.media-file small {
+  flex: none;
+}
+
+.media-file:hover span {
+  text-decoration: underline;
+}
+
+.media-audio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 360px);
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.media-audio audio {
+  min-width: 0;
+  width: 100%;
+  height: 42px;
+}
+
+.media-photo {
+  display: block;
+  justify-self: start;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--sheet);
+  cursor: zoom-in;
+  max-width: 100%;
+}
+
+.media-photo:hover {
+  border-color: var(--ink-2);
+}
+
+.media-photo img {
+  display: block;
+  max-width: min(100%, 202px);
+  max-height: 110px;
+  border-radius: inherit;
+}
+
+.media-dialog {
+  max-width: 96vw;
+  max-height: 96dvh;
+  padding: 4px 12px 12px;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  text-align: right;
+}
+
+.media-dialog::backdrop {
+  background: rgb(4 9 24 / 0.76);
+}
+
+.media-dialog img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(94dvh - 66px);
+  border-radius: 10px;
+  object-fit: contain;
+}
+
 /* ---------- Moments ---------- */
 
 .student-recap {

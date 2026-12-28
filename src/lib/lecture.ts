@@ -80,11 +80,62 @@ export interface Tap {
   reason?: Reason
 }
 
+export const OFFICE_TYPES = {
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+}
+
+export const MEDIA_TYPES = {
+  image: ['image/jpeg', 'image/png', 'image/webp'],
+  pdf: ['application/pdf'],
+  audio: ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg'],
+  file: ['text/plain', OFFICE_TYPES.docx, OFFICE_TYPES.pptx],
+}
+export const MEDIA_COUNT = 3
+export const AUDIO_SECONDS = 60
+export const mediaLimit = (kind: Media['kind']) => (kind === 'audio' ? 3 : 5) * 1024 * 1024
+
+export interface Media {
+  id: string
+  kind: keyof typeof MEDIA_TYPES
+  name: string
+  mime: string
+  bytes: number
+  seconds?: number
+  src?: string // Only built-in examples may reference a static asset.
+}
+
+export function validMediaName(name: unknown): name is string {
+  return plainLine(name, 80) && !/[<>/\\\p{Cf}]/u.test(name)
+}
+
+// Shared by the reducer and the socket boundary. Never accept URLs or file data from commands.
+export function validMedia(value: unknown): value is Media[] {
+  if (!Array.isArray(value) || value.length > MEDIA_COUNT) return false
+  const ids = new Set<string>()
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return false
+    if (Object.keys(item).some((k) => !['id', 'kind', 'name', 'mime', 'bytes', 'seconds'].includes(k))) return false
+    const { id, kind, name, mime, bytes, seconds } = item as Media
+    if (typeof id !== 'string' || !/^[a-z0-9_-]{3,64}$/i.test(id) || ids.has(id)) return false
+    ids.add(id)
+    if (typeof kind !== 'string' || !Object.hasOwn(MEDIA_TYPES, kind) || !MEDIA_TYPES[kind].includes(mime)) return false
+    if (!validMediaName(name) || !Number.isSafeInteger(bytes) || bytes < 1 || bytes > mediaLimit(kind)) return false
+    if (mime === OFFICE_TYPES.docx && !/\.docx$/i.test(name)) return false
+    if (mime === OFFICE_TYPES.pptx && !/\.pptx$/i.test(name)) return false
+    if (kind === 'audio') {
+      if (typeof seconds !== 'number' || !(seconds > 0 && seconds <= AUDIO_SECONDS)) return false
+    } else if (seconds !== undefined) return false
+  }
+  return true
+}
+
 export interface Explanation {
   id: string
   anonId: string
   topic: string
   text: string
+  media?: Media[]
   helped: string[] // anonIds of students who said it helped
 }
 
