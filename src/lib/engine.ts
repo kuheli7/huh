@@ -2,10 +2,12 @@
 // locally; server/ runs the same code behind a WebSocket. Views are built per role, so a teacher's
 // screen only ever receives counts, never who tapped.
 import {
+  NAME_LIMIT,
   PRIVACY_FLOOR,
   REASONS,
   WINDOW,
   ASIDE,
+  validTopicName,
   alertMinutes,
   DETECTOR,
   daysBetween,
@@ -399,7 +401,7 @@ function rewind(sc: Scenario, room: Room, m: number, now: number, wasOver: boole
     clock: { ...c, running: wasOver ? false : c.running, startMinute: m, startedAt: now, holdAt: rearm ? hold : null },
   }
   // Leaving the after-class part undoes it too: the lecture is running again.
-  if (wasOver) Object.assign(back, { explanations: [], helped: [], checked: [], hidden: [], reviews: [], attempts: [], day: 0, recapDay: null })
+  if (wasOver) Object.assign(back, { explanations: [], helped: [], checked: [], unchecked: [], hidden: [], reviews: [], attempts: [], day: 0, recapDay: null })
   return back
 }
 
@@ -421,7 +423,8 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
     if (SCENARIOS[code] || state.custom[code]) return no(state, 'code already in use')
     const lecture = { ...cmd.lecture, code }
     if (!lecture.topics.length || lecture.length < 5 || lecture.length > 240) return no(state, 'lecture needs topics and 5 to 240 minutes')
-    if (lecture.topics.some((t) => t.name === ASIDE.name)) return no(state, `“${ASIDE.name}” is a name Huh uses itself.`)
+    if ([lecture.course, lecture.title, lecture.room].some((name) => name.length > NAME_LIMIT)) return no(state, `Keep names under ${NAME_LIMIT} characters.`)
+    if (!lecture.topics.every((t) => validTopicName(t.name))) return no(state, 'Rename one of the topics.')
     if (lecture.topics.some((t) => !validSlide(t.slide))) return no(state, 'Invalid key idea.')
     if (lecture.topics.some((t) => t.check !== undefined && !validCheck(t.check))) return no(state, 'Invalid revision question.')
     const zone = utcOffset(lecture, now)
@@ -945,7 +948,8 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
     topic: m.topic,
     ...why(m),
     peakLabel: shownCount(m.peak),
-    ofLabel: shownCount(typeof students === 'number' ? students : students(m.at)),
+    // Someone who joins and taps in the same minute was there, though the alert only counts them from the next one.
+    ofLabel: shownCount(typeof students === 'number' ? students : students(m.at + 1)),
     at: m.at,
     alerted: m.alerted,
     marked: room.marks.includes(m.topic.name),

@@ -1,7 +1,7 @@
 import type { StudentView, TeacherView } from '../lib/engine'
 import { clockLabel, shownCount } from '../lib/lecture'
 
-export function whatsHappening(student: StudentView | null, teacher: TeacherView | null, phonePath: string) {
+export function whatsHappening(student: StudentView | null, teacher: TeacherView | null, phonePath: string, phoneTopic?: string | null) {
   if (!student || !teacher) return { student: 'Connecting to class…', teacher: 'Loading the room…' }
   const { size, lostLabel, suggestion, recovery, ackMinutes } = teacher
   const { lastTap, topic, moments, day } = student
@@ -12,7 +12,7 @@ export function whatsHappening(student: StudentView | null, teacher: TeacherView
   }
 
   if (student.over) {
-    const moment = moments.find((m) => m.due) ?? moments[0]
+    const moment = moments.find((m) => m.due && m.topic.name === phoneTopic) ?? moments.find((m) => m.due) ?? moments[0]
     const row = [...teacher.revisit, ...teacher.quiet].find((r) => r.topic.name === moment?.topic.name)
     const quiet = teacher.quiet.map((r) => r.topic.name)
     const summary = !teacher.revisit.length && quiet.length

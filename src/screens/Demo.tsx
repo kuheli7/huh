@@ -230,8 +230,9 @@ function DemoRoom({ code }: { code: string }) {
   const lecture = teacher?.lecture ?? SCENARIOS[code]?.lecture
   const [session, restart] = useState(0)
   const [phonePath, setPhonePath] = useState('/class')
+  const [phoneTopic, setPhoneTopic] = useState<string | null>(null)
   const [revealed, setRevealed] = useState(false)
-  const story = whatsHappening(student, teacher, phonePath)
+  const story = whatsHappening(student, teacher, phonePath, phoneTopic)
   // From the start of the topic the demo waits on, until the visitor taps there or moves on.
   const board = student?.isJoined && !student.over && student.holdAt !== null && student.minute <= student.holdAt
     && student.holdAt < student.topic.end && student.lastTap?.topic !== student.topic.name && SCENARIOS[code]?.board
@@ -241,7 +242,9 @@ function DemoRoom({ code }: { code: string }) {
     const phone = frame.contentWindow
     if (!phone) return
     const update = () => {
-      setPhonePath(phone.location.hash.slice(1).split('?')[0])
+      const [path, query] = phone.location.hash.slice(1).split('?')
+      setPhonePath(path)
+      setPhoneTopic(new URLSearchParams(query).get('topic'))
       setRevealed(false)
     }
     update()
@@ -278,7 +281,7 @@ function DemoRoom({ code }: { code: string }) {
         <h2 id="demo-story-title">What's happening</h2>
         <div>
           <h3 className="chip">Your move</h3>
-          <p role="status"><DemoGuide student={student} teacher={teacher} phonePath={phonePath} revealed={revealed} /></p>
+          <p role="status"><DemoGuide student={student} teacher={teacher} phonePath={phonePath} phoneTopic={phoneTopic} revealed={revealed} /></p>
         </div>
         <div><h3>Student sees</h3><p>{story.student}</p></div>
         <div><h3>Teacher sees</h3><p>{story.teacher}</p></div>

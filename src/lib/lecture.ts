@@ -186,6 +186,10 @@ export function tapTopic(lecture: Lecture, tap: Tap): Topic {
   return (tap.topic && [...lecture.topics, ASIDE].find((t) => t.name === tap.topic)) || topicAt(lecture, tap.minute)
 }
 
+/** Whether a topic can have this name. Huh uses the outside one itself, and topic names are keys in plain objects. */
+export const validTopicName = (name: string) =>
+  name.length <= NAME_LIMIT && name !== ASIDE.name && !Object.hasOwn(Object.prototype, name)
+
 /** The button that ends a recall without a question. The demo's guide names it too. */
 export const revealLabel = (topic: Topic, explained: boolean) =>
   topic.slide?.trim() ? 'Show the key idea' : explained ? 'Show the explanation' : 'Next'
@@ -372,14 +376,16 @@ export function topicMoments(lecture: Lecture, taps: Tap[], size: ClassSize, upT
     .filter((t) => t.start <= last || tapped.has(t))
     .map((topic) => {
       const inTopic = taps.filter((t) => tapTopic(lecture, t) === topic && t.minute <= last)
+      const moved = inTopic.filter((t) => t.moved)
+      const stayed = inTopic.filter((t) => !t.moved)
       // A tap recorded just before the teacher moved on still counts for its own topic.
-      const end = Math.max(topic.end, ...inTopic.map((t) => t.minute + 1))
+      const end = Math.max(topic.end, ...stayed.map((t) => t.minute + 1))
       let peak = 0
       let at = topic.start
       let alerted = false
       const start = Math.min(topic.start, ...inTopic.map((t) => t.minute))
-      // Its last tap stays in the two-minute count for one more minute, when the alert may only just fire.
-      const until = Math.max(end, ...inTopic.map((t) => t.minute + WINDOW))
+      // A moved tap stays in the two-minute count for one more minute, when the alert may only just fire.
+      const until = Math.max(end, ...moved.map((t) => t.minute + WINDOW))
       for (let m = start; m < Math.min(until, last + 1); m++) {
         const n = lostIn(inTopic, m).size
         if (n > peak) {
@@ -388,7 +394,8 @@ export function topicMoments(lecture: Lecture, taps: Tap[], size: ClassSize, upT
         }
         // An alert at the end of one topic lasts into the next. Credit only a topic someone tapped.
         // One moved tap must not drag along an alert about something else, unless most of the taps behind it moved too.
-        if (alerts[m] && n > 0 && ((m < end && lostIn(inTopic.filter((t) => !t.moved), m).size) || n * 2 >= lostIn(taps, m).size)) alerted = true
+        const own = m < end && lostIn(stayed, m).size > 0
+        if (alerts[m] && (own || (lostIn(moved, m).size > 0 && n * 2 >= lostIn(taps, m).size))) alerted = true
       }
       return { topic, peak, at, alerted, lost: new Set(inTopic.map((t) => t.anonId)) }
     })
@@ -445,9 +452,11 @@ export function explainPrompt(
   upTo = lecture.length,
   limits: Limit[] = [],
 ): Moment | undefined {
-  const open = (m: Moment) => !m.lost.has(anonId) && !explanations.some((e) => e.anonId === anonId && e.topic === m.topic.name)
+  const mine = new Set(taps.filter((t) => t.anonId === anonId).map((t) => tapTopic(lecture, t)))
+  const open = (m: Moment) => !mine.has(m.topic) && !explanations.some((e) => e.anonId === anonId && e.topic === m.topic.name)
   // Every topic that set off the alert comes first. After those, one that only a few tapped still deserves an explanation.
-  return topicMoments(lecture, taps, size, upTo, limits)
+  // The student's own private taps only rule topics out: they never change the order.
+  return topicMoments(lecture, taps.filter((t) => !t.private), size, upTo, limits)
     .filter((m) => m.peak > 0)
     .sort((a, b) => Number(b.alerted) - Number(a.alerted) || b.peak - a.peak || a.at - b.at)
     .find(open)

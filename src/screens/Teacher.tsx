@@ -247,16 +247,18 @@ function canRespond(v: TeacherView) {
 }
 
 // Keep the demo's prompt in sync with the action on both teacher layouts.
-export function DemoGuide({ student, teacher, phonePath, revealed }: {
+export function DemoGuide({ student, teacher, phonePath, phoneTopic, revealed }: {
   student: StudentView | null
   teacher: TeacherView | null
   phonePath: string
+  phoneTopic?: string | null
   revealed?: boolean
 }) {
   if (!student?.isJoined) return 'Press Join class on the phone'
   if (student.over) {
     if (student.day >= student.examDay) return 'Press Restart the demo to play again'
-    const moment = student.moments.find((m) => m.due) ?? student.moments[0]
+    const due = student.moments.filter((m) => m.due)
+    const moment = due.find((m) => m.topic.name === phoneTopic) ?? due[0] ?? student.moments[0]
     if (!moment) return 'Press Restart the demo to save a moment'
     if (moment.checks && !moment.due) {
       return moment.check ? 'See Right first time in the teacher summary' : 'Review saved. Only you see your recall line.'

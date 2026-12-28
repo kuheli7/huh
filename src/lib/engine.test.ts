@@ -748,6 +748,77 @@ describe('after class', () => {
     expect(teacherView(s, code, T0)!.revisit.map((m) => m.topic.name)).toEqual(['D'])
   })
 
+  /** A class without simulated students. Each tap is [minute, student, topic to move it to]. */
+  function small(names: string[], each: number, students: number, taps: [number, string, string?, boolean?][]) {
+    const code = 'TINY'
+    const topics = names.map((name, i) => ({ name, start: i * each, end: (i + 1) * each, slide: '' }))
+    const everyone = [...new Set([...taps.map((t) => t[1]), ...Array.from({ length: students }, (_, i) => `v-x${i}`)])].slice(0, students)
+    return run([
+      [{ type: 'create', code, lecture: { ...DB.lecture, code, length: names.length * each, topics }, simulate: false, students: 30 }, T0],
+      ...everyone.map((anonId): [Command, number] => [{ type: 'join', code, anonId }, T0]),
+      ...taps.flatMap(([minute, anonId, topic, kept], i): [Command, number][] => [
+        [{ type: 'clock', code, action: 'seek', minute }, T0],
+        [{ type: 'tap', code, anonId, id: `t-${i}`, ...(kept && { private: true }) }, T0],
+        ...(topic ? [[{ type: 'topic', code, anonId, id: `t-${i}`, topic }, T0] as [Command, number]] : []),
+      ]),
+      [{ type: 'clock', code, action: 'end' }, T0],
+    ])
+  }
+
+  it('credits an alert across two topics to the one it fired in, unless taps moved', () => {
+    const alerted = (s: EngineState) => teacherView(s, 'TINY', T0)!.revisit.map((m) => m.topic.name)
+    expect(alerted(small(['A', 'B'], 5, 20, [[4, 'v-a'], [4, 'v-b'], [5, 'v-c'], [5, 'v-d']]))).toEqual(['B'])
+    // A tap moved long after the alert says nothing about it.
+    const late: [number, string, string?][] = [[4, 'v-a'], [5, 'v-b'], [5, 'v-c'], [5, 'v-d'], [8, 'v-e']]
+    expect(alerted(small(['A', 'B'], 5, 20, late))).toEqual(['B'])
+    expect(alerted(small(['A', 'B'], 5, 20, late.map((t) => t[0] === 8 ? [8, 'v-e', 'A'] : t)))).toEqual(['B'])
+  })
+
+  it('never lets a private tap change what that student is asked to explain', () => {
+    const taps: [number, string, string?, boolean?][] = [[1, 'v-a'], [1, 'v-b'], [1, 'v-c'], [9, 'v-d'], [9, 'v-e'], [9, 'v-f'], [10, 'v-me', undefined, true]]
+    const s = small(['A', 'B', 'C'], 5, 20, taps)
+    expect(teacherView(s, 'TINY', T0)!.revisit).toEqual([])
+    expect(studentView(s, 'TINY', 'v-me', T0)!.prompt?.topic.name).toBe('A')
+    const own = small(['A', 'B', 'C'], 5, 20, [[1, 'v-me', undefined, true], ...taps.slice(0, 6)])
+    expect(studentView(own, 'TINY', 'v-me', T0)!.prompt?.topic.name).toBe('B')
+  })
+
+  it('counts students who join and tap in the same minute among those who were there', () => {
+    const code = 'JUST'
+    const crowd = ['v-a', 'v-b', 'v-c', 'v-d']
+    const s = run([
+      [{ type: 'create', code, lecture: { ...DB.lecture, code }, simulate: false, students: 30 }, T0],
+      [{ type: 'clock', code, action: 'play' }, T0],
+      [{ type: 'clock', code, action: 'seek', minute: 4 }, T0],
+      ...crowd.map((anonId): [Command, number] => [{ type: 'join', code, anonId }, T0]),
+      ...crowd.map((anonId): [Command, number] => [{ type: 'tap', code, anonId, id: `t-${anonId}` }, T0]),
+      [{ type: 'clock', code, action: 'end' }, T0],
+    ])
+    const view = teacherView(s, code, T0)!
+    expect([...view.revisit, ...view.quiet, ...view.waiting].map((m) => [m.peakLabel, m.ofLabel])).toContainEqual(['4', '4'])
+  })
+
+  it('forgets a withdrawn check when a demo goes back into the lecture', () => {
+    const { s, now } = demoWithTap()
+    const code = 'DB4K'
+    let state = reduce(s, { type: 'clock', code, action: 'end' }, now).state
+    for (let i = 0; i < 2; i++) state = reduce(state, { type: 'check', code, id: DB.verifiesLater! }, now).state
+    state = reduce(state, { type: 'clock', code, action: 'seek', minute: 30 }, now).state
+    state = reduce(state, { type: 'clock', code, action: 'end' }, now).state
+    state = reduce(state, { type: 'day', code, day: 21 }, now).state
+    expect(teacherView(state, code, now)!.revisit[0].explanations.find((e) => e.id === DB.verifiesLater)!.checked).toBe(true)
+  })
+
+  it('refuses names a calendar reminder could not bring back', () => {
+    const make = (change: Partial<typeof DB.lecture>) => reduce(initialEngine(),
+      { type: 'create', code: 'LONG', lecture: { ...DB.lecture, code: 'LONG', ...change }, simulate: false, students: 30 }, T0).ok
+    const topic = (name: string) => ({ topics: [{ name, start: 0, end: DB.lecture.length, slide: '' }] })
+    for (const change of [{ course: 'x'.repeat(201) }, { title: 'x'.repeat(201) }, { room: 'x'.repeat(201) }, topic('x'.repeat(201)), topic('constructor')]) {
+      expect(make(change)).toBe(false)
+    }
+    for (const change of [{ title: 'x'.repeat(200) }, topic('x'.repeat(200)), topic('constructors')]) expect(make(change)).toBe(true)
+  })
+
   it('keeps its own topic name out of a teacher’s plan, and a moved topic out of the log', () => {
     const topics = [{ name: 'Intro', start: 0, end: 5, slide: '' }, { name: ASIDE.name, start: 5, end: 50, slide: '' }]
     expect(reduce(initialEngine(), { type: 'create', code: 'SAME', lecture: { ...DB.lecture, code: 'SAME', topics }, simulate: false, students: 30 }, T0).ok).toBe(false)

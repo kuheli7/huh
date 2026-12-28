@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes }
 import { Art, Logo, ThemeToggle } from '../components/ui'
 import { editTopics, type Draft } from '../lib/drafts'
 import { EXAMPLE } from '../lib/example'
-import { ASIDE, NAME_LIMIT, CHECK_LIMITS, MAX_CHECKS, SLIDE_LIMIT, daysBetween, validCheck, validSlide, type Check, type Lecture } from '../lib/lecture'
+import { ASIDE, NAME_LIMIT, CHECK_LIMITS, MAX_CHECKS, SLIDE_LIMIT, daysBetween, validCheck, validSlide, validTopicName, type Check, type Lecture } from '../lib/lecture'
 import { connecting, live, liveAvailable, remote } from '../lib/remote'
 import { codeExists, dispatch, go, setMyCode } from '../lib/store'
 import './teacher.css'
@@ -157,6 +157,7 @@ export default function Setup() {
     else if (new Set(topics.map((t) => t.name)).size !== topics.length) problems.topics = 'Give each topic a different name.'
     else if (topics.some((t) => t.name === ASIDE.name)) problems.topics = `Rename “${ASIDE.name}”. Huh uses that name for questions outside your plan.`
     else if (topics.some((t) => t.name.length > NAME_LIMIT)) problems.topics = `Keep each topic under ${NAME_LIMIT} characters.`
+    else if (!topics.every((t) => validTopicName(t.name))) problems.topics = `Huh can’t use the name “${topics.find((t) => !validTopicName(t.name))!.name}”. Add a word to it.`
     else if (topics.length > length) problems.topics = 'Allow at least one minute per topic.'
     if (simulate && (!Number.isInteger(students) || students < 2 || students > 400)) {
       problems.students = 'Enter a class size from 2 to 400.'
