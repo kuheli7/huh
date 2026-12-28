@@ -22,7 +22,9 @@ When the teacher chooses **Going over it again**, students who tapped in the las
 
 ### 2. Get a classmate’s explanation after class
 
-Huh invites a classmate who didn’t tap during a flagged topic to explain it in one line. Students who tapped there can read the replies in **My lost moments**. Huh ranks replies by **This helped** votes. The teacher can tick **Correct** on a good explanation or **Hide** a misleading one.
+Huh invites a classmate who didn’t tap during a flagged topic to explain it in one line, optionally with a photo, a PDF, a file or a short voice note. Students who tapped there read the replies in **My moments**, ranked by **This helped** votes. The teacher can tick **Correct** on a good explanation or **Hide** a misleading one; attachments reach classmates only after that tick, because a voice or handwriting can give someone away.
+
+A topic only one or two students tapped never sets off the alert, but it isn't dropped: once no alerted topic is left to explain, a classmate is asked about the most-tapped quiet one, and the teacher sees it under **Explained without an alert**.
 
 **Revisit next class** ranks up to three topics that triggered alerts by their peak counts, then adds any other topics the teacher marked. **Share recap** puts that topic list on students’ phones.
 
@@ -30,17 +32,18 @@ Huh invites a classmate who didn’t tap during a flagged topic to explain it in
 
 Huh schedules checks three days after class, three weeks after class and two days before the exam, when those dates fit. On topics with a question, the question comes before any explanation, and it uses a new case, not the lecture's own example. Choose an answer, see why each option is right or wrong, and try again. The teacher sees how many got it right first time, so a retry after reading the answer doesn't count. Teachers can write a question for any topic when they set up a lecture. **Still fuzzy** brings a topic back in two days, or sooner if the exam is close.
 
-## Try three classes
+## Try four classes
 
-All demo data is synthetic. Each class size below includes you as the first visitor.
+All demo data is synthetic. Each class size below includes you as the first visitor. The demo page is a player: **Play** and **Pause**, a speed menu (1 minute = 5, 2, 1 or 0.5 s), **Next** to skip to the next moment, **Back** to the start of a topic, and a timeline you can click, drag or zoom to jump anywhere.
 
 | Class | Size | What to try |
 | --- | ---: | --- |
-| [DB4K · Database lecture](https://kuheli7.github.io/huh/#/demo?code=DB4K) | 32 | Join on the phone. The class waits at 10:23 on *Partial dependency* with 7 of 32 lost; your tap makes 8 and triggers the alert. A guide line walks you through the rest: **Going over it again**, **Better now?**, a classmate's explanation, then **Jump 3 weeks** and the question. |
+| [DB4K · Database lecture](https://kuheli7.github.io/huh/#/demo?code=DB4K) | 32 | Join on the phone and press Play. The clock runs from 10:20 and waits at 10:23 on *Partial dependency* with 7 of 32 lost; your tap makes 8 and triggers the alert. The **What's happening** strip walks you through the rest: **Going over it again**, **Better now?**, a classmate's explanation, then **3 weeks later** and the question. |
 | [LAB7 · Operating systems lab](https://kuheli7.github.io/huh/#/demo?code=LAB7) | 12 | Look for **A few** on the timeline. The lab waits during *Banker’s algorithm* with 3 of 12 lost; your tap makes 4. |
 | [ECO1 · Economics hall](https://kuheli7.github.io/huh/#/demo?code=ECO1) | 180 | Watch *Cross-price elasticity* trigger an alert even though fewer than 20% of the room tap. |
+| [CALM · Statistics, a quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM) | 30 | Tap on *Median* as the only lost student: no alert, but the moment is saved, a classmate's explanation waits for the teacher's tick, and the practice question still comes. |
 
-For the full DB4K walkthrough, answer **Better now?** and let the clock advance to see the simulated replies. End class and have the teacher check the explanation about roll number and subject. Find it in **My lost moments**, jump three weeks and try the application question. Keep the student tab open throughout.
+For the full DB4K walkthrough, answer **Better now?** and let the clock advance to see the simulated replies. End class and have the teacher check the explanation about roll number and subject. Find it in **My moments**, go to **3 weeks later** and try the application question. Keep the student tab open throughout.
 
 ## How it’s built
 
@@ -105,12 +108,12 @@ For a separate test, run `npm run bots` while the server is running. By default,
 
 ## What’s simulated
 
-The hosted demo runs in one browser. The phone and teacher panels share a simulated server with a short artificial delay. DB4K and LAB7 use scripted taps. ECO1 uses a seeded class. All supplied students, taps, explanations, helpful votes, recovery replies and evaluation data are synthetic. The clock runs fast and **Jump 3 weeks** advances the demo day manually.
+The hosted demo runs in one browser. The phone and teacher panels share a simulated server with a short artificial delay. DB4K and LAB7 use scripted taps. ECO1 uses a seeded class. All supplied students, taps, explanations, helpful votes, recovery replies and evaluation data are synthetic. The clock runs fast (1 minute = 5 s by default), and the timeline's **After class**, **3 weeks later** and **Exam** stops advance the demo day.
 
 AI image tools made the felt creature artwork.
 
 ## Next steps
 
-Run the [15-minute usability session](docs/user-study.md). Test alert settings for small classes. Add teacher sign-in, host the server and connect exam dates to the course calendar. Then pilot Huh in one course and measure how soon teachers respond and how many saved moments students still mark fuzzy before the exam.
+Run the short pilot (5 students and 1 teacher, from a two-page version of the [15-minute session](docs/user-study.md)), then a four-week crossover in two sections of one course, as described in the [write-up](docs/devpost.md). Test alert settings for small classes. Add teacher sign-in, host the server and connect exam dates to the course calendar. Then pilot Huh in one course and measure how soon teachers respond and how many saved moments students still mark fuzzy before the exam.
 
 Built for ConstructEd 2026.
