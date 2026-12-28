@@ -229,7 +229,7 @@ html[data-theme='dark'] .landing-art {
   max-width: 22em;
   font-size: clamp(18px, 1.45vw, 22px);
   line-height: 1.5;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 .intro-short {

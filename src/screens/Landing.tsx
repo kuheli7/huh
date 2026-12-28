@@ -85,7 +85,7 @@ export default function Landing() {
             </h1>
             <p>
               <span className="intro-long">Tap when you're lost. Your teacher sees the count, never your name. Later, you get a practice question.</span>
-              <span className="intro-short">Tap when lost. No names. A practice question comes later.</span>
+              <span className="intro-short">Tap when lost. No names.<br />A practice question comes later.</span>
             </p>
             <div className="landing-actions">
               <a className="btn" href="#/demo">
