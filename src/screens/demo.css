@@ -344,40 +344,39 @@
   box-shadow: 0 0 0 6px var(--navy);
 }
 
-.laptop {
-  isolation: isolate;
-}
-
-.laptop::before,
-.laptop::after {
+/* One band of light behind both screens, the full width of the page, so it shows all the way round them. */
+.frames::before,
+.frames::after {
   content: '';
   position: absolute;
   pointer-events: none;
   z-index: -1;
+  inset: -20px calc(50% - 50vw) -56px;
+  mask-image: linear-gradient(transparent, black 84px calc(100% - 96px), transparent);
 }
 
-.laptop::before {
-  inset: -24px calc(var(--gap) * -.75) -40px;
-  background: radial-gradient(ellipse closest-side, var(--surface) 72%, var(--sky) 84%, transparent);
+.frames::before {
+  background: var(--sky);
 }
 
-.laptop::after {
+.frames::after {
   --rule: color-mix(in srgb, var(--ink) 5%, transparent) 1px, transparent 1px;
-  inset: -8px -40px -40px;
   background-image: linear-gradient(var(--rule)), linear-gradient(90deg, var(--rule));
   background-size: 32px 32px;
-  mask-image: radial-gradient(ellipse 56% 60%, black 68%, transparent);
+  mask-composite: intersect;
+  mask-image: linear-gradient(transparent, black 84px calc(100% - 96px), transparent), linear-gradient(90deg, transparent, black 12% 88%, transparent);
 }
 
 .laptop .demo-screen {
+  --halo: rgb(74 144 230 / 38%);
   aspect-ratio: 1120 / 720;
   border-radius: 18px;
   outline: 1px solid var(--edge);
-  box-shadow: 0 30px 90px -30px rgb(60 110 190 / 35%);
+  box-shadow: 0 0 56px 6px var(--halo), 0 30px 90px -30px rgb(60 110 190 / 35%);
 }
 
 [data-theme='dark'] .laptop .demo-screen {
-  box-shadow: 0 30px 90px -30px rgb(44 85 165 / 45%);
+  --halo: rgb(92 150 255 / 34%);
 }
 
 .message-dot, .message-ring {
