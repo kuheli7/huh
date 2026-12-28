@@ -32,7 +32,7 @@ After class, *Partial dependency* is waiting in **My moments**, with a classmate
 
 The same classmate suggested a practice question and added a picture of a marks table. The teacher presses **Verify both**, and the picture appears on my phone. The teacher's page also shows why the topic lost people, counted without names: *The example* 7, *Too fast* 4. The tip for next time: try a different example.
 
-Three weeks later my classmate's question comes first, and the explanation stays closed until I try or ask to see it. An order_items table is keyed by (order_id, product_id). Which column depends on only part of the key? I pick *quantity*. Wrong: quantity needs both. *product_name* needs only product_id. I try again and get it, but only my first try counts for the teacher. In a live class, only a question the teacher wrote can explain each option. A classmate's question shows the right answer and their explanation.
+Three weeks later my classmate's question comes first, and the explanation stays closed until I try or ask to see it. An order_items table is keyed by (order_id, product_id). Which column depends on only part of the key? I pick *quantity*. Wrong: quantity needs both. *product_name* needs only product_id. I try again and get it, but only my first try counts for the teacher. In a live class, only a question the teacher wrote can explain each option. A classmate's question shows the right answer and the best explanation.
 
 ## When I'm the only one lost
 
@@ -125,6 +125,8 @@ Then four weeks in two sections of one course, swapping which weeks use Huh, so 
 - at least half of explained topics get a classmate's question the teacher verifies
 
 If fewer than 4 in 10 students who say they were lost tapped, I stop and rethink.
+
+**Next idea: help from last year's class.** In my live class, all four friends got lost on the same topic, so nobody was left to explain it. Next, I'd let one class's best explanations reach the next class that gets lost in the same place. This isn't built yet.
 
 Ideas for later, none of them built. [What's next](https://kuheli7.github.io/huh/#/next) shows the first two on one page with the other plans:
 
