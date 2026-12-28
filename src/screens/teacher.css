@@ -990,11 +990,11 @@
   }
 
   .t-main:has(.t-suggestion) .bars {
-    height: clamp(168px, 28dvh, 220px);
+    height: clamp(150px, 24.6dvh, 200px);
   }
 
   .t-main:has(.t-recovery) .bars {
-    height: clamp(156px, 25dvh, 196px);
+    height: clamp(146px, 24dvh, 190px);
   }
 
   .t-title {
