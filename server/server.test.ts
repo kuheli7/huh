@@ -191,6 +191,8 @@ it('refuses a malformed suggested question on the wire, and accepts every demo s
     expect((await teacher.command({ type: 'clock', action: 'speed', msPerMinute, code })).ok).toBe(true)
   }
   expect((await teacher.command({ type: 'clock', action: 'seek', minute: 0, code })).ok).toBe(true)
+  author.send({ kind: 'command', ref: 44, cmd: { type: 'private', code, anonId, id: 'tap', on: 'yes' } })
+  expect(await author.next('result')).toMatchObject({ ok: false, note: 'invalid command' })
   const check = { question: 'Which one?', options: ['This', 'That'], answer: 0 }
   const cmd = { type: 'explain', id: 'x-check', code, anonId, topic: 'Partial dependency', text: 'Only part of the key' } as const
   for (const bad of [[check], { ...check, answer: 2 }, { ...check, options: ['This', 'This'] }, { ...check, question: '' }]) {

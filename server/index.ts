@@ -56,6 +56,8 @@ function validCommand(c: unknown): c is Command {
     case 'undo':
     case 'helped':
       return student('id') && id(c.id)
+    case 'private':
+      return student('id', 'on') && id(c.id) && typeof c.on === 'boolean'
     case 'reason':
       return student('id', 'reason') && id(c.id) && REASONS.some((r) => r === c.reason)
     case 'explain':

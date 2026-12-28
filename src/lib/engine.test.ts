@@ -193,6 +193,43 @@ describe('the live count', () => {
     expect(teacherView(after, 'DB4K', now)).toMatchObject({ lost: 7, alert: false })
   })
 
+  it('saves a private tap for its student and leaves it out of everything the class sees', () => {
+    const { s, now } = demoWithTap()
+    const keep = (on: boolean) => ({ type: 'private', code: 'DB4K', anonId: ME, id: 't-1', on }) as const
+    expect(reduce(s, { ...keep(true), anonId: 'v-other' }, now).ok).toBe(false)
+    const kept = reduce(s, keep(true), now).state
+    expect(teacherView(kept, 'DB4K', now)).toMatchObject({ lost: 7, alert: false })
+    expect(studentView(kept, 'DB4K', ME, now)).toMatchObject({ lastTap: { private: true }, moments: [{ topic: { name: 'Partial dependency' } }] })
+    expect(teacherView(reduce(kept, keep(false), now).state, 'DB4K', now)).toMatchObject({ lost: 8, alert: true })
+  })
+
+  it('never reveals the only lost student when their tap is private', () => {
+    const code = 'PRIV'
+    const topic = 'Why normalise'
+    const check = { question: 'Which copy is right?', options: ['The first', 'Nobody can tell'], answer: 1 }
+    const lecture = { ...DB.lecture, topics: DB.lecture.topics.map((t) => t.name === topic ? { ...t, check } : t) }
+    const s = run([
+      [{ type: 'create', code, lecture, simulate: false, students: 30 }, T0],
+      [{ type: 'join', code, anonId: ME }, T0],
+      [{ type: 'join', code, anonId: 'v-pal' }, T0],
+      [{ type: 'tap', code, anonId: ME, id: 'alone' }, T0],
+      [{ type: 'private', code, anonId: ME, id: 'alone', on: true }, T0],
+      [{ type: 'ack', code }, T0],
+      [{ type: 'clock', code, action: 'end' }, T0],
+      [{ type: 'mark', code, topic }, T0],
+      [{ type: 'answer', code, anonId: ME, topic, choice: 0 }, T0],
+      [{ type: 'review', code, anonId: ME, topic, answer: 'fuzzy' }, T0],
+    ])
+    expect(s.rooms[code].recovery?.asked).toEqual([])
+    expect(studentView(s, code, 'v-pal', T0)!.prompt).toBeNull()
+    expect(studentView(s, code, ME, T0)!.prompt).toBeNull()
+    expect(studentView(s, code, ME, T0)!.moments[0]).toMatchObject({ topic: { name: topic }, attempts: 1, checks: 1 })
+    const v = teacherView(s, code, T0)!
+    expect(v).toMatchObject({ lostAnyLabel: '0', quiet: [] })
+    expect(v.bars.every((b) => b.count === 0)).toBe(true)
+    for (const row of v.revisit) expect(row).toMatchObject({ peakLabel: '0', answeredLabel: '0', fuzzyLabel: null })
+  })
+
   it('does not alert on the background noise before the spike', () => {
     const v = teacherView(initialEngine(), 'DB4K', T0)!
     expect(v.minute).toBe(DB.holdAt! - 3)
@@ -682,8 +719,11 @@ describe('revision questions', () => {
   })
 
   it('provides three options and feedback for each option on every topic with a question', () => {
-    const questions = Object.values(SCENARIOS).flatMap((sc) => sc.lecture.topics)
-      .flatMap((t) => questionsFor(t.check).map((check) => ({ name: t.name, check })))
+    const questions = Object.values(SCENARIOS).flatMap((sc) => [
+      ...sc.lecture.topics.flatMap((t) => questionsFor(t.check).map((check) => ({ name: t.name, check }))),
+      // A classmate's suggestion, used once ticked.
+      ...sc.seedExplanations.flatMap((e) => questionsFor(e.check).map((check) => ({ name: e.topic, check }))),
+    ])
     expect(questions.map(({ name, check }) => [name, check.options[check.answer]])).toEqual([
       ['Why normalise', 'The orders now disagree about the number'],
       ['Functional dependencies', 'Both rows have the same name'],
@@ -813,8 +853,11 @@ describe('coming back before the exam', () => {
     expect(studentView(saved, code, ME, T0)?.moments[0]).toMatchObject({
       minute: SCENARIOS[code].holdAt, topic: { name: 'Median' }, explanations: [],
     })
-    const later = reduce(saved, { type: 'day', code, day: 21 }, T0).state
-    expect(teacherView(later, code, T0)?.revisit).toEqual([])
+    const unticked = reduce(saved, { type: 'day', code, day: 21 }, T0).state
+    expect(teacherView(unticked, code, T0)?.revisit).toEqual([])
+    expect(teacherView(unticked, code, T0)?.quiet[0].explanations[0].suggested?.question).toContain('median delay')
+    expect(studentView(unticked, code, ME, T0)?.moments[0].check).toBeNull()
+    const later = reduce(unticked, { type: 'check', code, id: 'calm-x1' }, T0).state
     const [moment] = studentView(later, code, ME, T0)!.moments
     expect(moment).toMatchObject({
       due: true, reason: 'example', explanations: [{ text: expect.stringContaining('average') }],

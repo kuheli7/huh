@@ -343,6 +343,7 @@ function Saved({
   const undo = async () => {
     if (await send({ type: 'undo', ...target })) onClose()
   }
+  const keepPrivate = () => send({ type: 'private', ...target, on: !tap.private })
   const choose = async (reason: Reason) => {
     setPicked(reason)
     if (!(await send({ type: 'reason', ...target, reason }))) setPicked(tap.reason)
@@ -361,7 +362,7 @@ function Saved({
           <Art name="badge-saved" className="badge" width={640} height={640} />
           <div>
             <h1>Saved at {clockLabel(v.lecture, tap.minute)}</h1>
-            <p className="muted">{tap.topic}</p>
+            <p className="muted" aria-live="polite">{tap.topic}{tap.private && '. Not counted: only you see it.'}</p>
           </div>
         </div>
       }
@@ -393,6 +394,9 @@ function Saved({
           })}
         </div>
         <ErrorLine error={error} />
+        <button type="button" className="link center" aria-pressed={!!tap.private} disabled={sending} onClick={keepPrivate}>
+          {tap.private ? 'Count me after all' : 'Don’t count me, just save it'}
+        </button>
         {picked ? (
           <button type="button" className="btn block" disabled={sending} onClick={onClose}>
             Done
@@ -977,6 +981,9 @@ function MomentDetails({ v, m }: { v: StudentView; m: ListedMoment }) {
   const name = topicName(m)
   const available = earlier || v.over
   const answered = earlier && answeredEarlier(v, m)
+  // Retrieval first: when practice is due, the material waits for a try unless the student asks for it.
+  const [peek, setPeek] = useState(false)
+  const waiting = !peek && (earlier ? !answered : m.due && !m.attempts)
   useOpened(earlier ? seenKey(v, m.date) : undefined)
 
   return (
@@ -991,7 +998,13 @@ function MomentDetails({ v, m }: { v: StudentView; m: ListedMoment }) {
           {answered ? 'See practice answer' : earlier ? 'Start practice' : 'Check now'}
         </a>
       ) : available && m.nextDue !== null && <p className="muted">Practice on {dateLabel(v.lecture, m.nextDue)}</p>}
-      {available && (
+      {available && waiting && (
+        <div>
+          <p className="muted">Try it first. The key idea and explanations open after.</p>
+          <button type="button" className="link" onClick={() => setPeek(true)}>Show them now</button>
+        </div>
+      )}
+      {available && !waiting && (
         <>
           {earlier ? <blockquote className="quote">{m.idea}</blockquote> : (m.topic.slide || !m.explanations.length) && <KeyIdea moment={m} />}
           {!!m.explanations.length && (

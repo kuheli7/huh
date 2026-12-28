@@ -142,8 +142,15 @@ export function currentMinute(clock: Clock, now: number, length: number): number
   return Math.max(0, Math.min(m, length))
 }
 
-function allTaps(sc: Scenario, room: Room): Tap[] {
-  return [...sc.seedTaps, ...room.taps]
+/** Everything the class may know about. A student's private taps are only ever added back for that student. */
+function sharedTaps(sc: Scenario, room: Room, me?: string): Tap[] {
+  return [...sc.seedTaps, ...room.taps.filter((t) => !t.private || t.anonId === me)]
+}
+
+/** True when every tap this student made on a topic is private, so their practice there stays out of the totals too. */
+function keptPrivate(sc: Scenario, room: Room, anonId: string, topic: string): boolean {
+  const mine = room.taps.filter((t) => t.anonId === anonId && tapTopic(sc.lecture, t).name === topic)
+  return mine.length > 0 && mine.every((t) => t.private)
 }
 
 function allExplanations(sc: Scenario, room: Room): Explanation[] {
@@ -185,7 +192,7 @@ function ownQuestions(sc: Scenario, topic: string): Check[] {
 function topicQuestions(sc: Scenario, room: Room, topic: string): { questions: Check[]; source?: string } {
   const questions = ownQuestions(sc, topic)
   if (questions.length) return { questions }
-  const suggested = room.explanations.filter((e) => e.topic === topic && e.check && !room.hidden.includes(e.id))
+  const suggested = allExplanations(sc, room).filter((e) => e.topic === topic && e.check && !room.hidden.includes(e.id))
   const source = room.checked.find((id) => suggested.some((e) => e.id === id))
   const check = suggested.find((e) => e.id === source)?.check
   return check ? { questions: [check], source } : { questions: [] }
@@ -211,6 +218,7 @@ export type Command =
   | { type: 'join'; code: string; anonId: string }
   | { type: 'tap'; code: string; anonId: string; id: string }
   | { type: 'undo'; code: string; anonId: string; id: string }
+  | { type: 'private'; code: string; anonId: string; id: string; on: boolean }
   | { type: 'reason'; code: string; anonId: string; id: string; reason: Reason }
   | { type: 'explain'; code: string; anonId: string; id: string; topic: string; text: string; media?: Media[]; check?: Check }
   | { type: 'helped'; code: string; anonId: string; id: string }
@@ -319,7 +327,8 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
         at = Math.max(minute, clock.holdAt)
         clock = { ...clock, holdAt: null, startMinute: at, startedAt: now + GRACE_MS, running: true }
       }
-      const tap = { id: cmd.id, anonId: cmd.anonId, minute: at, topic: topicAt(lecture, at).name }
+      const tap: Tap = { id: cmd.id, anonId: cmd.anonId, minute: at, topic: topicAt(lecture, at).name }
+      if (at !== minute) tap.skipped = true
       return put({ ...room, taps: [...room.taps, tap], clock }, `tap at minute ${at}`)
     }
 
@@ -328,6 +337,15 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       if (!t) return no(state, 'no such tap')
       if (minute - t.minute > 5) return no(state, 'too late to undo')
       return put({ ...room, taps: room.taps.filter((x) => x !== t) }, 'tap undone')
+    }
+
+    case 'private': {
+      const t = room.taps.find((x) => x.id === cmd.id && x.anonId === cmd.anonId)
+      if (!t) return no(state, 'no such tap')
+      if (minute - t.minute > 5) return no(state, 'too late to change')
+      const { private: _, ...shared } = t
+      const next: Tap = cmd.on ? { ...t, private: true } : shared
+      return put({ ...room, taps: room.taps.map((x) => (x === t ? next : x)) }, cmd.on ? 'tap kept private' : 'tap counted')
     }
 
     case 'reason': {
@@ -352,7 +370,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       if (cmd.media?.some((m) => existing.some((e) => e.media?.some((other) => other.id === m.id)))) {
         return no(state, 'Attachment already used.')
       }
-      const taps = allTaps(sc, room)
+      const taps = sharedTaps(sc, room, cmd.anonId)
       const prompt = explainPrompt(lecture, taps, existing, cmd.anonId, size(sc, room))
       if (!prompt || prompt.topic.name !== cmd.topic) return no(state, 'not your moment to explain')
       if (cmd.check && ownQuestions(sc, cmd.topic).length) return no(state, 'Your teacher already wrote a question for this topic.')
@@ -471,7 +489,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
     case 'ack': {
       if (over) return no(state, 'the lecture is over')
       // Snapshot before any later tap in this minute. Even two acks in one minute are separate polls.
-      const asked = [...lostIn(room.taps, minute, ACK_WINDOW)]
+      const asked = [...lostIn(room.taps.filter((t) => !t.private), minute, ACK_WINDOW)]
       // Acknowledging ends the grace period and gives the teacher a full minute to explain.
       const clock = room.clock.running ? { ...room.clock, startMinute: minute, startedAt: now } : room.clock
       return put({ ...room, clock, acks: [...room.acks, minute], recovery: { minute, asked, replies: [] } }, 'teacher is going over it again')
@@ -611,8 +629,8 @@ export interface TeacherView extends Base {
   shared: boolean
 }
 
-function fuzzyCount(room: Room, topic: string): number {
-  const ids = new Set(room.reviews.filter((r) => r.topic === topic).map((r) => r.anonId))
+function fuzzyCount(sc: Scenario, room: Room, topic: string): number {
+  const ids = new Set(room.reviews.filter((r) => r.topic === topic && !keptPrivate(sc, room, r.anonId, topic)).map((r) => r.anonId))
   let n = 0
   for (const id of ids) if (!isClear(room.reviews.filter((r) => r.anonId === id && r.topic === topic))) n++
   return n
@@ -643,7 +661,7 @@ function answerCounts(sc: Scenario, room: Room, topic: string, day: number, ques
     latest.set(id, a.correct)
   }
   for (const a of sc.seedAttempts ?? []) count(a, 'demo:' + a.anonId)
-  for (const a of room.attempts ?? []) count(a, a.anonId)
+  for (const a of room.attempts ?? []) if (!keptPrivate(sc, room, a.anonId, topic)) count(a, a.anonId)
   return {
     answeredLabel: shownCount(latest.size),
     firstCorrectLabel: shownCount(firstCorrect),
@@ -664,7 +682,7 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
   if (!sc) return null
   const room = state.rooms[sc.code] ?? freshRoom(sc)
   const b = base(sc, room, now)
-  const taps = visibleTaps(allTaps(sc, room), b.minute)
+  const taps = visibleTaps(sharedTaps(sc, room), b.minute)
   const upTo = Math.min(b.minute, b.lecture.length - 1)
   const lostNow = b.over ? 0 : lostIn(taps, b.minute).size
   const series = windowSeries(taps, upTo)
@@ -684,7 +702,7 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
     marked: room.marks.includes(m.topic.name),
     explanations: explanationsFor(exps, m.topic.name),
     ...topicResults(sc, room, m.topic.name, b.day),
-    fuzzyLabel: fuzzyCount(room, m.topic.name) ? shownCount(fuzzyCount(room, m.topic.name)) : null,
+    fuzzyLabel: fuzzyCount(sc, room, m.topic.name) ? shownCount(fuzzyCount(sc, room, m.topic.name)) : null,
   })
   return {
     ...b,
@@ -731,7 +749,7 @@ export type EarlierMomentView = Omit<import('./scenarios').EarlierMoment, 'check
 export interface StudentView extends Base {
   me: string
   isJoined: boolean
-  lastTap: { id: string; minute: number; reason?: Reason; topic: string } | null
+  lastTap: { id: string; minute: number; reason?: Reason; topic: string; private?: true; skipped?: true } | null
   coolingDown: boolean
   acked: boolean
   askBetter: boolean
@@ -750,7 +768,7 @@ export function studentView(state: EngineState, code: string, anonId: string, no
   if (!sc) return null
   const room = state.rooms[sc.code] ?? freshRoom(sc)
   const b = base(sc, room, now)
-  const taps = visibleTaps(allTaps(sc, room), b.minute)
+  const taps = visibleTaps(sharedTaps(sc, room, anonId), b.minute)
   const mine = room.taps.filter((t) => t.anonId === anonId).sort((a, c) => a.minute - c.minute)
   const last = mine.at(-1)
   const exps = explanationViews(sc, room, anonId).filter((e) => !e.hidden)
@@ -777,7 +795,7 @@ export function studentView(state: EngineState, code: string, anonId: string, no
     ...b,
     me: anonId,
     isJoined: room.joined.includes(anonId),
-    lastTap: last ? { id: last.id, minute: last.minute, reason: last.reason, topic: tapTopic(b.lecture, last).name } : null,
+    lastTap: last ? { id: last.id, minute: last.minute, reason: last.reason, topic: tapTopic(b.lecture, last).name, private: last.private, skipped: last.skipped } : null,
     coolingDown: !!last && !b.over && last.minute > b.minute - WINDOW,
     acked: !!last && room.acks.some((m) => m >= last.minute && m - last.minute <= 5 && b.minute - m <= 3),
     askBetter: askBetter(room, anonId, b.minute),
@@ -791,7 +809,7 @@ export function studentView(state: EngineState, code: string, anonId: string, no
     prompt: prompt ? { topic: prompt.topic, peakLabel: shownCount(prompt.peak), at: prompt.at, canSuggest: !ownQuestions(sc, prompt.topic.name).length } : null,
     recap:
       room.recapDay !== null
-        ? revisitList(b.lecture, taps, b.size, b.lecture.length, room.marks).map((m) => m.topic.name)
+        ? revisitList(b.lecture, visibleTaps(sharedTaps(sc, room), b.minute), b.size, b.lecture.length, room.marks).map((m) => m.topic.name)
         : null,
     examDay: daysBetween(b.lecture.date, b.lecture.examDate),
     fuzzy: moments.filter((m) => !m.clear).length,

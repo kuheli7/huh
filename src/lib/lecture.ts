@@ -79,6 +79,8 @@ export interface Tap {
   minute: number
   reason?: Reason
   topic?: string // the topic when the tap was recorded, so a later "next topic" cannot move it
+  private?: true // saved for the student only: left out of every count, alert and explanation request
+  skipped?: true // the demo jumped ahead to its scripted moment for this tap
 }
 
 export const OFFICE_TYPES = {

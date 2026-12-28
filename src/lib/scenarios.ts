@@ -549,15 +549,6 @@ export const SCENARIOS: Record<string, Scenario> = {
         { name: 'Mean', start: 0, end: 10, slide: 'Add the values and divide by how many there are.' },
         {
           name: 'Median', start: 10, end: 20, slide: 'Sort the values and take the middle one. If there are two middle values, take their mean.',
-          check: {
-            question: 'Four buses arrive 8, 2, 20 and 4 minutes late. What is the median delay?',
-            options: ['4 minutes', '6 minutes', '8.5 minutes'], answer: 1,
-            why: [
-              '4 is the lower of the two middle delays.',
-              'In order the delays are 2, 4, 8, 20. The middle pair averages to 6.',
-              'Adding all four delays and dividing by four gives the mean.',
-            ],
-          },
         },
         { name: 'Mode', start: 20, end: 30, slide: 'The mode is the value that appears most often.' },
       ],
@@ -595,6 +586,15 @@ export const SCENARIOS: Record<string, Scenario> = {
     seedExplanations: [{
       id: 'calm-x1', anonId: 's02', topic: 'Median', helped: [],
       text: 'I line the numbers up from smallest to largest, then cross one off each end until just one or two are left. If two remain, I average them.',
+      check: {
+        question: 'Four buses arrive 8, 2, 20 and 4 minutes late. What is the median delay?',
+        options: ['4 minutes', '6 minutes', '8.5 minutes'], answer: 1,
+        why: [
+          '4 is the lower of the two middle delays.',
+          'In order the delays are 2, 4, 8, 20. The middle pair averages to 6.',
+          'Adding all four delays and dividing by four gives the mean.',
+        ],
+      },
     }],
     startMinute: 11, // a short run-up, so the clock visibly moves before the class waits for you
     holdAt: 14,

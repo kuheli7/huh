@@ -67,7 +67,8 @@ it('keeps small counts private, and the quiet moment still comes back as a quest
   tap()
   expect(story().teacher).toBe('A few lost. No alert.')
   send({ type: 'day', code: QUIET_CODE, day: 21 })
-  expect(story('/review')).toEqual({ student: 'Practice question on Median.', teacher: 'No topics to revisit.' })
+  send({ type: 'check', code: QUIET_CODE, id: 'calm-x1' })
+  expect(story('/review')).toEqual({ student: 'Practice question on Median.', teacher: 'No alert, but a classmate explained Median.' })
 })
 
 it('describes recall without inventing a quiz when a topic has no question', () => {

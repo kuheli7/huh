@@ -261,11 +261,13 @@ export function DemoGuide({ student, teacher, phonePath, revealed }: {
       if (!moment.attempts || revealed === false) return 'Answer the question on the phone'
       return moment.lastCorrect ? 'Answer Makes sense now?' : 'Read why, then Try again'
     }
-    const row = teacher?.revisit.find((m) => m.topic.name === moment.topic.name)
+    const row = teacher && [...teacher.revisit, ...teacher.quiet].find((m) => m.topic.name === moment.topic.name)
     const explanations = row?.explanations.filter((e) => !e.hidden) ?? []
     const rollNo = explanations.find((e) => e.id === 'db-x2')
     if (rollNo && !rollNo.checked) return 'Tick Correct on the roll no explanation'
-    if (explanations.length && !explanations.some((e) => e.checked)) return 'Tick Correct in Revisit next class'
+    if (explanations.length && !explanations.some((e) => e.checked)) {
+      return explanations.some((e) => e.suggested) ? 'Tick Correct to approve the explanation and its question' : 'Tick Correct in Revisit next class'
+    }
     if (phonePath !== '/moments' && phonePath !== '/review') return 'Open My moments on the phone'
     return moment.due ? 'Tap Check now on the phone' : 'Press Next: 3 weeks later'
   }

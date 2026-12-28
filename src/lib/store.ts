@@ -99,6 +99,7 @@ function describe(cmd: Command, r: Result): string {
     join: 'POST /join',
     tap: 'POST /tap',
     undo: 'DELETE /tap',
+    private: 'PATCH /tap',
     reason: 'PATCH /tap',
     explain: 'POST /explanation',
     helped: 'POST /helped',

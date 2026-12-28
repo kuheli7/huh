@@ -74,6 +74,8 @@ it('names each available Next step through the quiet class and exam', async () =
   send({ type: 'clock', code, action: 'seek', minute: 20 })
   expect(guide()).toBe('Press Next: End class')
   send({ type: 'clock', code, action: 'end' })
+  expect(guide()).toBe('Tick Correct to approve the explanation and its question')
+  send({ type: 'check', code, id: 'calm-x1' })
   expect(guide()).toBe('Press Next: 3 weeks later')
   send({ type: 'day', code, day: 21 })
   expect(guide()).toBe('Tap Check now on the phone')
