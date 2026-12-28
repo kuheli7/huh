@@ -101,11 +101,11 @@ Two friends aren't a test, and friends can be kinder than strangers.
 
 ## My first live class
 
-I taught four friends the three doors puzzle, for 15 minutes. Each of them joined on their own phone, and nobody was told to tap. I set the alert to 3 students.
+I taught four friends the three doors puzzle, for 15 minutes. Each of them joined on their own device, and nobody was told to tap. I set the alert to 3 students.
 
 - **The alert went off in both topics.** First 3 of 4 got lost on the rules, then all 4 on why switching wins.
 - **Both times, I stopped and explained it again.** The count was back to 0 within three minutes. That doesn't prove they understood. They may just have stopped tapping.
-- **I forgot to press "Going over it again"**, so their phones never asked "Better now?". When you're busy teaching, even one button is easy to forget.
+- **I forgot to press "Going over it again"**, so nobody was asked "Better now?". When you're busy teaching, even one button is easy to forget.
 - **Nobody wrote an explanation.** They said mine had already answered them. And all four got lost on the second topic, so Huh had no classmate left to ask. When everyone is lost, the teacher has to answer.
 - **They found their saved moments**, and said Huh was useful and nice, but they didn't explore many of the features.
 
