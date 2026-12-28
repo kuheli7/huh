@@ -11,6 +11,7 @@
   --ink-2: #4a587c;
   --line: #d9e3ee;
   --edge: color-mix(in srgb, var(--ink) 16%, transparent);
+  --field-edge: #7d8bab;
   --chip: #deecf8;
   --chip-ink: #0d1838;
   --accent: #dc2a2f;
@@ -54,6 +55,7 @@
   --ink-2: #a8c4e2;
   --line: #24335f;
   --edge: color-mix(in srgb, var(--ink) 20%, transparent);
+  --field-edge: #6f8fc0;
   --chip: #1b2a55;
   --chip-ink: #f6ecd6;
   --accent: #f6c42b;

@@ -15,8 +15,10 @@ import {
   Mic,
   NotebookPen,
   Paperclip,
+  Plus,
   Spline,
   Square,
+  Users,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -637,6 +639,7 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
   const [busy, setBusy] = useState<'' | 'preparing' | 'microphone' | 'recording' | 'sending'>('')
   const [mediaError, setMediaError] = useState('')
   const [elapsed, setElapsed] = useState(0)
+  const [adding, setAdding] = useState(false)
   const recorder = useRef<AbortController | null>(null)
   const stop = useRef<(() => void) | null>(null)
   const photo = useRef<HTMLInputElement>(null)
@@ -648,6 +651,20 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
   const ready = !locked && text.trim().replace(/\s+/g, ' ').length >= minimum
 
   useEffect(() => () => recorder.current?.abort(), [])
+
+  // When the phone's keyboard opens, bring the whole box and Send above it.
+  useEffect(() => {
+    const view = window.visualViewport
+    let height = view?.height ?? 0
+    const keepInView = () => {
+      if (!view) return
+      const field = document.activeElement
+      if (view.scale === 1 && view.height < height && field?.id === 'explanation') field.parentElement?.scrollIntoView({ block: 'start' })
+      height = view.height
+    }
+    view?.addEventListener('resize', keepInView)
+    return () => view?.removeEventListener('resize', keepInView)
+  }, [])
 
   async function add(selected?: File, photoOnly = false) {
     if (locked || full) return
@@ -665,6 +682,7 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
         }, setElapsed)
       const key = newId('draft')
       setDrafts((items) => [...items, { ...draft, key }])
+      setAdding(false)
     } catch (err) {
       if (!controller.signal.aborted) {
         setMediaError(err instanceof Error && !(err instanceof DOMException) ? err.message : 'Could not add the attachment.')
@@ -709,90 +727,102 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
   }
 
   return (
-    <form className="stack" onSubmit={submit}>
+    <form className="stack ex-form" onSubmit={submit}>
       {sentTopic && sentTopic !== prompt.topic.name && (
         <p className="toast" role="status">
           Sent. Here is one more.
         </p>
       )}
-      <div aria-live="polite">
-        <h1>{prompt.peakLabel} got lost here</h1>
-        <p className="muted">
-          {prompt.topic.name}, {clockLabel(v.lecture, prompt.at)}
+      <div className="ex-head" aria-live="polite">
+        <h1>{prompt.topic.name}</h1>
+        <span className="muted">at {clockLabel(v.lecture, prompt.at)}</span>
+        <p className="ex-need">
+          <Users size={22} aria-hidden /> <span><strong>{prompt.peakLabel} classmates</strong> need help with this</span>
         </p>
       </div>
-      {prompt.topic.slide && <blockquote className="quote">{prompt.topic.slide}</blockquote>}
-      <div className="field">
-        <label htmlFor="explanation">Explain it in a line, your way</label>
-        <textarea
-          id="explanation"
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value)
-            setError('')
-            setSentTopic(null)
-          }}
-          maxLength={160}
-          rows={3}
-          required
-          readOnly={busy === 'sending'}
-          aria-invalid={!!error}
-          aria-describedby="explanation-count"
-        />
-        <span className="muted student-counter" id="explanation-count" aria-live="polite" aria-atomic="true">
-          At least {minimum} characters · {text.length}/160
-        </span>
-        <ErrorLine error={error} />
-      </div>
-      <div className="media-picker" role="group" aria-label="Attachments">
-        <input hidden type="file" ref={photo} aria-label="Photo" accept={MEDIA_TYPES.image.join(',')}
-          onChange={(e) => {
-            const selected = e.target.files?.[0]
-            e.target.value = ''
-            if (selected) void add(selected, true)
-          }} />
-        <input hidden type="file" ref={file} aria-label="PDF or file"
-          accept={[...MEDIA_TYPES.pdf, ...MEDIA_TYPES.file, ...MEDIA_TYPES.audio, '.docx', '.pptx', '.webm', '.m4a', '.mp4'].join(',')}
-          onChange={(e) => {
-            const selected = e.target.files?.[0]
-            e.target.value = ''
-            if (selected) void add(selected)
-          }} />
-        <div className="media-actions">
-          <button type="button" disabled={locked || full} onClick={() => photo.current?.click()}>
-            <ImagePlus size={18} aria-hidden /> Add a photo
-          </button>
-          <button type="button" disabled={locked || full} onClick={() => file.current?.click()}>
-            <Paperclip size={18} aria-hidden /> Add a PDF or file
-          </button>
-          {busy === 'recording' ? (
-            <button type="button" className="media-stop" onClick={() => stop.current?.()}>
-              <Square size={16} fill="currentColor" aria-hidden /> Stop <span role="timer">{duration(elapsed)} / 1:00</span>
+      {prompt.topic.slide && <blockquote className="quote ex-idea">{prompt.topic.slide}</blockquote>}
+      <div className="stack ex-answer">
+        <div className="ex-box">
+          <label className="sr-only" htmlFor="explanation">Explain it in your words</label>
+          <textarea
+            id="explanation"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value)
+              setError('')
+              setSentTopic(null)
+            }}
+            maxLength={160}
+            rows={4}
+            required
+            placeholder="Explain it in your words"
+            readOnly={busy === 'sending'}
+            aria-invalid={!!error}
+            aria-describedby="explanation-count"
+          />
+          <div className="ex-tools" role="group" aria-label="Attachments">
+            <button type="button" className="ex-add" disabled={locked || full} aria-expanded={adding} aria-controls="ex-choices"
+              aria-label="Add a photo or file" onClick={() => setAdding(!adding)}>
+              <Plus size={24} aria-hidden />
             </button>
-          ) : (
-            <button type="button" disabled={locked || full} onClick={() => void add()} aria-describedby="voice-privacy">
-              <Mic size={18} aria-hidden /> Record a voice note
-            </button>
-          )}
+            <span className="muted student-counter" id="explanation-count">
+              {text && text.trim().length < minimum ? `At least ${minimum} characters` : `${text.length}/160`}
+            </span>
+            {busy === 'recording' ? (
+              <button type="button" className="media-stop" onClick={() => stop.current?.()}>
+                <Square size={16} fill="currentColor" aria-hidden /> Stop <span role="timer">{duration(elapsed)} / 1:00</span>
+              </button>
+            ) : (
+              <button type="button" disabled={locked || full} onClick={() => void add()} aria-describedby="attach-privacy">
+                <Mic size={20} aria-hidden /> Voice note
+              </button>
+            )}
+          </div>
         </div>
-        <ErrorLine error={mediaError} />
-        <p className="media-hint muted" id="voice-privacy">Up to 3. Classmates see these files only after your teacher verifies them. A voice or a name in a photo can identify you.</p>
-        <p className="media-hint muted" role="status">
-          {busy ? { preparing: 'Preparing file…', microphone: 'Starting microphone…', recording: 'Recording', sending: 'Sending…' }[busy]
-            : full ? '3 attachments added' : ''}
-        </p>
-        {drafts.map(({ info, blob, key }) => (
-          <div className="media-draft" key={key}>
-            <Attachment item={{ ...info, id: key }} blob={blob} />
-            <button className="link" type="button" disabled={locked} aria-label={'Remove ' + info.name}
-              onClick={() => {
-                setDrafts(drafts.filter((d) => d.key !== key))
-                setMediaError('')
-              }}>
-              Remove
+        <ErrorLine error={error} />
+        <div className="media-picker">
+          <input hidden type="file" ref={photo} aria-label="Photo" accept={MEDIA_TYPES.image.join(',')}
+            onChange={(e) => {
+              const selected = e.target.files?.[0]
+              e.target.value = ''
+              if (selected) void add(selected, true)
+            }} />
+          <input hidden type="file" ref={file} aria-label="PDF or file"
+            accept={[...MEDIA_TYPES.pdf, ...MEDIA_TYPES.file, ...MEDIA_TYPES.audio, '.docx', '.pptx', '.webm', '.m4a', '.mp4'].join(',')}
+            onChange={(e) => {
+              const selected = e.target.files?.[0]
+              e.target.value = ''
+              if (selected) void add(selected)
+            }} />
+          <div className="media-actions" id="ex-choices" hidden={!adding || full}>
+            <button type="button" disabled={locked} onClick={() => photo.current?.click()}>
+              <ImagePlus size={18} aria-hidden /> Photo
+            </button>
+            <button type="button" disabled={locked} onClick={() => file.current?.click()}>
+              <Paperclip size={18} aria-hidden /> PDF or file
             </button>
           </div>
-        ))}
+          <ErrorLine error={mediaError} />
+          <p className="media-hint muted" id="attach-privacy" hidden={!adding && !busy && !drafts.length}>
+            A voice, or a name in a photo, can identify you. Classmates get attachments only after your teacher verifies them.
+          </p>
+          <p className="media-hint muted" role="status">
+            {busy ? { preparing: 'Preparing file…', microphone: 'Starting microphone…', recording: 'Recording', sending: 'Sending…' }[busy]
+              : full ? 'That is the most you can add: 3.' : ''}
+          </p>
+          {drafts.map(({ info, blob, key }) => (
+            <div className="media-draft" key={key}>
+              <Attachment item={{ ...info, id: key }} blob={blob} />
+              <button className="link" type="button" disabled={locked} aria-label={'Remove ' + info.name}
+                onClick={() => {
+                  setDrafts(drafts.filter((d) => d.key !== key))
+                  setMediaError('')
+                }}>
+                Remove
+              </button>
+            </div>
+          ))}
+        </div>
       </div>
       {prompt.canSuggest && (
         <details className="suggest">
@@ -820,7 +850,7 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
                   }} />
               </label>
             ))}
-            <p className="media-hint muted">Classmates get it only after your teacher ticks it.</p>
+            <p className="media-hint muted">Classmates get it only after your teacher verifies it.</p>
           </div>
         </details>
       )}
