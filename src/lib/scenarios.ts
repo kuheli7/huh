@@ -80,9 +80,45 @@ const DBMS = demoLecture({
   date: '2026-12-28',
   examDate: '2027-01-22',
   topics: [
-    { name: 'Why normalise', start: 0, end: 8, slide: 'The same fact stored twice drifts out of sync.' },
-    { name: 'Functional dependencies', start: 8, end: 16, slide: 'If you know X, you always know Y.' },
-    { name: '1NF', start: 16, end: 20, slide: 'Every cell holds one value.' },
+    {
+      name: 'Why normalise', start: 0, end: 8, slide: 'The same fact stored twice drifts out of sync.',
+      check: {
+        question: 'A shop copies the customer\'s phone number onto every order row. A customer changes their number and only the newest order is updated. What goes wrong?',
+        options: ['The orders now disagree about the number', 'The old orders are deleted', 'Nothing: every row updates together'],
+        answer: 0,
+        why: [
+          'Right. The same fact is stored many times, and the copies drift apart.',
+          'Nothing deletes them. They keep the old number, which is the problem.',
+          'Each row is its own copy, so changing one leaves the others behind.',
+        ],
+      },
+    },
+    {
+      name: 'Functional dependencies', start: 8, end: 16, slide: 'If you know X, you always know Y.',
+      check: {
+        question: 'In a students table, roll_no determines name. Two rows both have roll_no 17. What must be true?',
+        options: ['Both rows have the same name', 'The rows must have different names', 'Nothing can be said about the names'],
+        answer: 0,
+        why: [
+          'Right. If roll_no determines name, the same roll_no always gives the same name.',
+          'That breaks the dependency: one roll_no would give two names.',
+          'The dependency says exactly this: same roll_no, same name.',
+        ],
+      },
+    },
+    {
+      name: '1NF', start: 16, end: 20, slide: 'Every cell holds one value.',
+      check: {
+        question: 'A contacts table stores "98450 11111, 99001 22222" in one phone cell. What does 1NF ask for?',
+        options: ['One phone number per row, or a separate phones table', 'Sorting the numbers inside the cell', 'A longer phone column'],
+        answer: 0,
+        why: [
+          'Right. Each cell holds one value, so each number gets its own row.',
+          'Sorted or not, the cell still holds two values.',
+          'A longer column still crams two values into one cell.',
+        ],
+      },
+    },
     {
       name: 'Partial dependency', start: 20, end: 30, slide: 'A non-key column depends on only part of a composite key.',
       check: [

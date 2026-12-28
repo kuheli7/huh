@@ -597,10 +597,13 @@ describe('revision questions', () => {
     }
   })
 
-  it('provides three options and feedback for each option on all seven topics', () => {
+  it('provides three options and feedback for each option on every topic with a question', () => {
     const questions = Object.values(SCENARIOS).flatMap((sc) => sc.lecture.topics)
       .flatMap((t) => questionsFor(t.check).map((check) => ({ name: t.name, check })))
     expect(questions.map(({ name, check }) => [name, check.options[check.answer]])).toEqual([
+      ['Why normalise', 'The orders now disagree about the number'],
+      ['Functional dependencies', 'Both rows have the same name'],
+      ['1NF', 'One phone number per row, or a separate phones table'],
       [topic, 'product_name'],
       [topic, 'course_title'],
       ['Transitive dependency', 'Depot address'],
