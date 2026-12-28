@@ -7,7 +7,7 @@ Look: phone and teacher's screen side by side almost all the time, both labelled
 | # | Step title | On screen | Narration |
 | --- | --- | --- | --- |
 | 1 | | Home page mascot, then the bell | You're in a lecture. The teacher is explaining something, and you're completely lost. You want to raise your hand, but you just can't. And by the time the exam comes, you've forgotten where you even got stuck. |
-| 2 | Huh: a quiet "I'm lost" button | The phone with the button, large | That's what Huh is for. One quiet button that says: I'm lost. |
+| 2 | Huh: a quiet "I'm lost" button | The phone with the button, large | So I built Huh. One quiet button that says: I'm lost. |
 | 3 | 1. You tap | Both screens. Ring on the button, then the tap | On my phone, I just press it. My teacher's screen updates right away, but my name is never sent. |
 | 4 | 2. Your teacher sees how many | Both screens. Ring on 8 of 32, then on the alert and hint | All my teacher sees is a number. Right now, eight out of thirty-two of us are lost. When that many students are struggling, Huh sends an alert, so my teacher can stop, and explain that part again. |
 | 5 | 2. Your teacher sees how many | Going over it again, Better now?, then the reply totals | A minute later, my phone asks: better now? And my teacher can see how many of us are still stuck. |
