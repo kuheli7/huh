@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest'
 import { initialEngine, reduce, studentView, teacherView, type Command } from '../lib/engine'
 import { QUIET_CODE } from '../lib/scenarios'
 import DemoTimeline from './DemoTimeline'
-import { demoSteps } from './demoSteps'
+import { backTarget, demoSteps } from './demoSteps'
 
 vi.mock('./useDemoCommand', () => ({ useDemoCommand: () => ({ pending: false, note: '', send: vi.fn() }) }))
 
@@ -62,4 +62,16 @@ it('labels each event, including coincident taps and acknowledgements', () => {
   expect(live).not.toContain('Better now?')
   send({ type: 'clock', code, action: 'seek', minute: 24 })
   expect(markup()).toContain('aria-label="Better now? at 10:24"')
+})
+
+it('goes back to the start of the topic, or the one before when it has just begun', () => {
+  const { view, send } = player('DB4K')
+  const topics = view().lecture.topics
+  const mid = topics[2].start + 3
+  send({ type: 'clock', code: 'DB4K', action: 'seek', minute: mid })
+  expect(backTarget(view())).toBe(topics[2].start)
+  send({ type: 'clock', code: 'DB4K', action: 'seek', minute: topics[2].start })
+  expect(backTarget(view())).toBe(topics[1].start)
+  send({ type: 'clock', code: 'DB4K', action: 'seek', minute: 0 })
+  expect(backTarget(view())).toBeNull()
 })

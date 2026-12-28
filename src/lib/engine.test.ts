@@ -105,15 +105,14 @@ describe('demo playback', () => {
     expect(studentView(moved, code, ME, now)?.lastTap?.topic).toBe('Partial dependency')
   })
 
-  it('stops at the tap point when seeking from before it, across a speed change', () => {
+  it('jumps exactly where asked: onto the tap point it waits, past it the wait is skipped', () => {
     const room = freshRoom(DB)
     room.clock.startMinute = 10
-    const state = run([
-      [{ type: 'join', code, anonId: ME }, T0],
-      [seek(42), T0],
-      [speed(2000), T0],
-    ], { ...initialEngine(), rooms: { [code]: room } })
-    expect(teacherView(state, code, T0 + 100 * MS)).toMatchObject({ holding: true, minute: DB.holdAt })
+    const start = { ...initialEngine(), rooms: { [code]: room } }
+    const onto = run([[{ type: 'join', code, anonId: ME }, T0], [seek(DB.holdAt!), T0], [speed(2000), T0]], start)
+    expect(teacherView(onto, code, T0 + 100 * MS)).toMatchObject({ holding: true, minute: DB.holdAt })
+    const past = run([[{ type: 'join', code, anonId: ME }, T0], [seek(42), T0]], start)
+    expect(teacherView(past, code, T0)).toMatchObject({ holding: false, minute: 42, holdAt: null })
   })
 
   it('goes on without the tap when the visitor presses Play or Next while it waits', () => {

@@ -1,10 +1,11 @@
-import { ChevronsRight, Pause, Play, RotateCcw } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { ChevronsRight, Pause, Play, RotateCcw, SkipBack, ZoomIn, ZoomOut } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { StudentView, TeacherView } from '../lib/engine'
 import { clockLabel, WINDOW } from '../lib/lecture'
 import { reducedMotion } from '../lib/motion'
-import { demoSteps, SPEEDS } from './demoSteps'
+import { backTarget, demoSteps, SPEEDS } from './demoSteps'
 import { useDemoCommand } from './useDemoCommand'
+import './timeline.css'
 
 type Views = { student: StudentView | null; teacher: TeacherView }
 
@@ -37,9 +38,65 @@ function merged(events: { at: number; label: string; upcoming?: boolean }[]) {
   return [...byMinute.values()]
 }
 
-function LecturePlot({ student, teacher: v, onSeek }: Views & { onSeek?: (minute: number) => void }) {
+const ZOOMS = [1, 2, 3, 4]
+
+function Zoom({ zoom, setZoom }: { zoom: number; setZoom: (z: number) => void }) {
+  const i = ZOOMS.indexOf(zoom)
+  return (
+    <div className="demo-zoom" role="group" aria-label="Zoom the timeline">
+      <button type="button" className="icon-btn" aria-label="Zoom out" title="Zoom out" disabled={i === 0}
+        onClick={() => setZoom(ZOOMS[Math.max(0, i - 1)])}><ZoomOut size={17} aria-hidden /></button>
+      <button type="button" className="icon-btn" aria-label="Zoom in" title="Zoom in" disabled={i === ZOOMS.length - 1}
+        onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, i + 1)])}><ZoomIn size={17} aria-hidden /></button>
+    </div>
+  )
+}
+
+function LecturePlot({ student, teacher: v, onSeek, zoom }: Views & { onSeek?: (minute: number) => void; zoom: number }) {
   const { lecture, bars, minute, threshold, ackMinutes, holdAt } = v
   const { length, topics } = lecture
+  const [ghost, setGhost] = useState<number | null>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const plot = useRef<HTMLDivElement>(null)
+  const dragging = useRef(false)
+  const last = Math.max(0, length - 1)
+  const at = (clientX: number) => {
+    const r = plot.current!.getBoundingClientRect()
+    return Math.max(0, Math.min(last, Math.round(((clientX - r.left) / r.width) * length)))
+  }
+  const go = (m: number) => {
+    const to = Math.max(0, Math.min(last, m))
+    if (to !== minute || v.over) onSeek?.(to)
+  }
+  // Keep the playhead in view while zoomed in.
+  useEffect(() => {
+    const box = scroller.current
+    if (!box || zoom === 1) return
+    const x = (minute / length) * box.scrollWidth
+    if (x < box.scrollLeft + 24 || x > box.scrollLeft + box.clientWidth - 24) {
+      box.scrollTo({ left: x - box.clientWidth / 2, behavior: reducedMotion() ? 'instant' : 'smooth' })
+    }
+  }, [minute, length, zoom])
+  const onKey = (e: KeyboardEvent) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, PageDown: -5, PageUp: 5 }[e.key]
+    if (step !== undefined) go(minute + step)
+    else if (e.key === 'Home') go(0)
+    else if (e.key === 'End') go(last)
+    else return
+    e.preventDefault()
+  }
+  const down = (e: PointerEvent) => {
+    if (!onSeek || e.button !== 0) return
+    dragging.current = true
+    e.currentTarget.setPointerCapture(e.pointerId)
+    setGhost(at(e.clientX))
+  }
+  const move = (e: PointerEvent) => setGhost(at(e.clientX))
+  const up = (e: PointerEvent) => {
+    if (!dragging.current) return
+    dragging.current = false
+    go(at(e.clientX))
+  }
   const time = (m: number) => clockLabel(lecture, m)
   const position = (m: number) => percent(m, length)
   // Plot what the alert compares with: students lost in the 2-minute window, not raw taps per minute.
@@ -60,7 +117,14 @@ function LecturePlot({ student, teacher: v, onSeek }: Views & { onSeek?: (minute
 
   return (
     <section className="demo-lecture" aria-label={summary}>
-      <div className="demo-plot">
+      <div className="demo-scroll" ref={scroller} data-zoomed={zoom > 1}>
+      <div className="demo-canvas" style={{ width: `${zoom * 100}%` }}>
+      <div className="demo-plot" ref={plot}
+        role="slider" tabIndex={onSeek ? 0 : -1} aria-label="Lecture time. Click or use the arrow keys to jump."
+        aria-valuemin={0} aria-valuemax={last} aria-valuenow={Math.min(minute, last)} aria-valuetext={v.over ? 'Class over' : time(minute)}
+        aria-disabled={!onSeek} onKeyDown={onKey}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up}
+        onPointerLeave={() => { if (!dragging.current) setGhost(null) }}>
         {topics.map((t) => <i key={t.start} className="demo-rule" style={{ left: position(t.start) }} />)}
         <div className="demo-bars" style={{ gridTemplateColumns: `repeat(${length}, 1fr)` }}>
           {lost.map((count, m) => (
@@ -83,18 +147,26 @@ function LecturePlot({ student, teacher: v, onSeek }: Views & { onSeek?: (minute
               style={{ left: position(at), bottom: at === minute ? 20 : 0 }} />
           )
         })}
+        {ghost !== null && (
+          <div className="demo-ghost" aria-hidden style={{ left: position(ghost) }}><span>{time(ghost)}</span></div>
+        )}
       </div>
       <div className="demo-topics">
-        {topics.map((t) => t.start > minute && !v.over ? (
-          // Topics ahead of the playhead jump there. The lecture is live, so going back is Restart.
+        {topics.map((t) => !v.over && t.start === v.topic.start ? (
+          <span key={t.start} style={{ width: position(t.end - t.start) }} title={t.name} aria-current="step">{t.name}</span>
+        ) : (
+          // Any other topic, before or after, jumps to its start.
           <button key={t.start} type="button" style={{ width: position(t.end - t.start) }} title={`Jump to ${t.name}`}
             disabled={!onSeek} onClick={() => onSeek?.(t.start)}>{t.name}</button>
-        ) : (
-          <span key={t.start} style={{ width: position(t.end - t.start) }} title={t.name}
-            aria-current={!v.over && t.start === v.topic.start ? 'step' : undefined}>{t.name}</span>
         ))}
       </div>
-      <div className="demo-times muted"><span>{time(0)}</span><span>{time(length)}</span></div>
+      <div className="demo-times muted">
+        {Array.from({ length: Math.floor(length / (zoom > 1 ? 5 : 10)) + 1 }, (_, i) => i * (zoom > 1 ? 5 : 10)).map((m) => (
+          <span key={m} style={{ left: position(m) }}>{time(m)}</span>
+        ))}
+      </div>
+      </div>
+      </div>
     </section>
   )
 }
@@ -110,6 +182,9 @@ export default function DemoTimeline({ student, teacher: v, onRestart }: Views &
   const playing = v.running && !inGrace && !v.holding
   const status = v.holding ? 'Waiting for your tap' : !v.running && !over ? 'Paused' : ''
   const playLabel = playing ? 'Pause' : v.holding ? 'Go on without tapping' : 'Play'
+  const [zoom, setZoom] = useState(1)
+  const back = backTarget(v)
+  const backLabel = back === null ? 'Back' : `Back to ${clockLabel(lecture, back)}`
 
   // In the player, allow one beat for the reason picker instead of the
   // standalone app's full grace period. A teacher response also resumes time.
@@ -123,6 +198,10 @@ export default function DemoTimeline({ student, teacher: v, onRestart }: Views &
     <section className="demo-player" aria-label="Demo player">
       <div className="demo-toolbar">
         <div className="demo-transport">
+          <button type="button" className="icon-btn demo-back" disabled={pending || back === null} title={backLabel}
+            aria-label={backLabel} onClick={() => back !== null && send({ type: 'clock', code, action: 'seek', minute: back })}>
+            <SkipBack size={19} aria-hidden />
+          </button>
           <button type="button" className="icon-btn demo-play" disabled={pending || over} title={playLabel}
             aria-label={playLabel} onClick={() => send({ type: 'clock', code, action: playing ? 'pause' : 'play' })}>
             {playing ? <Pause size={21} fill="currentColor" aria-hidden /> : <Play size={21} fill="currentColor" aria-hidden />}
@@ -149,6 +228,7 @@ export default function DemoTimeline({ student, teacher: v, onRestart }: Views &
             {speeds.map((ms) => <option key={ms} value={ms}>1 min = {ms / 1000} s</option>)}
           </select>
         </div>
+        <Zoom zoom={zoom} setZoom={setZoom} />
         <div className="demo-legend">
           <span><i className="demo-sample" aria-hidden />Lost in the last 2 min</span>
           <span><i className="demo-diamond" aria-hidden />Event</span>
@@ -163,7 +243,7 @@ export default function DemoTimeline({ student, teacher: v, onRestart }: Views &
       </div>
       {note && <p role="alert" className="muted">{note}</p>}
       <div className="demo-track">
-        <LecturePlot teacher={v} student={student}
+        <LecturePlot teacher={v} student={student} zoom={zoom}
           onSeek={pending ? undefined : (to) => send({ type: 'clock', code, action: 'seek', minute: to })} />
         <div className="demo-tail" role="group" aria-label="After the lecture">
           {tail.map(({ label, reached, command }) => (

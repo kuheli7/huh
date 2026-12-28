@@ -30,3 +30,13 @@ export function demoSteps({ code, lecture, minute, over, day, holdAt }: TeacherV
 
 /** Playback speeds offered for a demo class, in ms per lecture minute. */
 export const SPEEDS = [5000, 2000, 1000, 500]
+
+/** Where "Back" goes: the start of this topic, or the previous one when this one has only just begun. */
+export function backTarget(v: TeacherView): number | null {
+  const { topics, length } = v.lecture
+  const at = v.over ? length : v.minute
+  if (at <= 0) return null
+  const starts = topics.map((t) => t.start).filter((s) => s < at)
+  const current = starts[starts.length - 1] ?? 0
+  return at - current >= 2 || starts.length < 2 ? current : starts[starts.length - 2]
+}

@@ -221,13 +221,16 @@ export const TEACHER_COMMANDS = new Set<Command['type']>(['clock', 'restart', 'd
 function rewind(sc: Scenario, room: Room, m: number, now: number, wasOver: boolean): Room {
   const c = room.clock
   const hold = sc.holdAt ?? null
+  const taps = room.taps.filter((t) => t.minute <= m)
+  // The wait comes back when its moment lies ahead again, or is where we land and nobody has tapped there.
+  const rearm = hold !== null && m <= hold && !taps.some((t) => t.minute >= hold)
   const back: Room = {
     ...room,
-    taps: room.taps.filter((t) => t.minute <= m),
+    taps,
     acks: room.acks.filter((a) => a <= m),
     recovery: room.recovery && (room.recovery.minute ?? 0) <= m ? room.recovery : undefined,
     topicStarts: Object.fromEntries(Object.entries(room.topicStarts).filter(([, s]) => s <= m)),
-    clock: { ...c, running: wasOver ? false : c.running, startMinute: m, startedAt: now, holdAt: hold !== null && m < hold ? hold : null },
+    clock: { ...c, running: wasOver ? false : c.running, startMinute: m, startedAt: now, holdAt: rearm ? hold : null },
   }
   // Leaving the after-class part undoes it too: the lecture is running again.
   if (wasOver) Object.assign(back, { explanations: [], helped: [], checked: [], hidden: [], reviews: [], attempts: [], day: 0, recapDay: null })
@@ -388,11 +391,10 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
           if (!sc.autoStart) return no(state, 'a live class only moves forward')
           return put(rewind(sc, room, cmd.minute, now, over), `went back to minute ${cmd.minute}`)
         }
-        // While the demo waits for the tap, moving on skips it. Before that point, a seek still stops there.
-        const waiting = c.holdAt !== null && minute >= c.holdAt
-        const holdAt = waiting ? null : c.holdAt
-        const startMinute = Math.min(cmd.minute, holdAt ?? lecture.length)
-        return put({ ...room, clock: { ...c, holdAt, startMinute, startedAt: now } }, `jumped to minute ${startMinute}`)
+        // A jump goes exactly where asked. Jumping past the moment the demo waits for skips the wait;
+        // jumping onto it waits there.
+        const holdAt = c.holdAt !== null && (minute >= c.holdAt || cmd.minute > c.holdAt) ? null : c.holdAt
+        return put({ ...room, clock: { ...c, holdAt, startMinute: cmd.minute, startedAt: now } }, `jumped to minute ${cmd.minute}`)
       }
       if (cmd.action === 'speed') {
         const { msPerMinute } = cmd
