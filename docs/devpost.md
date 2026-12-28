@@ -44,7 +44,7 @@ A tap carries a random ID kept on the device, never a name. The teacher gets cou
 
 ## How often the alert worked
 
-In 11,520 simulated lectures, Huh's alert caught **37%** of the planted hard topics. In smaller classes it missed most of them: 25% at the demo's 32 students. That is why every student keeps their own moment, even when the teacher never gets an alert.
+In 11,520 simulated lectures, Huh's alert caught **37%** of the planted hard topics. In smaller classes it missed most of them: 25% at the demo's 32 students. A stricter test I added afterwards asks whether the alert starts within 3 minutes of the confusion, while there is still time to pause: 27.5% overall and 15% at 32 students. That is why every student keeps their own moment, even when the teacher never gets an alert.
 
 I compared three rules. *Simple* fires at four students and 5% of the room. *Huh* also needs four times the class's usual level. *Fixed 20%* waits for a fifth of the room.
 
