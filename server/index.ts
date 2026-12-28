@@ -67,6 +67,8 @@ function validCommand(c: unknown): c is Command {
       return student('id', 'on') && id(c.id) && typeof c.on === 'boolean'
     case 'reason':
       return student('id', 'reason') && id(c.id) && REASONS.some((r) => r === c.reason)
+    case 'topic':
+      return student('id', 'topic') && id(c.id) && string(c.topic)
     case 'explain':
       return student('id', 'topic', 'text', 'media', 'check') && id(c.id) && string(c.topic) && string(c.text) &&
         (c.media === undefined || validMedia(c.media)) &&

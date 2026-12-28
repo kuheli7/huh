@@ -16,6 +16,8 @@ Students may stay quiet for fear of being judged. Some tools already save the mo
 
 Join with a class code, or scan the QR code on the teacher’s enlarged join screen, and tap **I’m lost**. The phone saves the topic and time. Undo a stray tap or pick a reason if you want. The choices are **Too fast**, **The example**, **New word** and **Lost track**. **Something else** opens a line for your own words. It stays on your device as a note in **My moments**, and the teacher counts that tap as one without a reason.
 
+Huh doesn’t listen to the lecture. The topic comes from the teacher’s plan, so it can be wrong. **Not this?** beside the saved topic moves the tap to another one, or to **A question someone asked**, for five lecture minutes. A question someone asked comes back to you as recall, with your own note. Classmates aren’t asked to explain it. Moving a tap changes no count and no alert the teacher has seen.
+
 To keep the moment private, choose **Save it just for me** instead of the button, or on the saved screen afterwards. A private tap is left out of every count, alert, explanation request and practice total.
 
 The teacher sees a rolling two-minute count and a timeline by topic. Each student counts once per window. Below three, positive counts read **A few** and the reason breakdown stays hidden. A spike triggers an alert with a suggestion based on the most common reason.

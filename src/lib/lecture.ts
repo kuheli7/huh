@@ -82,6 +82,7 @@ export interface Tap {
   topic?: string // the topic when the tap was recorded, so a later "next topic" cannot move it
   private?: true // saved for the student only: left out of every count, alert and explanation request
   skipped?: true // the demo jumped ahead to its scripted moment for this tap
+  moved?: true // the student said it was about another topic than the one the plan was on
 }
 
 export const OFFICE_TYPES = {
@@ -179,8 +180,11 @@ export function topicAt(lecture: Lecture, minute: number): Topic {
 
 /** The topic a tap belongs to: the one recorded with it, else the one at its minute. */
 export function tapTopic(lecture: Lecture, tap: Tap): Topic {
-  return (tap.topic && lecture.topics.find((t) => t.name === tap.topic)) || topicAt(lecture, tap.minute)
+  return (tap.topic && [...lecture.topics, ASIDE].find((t) => t.name === tap.topic)) || topicAt(lecture, tap.minute)
 }
+
+/** Something from outside the plan. It counts in the live total and is saved for the student, but classmates aren't asked about it. */
+export const ASIDE: Topic = { name: 'A question someone asked', start: 0, end: 0, slide: '' }
 
 const DAY_MS = 86_400_000
 export function daysBetween(fromIso: string, toIso: string): number {
@@ -364,14 +368,17 @@ export function topicMoments(lecture: Lecture, taps: Tap[], size: ClassSize, upT
       let peak = 0
       let at = topic.start
       let alerted = false
-      for (let m = topic.start; m < Math.min(end, last + 1); m++) {
+      // A student can move a tap to a topic that comes later in the plan.
+      const start = Math.min(topic.start, ...inTopic.map((t) => t.minute))
+      for (let m = start; m < Math.min(end, last + 1); m++) {
         const n = lostIn(inTopic, m).size
         if (n > peak) {
           peak = n
           at = m
         }
         // An alert at the end of one topic lasts into the next. Credit only a topic someone tapped.
-        if (alerts[m] && n > 0) alerted = true
+        // One moved tap must not drag along an alert about something else, unless most of the taps behind it moved too.
+        if (alerts[m] && n > 0 && (lostIn(inTopic.filter((t) => !t.moved), m).size || n * 2 >= lostIn(taps, m).size)) alerted = true
       }
       return { topic, peak, at, alerted, lost: new Set(inTopic.map((t) => t.anonId)) }
     })

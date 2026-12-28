@@ -5,6 +5,7 @@ import {
   PRIVACY_FLOOR,
   REASONS,
   WINDOW,
+  ASIDE,
   alertMinutes,
   DETECTOR,
   daysBetween,
@@ -222,6 +223,14 @@ const GRACE_MS = 60_000
 // Include taps exactly five minutes ago as well as taps earlier in the ack minute.
 const ACK_WINDOW = 5 + 1
 
+// Minutes in which a student can still take back or change a tap.
+const UNDO = 5
+
+/** After class the topic may already be with a classmate to explain, so it stays put. */
+function canMove(tap: Tap, minute: number, over: boolean): boolean {
+  return !over && minute - tap.minute <= UNDO
+}
+
 /** Once none of a student's recent taps count, they leave the open "Better now?" poll, along with any reply. */
 function leavePoll(poll: Room['recovery'], taps: Tap[], anonId: string, minute: number): Room['recovery'] {
   if (!poll || taps.some((t) => t.anonId === anonId && !t.private && t.minute > minute - ACK_WINDOW)) return poll
@@ -285,7 +294,8 @@ export function keepsakeFor(state: EngineState, code: string, me: string): Keeps
   if (!taps.length) return
   const lecture = effectiveLecture(sc, room)
   const names = new Set(taps.map((t) => tapTopic(lecture, t).name))
-  const topics = lecture.topics.filter((t) => names.has(t.name))
+  // Kept as a topic of its own, so the copy on the phone and in a reminder's link opens like any other.
+  const topics = [...lecture.topics, ASIDE].filter((t) => names.has(t.name)).map((t) => ({ ...t }))
   const visible = explanationViews(sc, room, me).filter((e) => !e.mine && !e.hidden && names.has(e.topic))
   const explanations: Keepsake['explanations'] = []
   for (const topic of topics) {
@@ -326,6 +336,7 @@ export type Command =
   | { type: 'undo'; code: string; anonId: string; id: string }
   | { type: 'private'; code: string; anonId: string; id: string; on: boolean }
   | { type: 'reason'; code: string; anonId: string; id: string; reason: Reason }
+  | { type: 'topic'; code: string; anonId: string; id: string; topic: string }
   | { type: 'explain'; code: string; anonId: string; id: string; topic: string; text: string; media?: Media[]; check?: Check }
   | { type: 'helped'; code: string; anonId: string; id: string }
   | { type: 'better'; code: string; anonId: string; answer: 'yes' | 'no' }
@@ -471,7 +482,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
     case 'undo': {
       const t = room.taps.find((x) => x.id === cmd.id && x.anonId === cmd.anonId)
       if (!t) return no(state, 'no such tap')
-      if (minute - t.minute > 5) return no(state, 'too late to undo')
+      if (minute - t.minute > UNDO) return no(state, 'too late to undo')
       const taps = room.taps.filter((x) => x !== t)
       return put({ ...room, taps, recovery: leavePoll(room.recovery, taps, cmd.anonId, minute) }, 'tap undone')
     }
@@ -480,7 +491,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       const t = room.taps.find((x) => x.id === cmd.id && x.anonId === cmd.anonId)
       if (!t) return no(state, 'no such tap')
       // After class the topic may already be with a classmate to explain.
-      if (over || minute - t.minute > 5) return no(state, 'too late to change')
+      if (!canMove(t, minute, over)) return no(state, 'too late to change')
       const { private: _, ...shared } = t
       const next: Tap = cmd.on ? { ...t, private: true } : shared
       const taps = room.taps.map((x) => (x === t ? next : x))
@@ -493,6 +504,17 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       const t = room.taps.find((x) => x.id === cmd.id && x.anonId === cmd.anonId)
       if (!t) return no(state, 'no such tap')
       return put({ ...room, taps: room.taps.map((x) => (x === t ? { ...x, reason: cmd.reason } : x)) }, `reason: ${cmd.reason}`)
+    }
+
+    case 'topic': {
+      const t = room.taps.find((x) => x.id === cmd.id && x.anonId === cmd.anonId)
+      if (!t) return no(state, 'no such tap')
+      if (!canMove(t, minute, over)) return no(state, 'too late to change')
+      if (![...lecture.topics, ASIDE].some((x) => x.name === cmd.topic)) return no(state, 'unknown topic')
+      const { moved: _, ...rest } = t
+      const next: Tap = { ...rest, topic: cmd.topic }
+      if (cmd.topic !== topicAt(lecture, t.minute).name) next.moved = true
+      return put({ ...room, taps: room.taps.map((x) => (x === t ? next : x)) }, `tap moved to ${cmd.topic}`)
     }
 
     case 'explain': {
@@ -585,7 +607,8 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
     }
 
     case 'review': {
-      if (!lecture.topics.some((t) => t.name === cmd.topic)) return no(state, 'unknown topic')
+      const asked = cmd.topic === ASIDE.name && room.taps.some((t) => t.anonId === cmd.anonId && t.topic === ASIDE.name)
+      if (!asked && !lecture.topics.some((t) => t.name === cmd.topic)) return no(state, 'unknown topic')
       const r: Review = { anonId: cmd.anonId, topic: cmd.topic, day: effectiveDay(lecture, room, now), answer: cmd.answer }
       return put({ ...room, reviews: [...room.reviews, r] }, `check: ${cmd.answer}`)
     }
@@ -970,7 +993,8 @@ export type EarlierMomentView = Omit<import('./scenarios').EarlierMoment, 'check
 export interface StudentView extends Base {
   me: string
   isJoined: boolean
-  lastTap: { id: string; minute: number; reason?: Reason; topic: string; private?: true; skipped?: true } | null
+  /** movable: the student can still say it was about another topic. Older servers don't send it. */
+  lastTap: { id: string; minute: number; reason?: Reason; topic: string; private?: true; skipped?: true; movable?: boolean } | null
   coolingDown: boolean
   acked: boolean
   askBetter: boolean
@@ -1019,7 +1043,7 @@ export function studentView(state: EngineState, code: string, anonId: string, no
     ...b,
     me: anonId,
     isJoined: room.joined.includes(anonId),
-    lastTap: last ? { id: last.id, minute: last.minute, reason: last.reason, topic: tapTopic(b.lecture, last).name, private: last.private, skipped: last.skipped } : null,
+    lastTap: last ? { id: last.id, minute: last.minute, reason: last.reason, topic: tapTopic(b.lecture, last).name, private: last.private, skipped: last.skipped, movable: canMove(last, b.minute, b.over) } : null,
     coolingDown: !!last && !b.over && last.minute > b.minute - WINDOW,
     acked: !!last && room.acks.some((m) => m >= last.minute && m - last.minute <= 5 && b.minute - m <= 3),
     askBetter: askBetter(room, anonId, b.minute),

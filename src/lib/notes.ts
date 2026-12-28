@@ -59,12 +59,16 @@ export function setNote(code: string, topic: string, text: string): void {
   for (const fn of listeners) fn()
 }
 
+export function readNote(code: string, topic: string): string {
+  return notes[key(code, topic)] ?? ''
+}
+
 export function useNote(code: string, topic: string): string {
   return useSyncExternalStore(
     (fn) => {
       listeners.add(fn)
       return () => listeners.delete(fn)
     },
-    () => notes[key(code, topic)] ?? '',
+    () => readNote(code, topic),
   )
 }

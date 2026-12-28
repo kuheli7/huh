@@ -26,10 +26,10 @@ import type { Command, EarlierMomentView, ExplanationView, Keepsake, StudentMome
 import { pack } from '../lib/carry'
 import { classKey, findKept, hasKept, isStored, keptView, practise, removeKept, useKept } from '../lib/kept'
 import { practiceCalendar, remainingDays } from '../lib/calendar'
-import { CHECK_LIMITS, MEDIA_COUNT, MEDIA_TYPES, PRIVACY_FLOOR, REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, daysBetween, shownCount, validCheck, type Check as Question, type Media, type Reason } from '../lib/lecture'
+import { CHECK_LIMITS, MEDIA_COUNT, ASIDE, MEDIA_TYPES, PRIVACY_FLOOR, REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, daysBetween, shownCount, validCheck, type Check as Question, type Media, type Reason } from '../lib/lecture'
 import { deleteMedia, getMediaUrl, prepareFile, recordVoice, releaseMediaUrl, saveMedia, type Draft } from '../lib/media'
 import { changeView } from '../lib/motion'
-import { setNote, useNote, useRecall } from '../lib/notes'
+import { readNote, setNote, useNote, useRecall } from '../lib/notes'
 import { connecting, live, liveAvailable, liveSearch, remote } from '../lib/remote'
 import { DEFAULT_CODE, SCENARIOS } from '../lib/scenarios'
 import {
@@ -418,8 +418,10 @@ function Saved({
   const [picked, setPicked] = useState(tap.reason)
   // A reason in the student's own words is their private note on the topic. It never leaves the device.
   const note = useNote(v.code, tap.topic)
-  const [before] = useState(note)
+  const [before, setBefore] = useState(note)
   const [own, setOwn] = useState<string | null>(note || null)
+  const [moving, setMoving] = useState(false)
+  const asked = tap.topic === ASIDE.name
   const { send, sending, error } = useCommand()
   const target = { code: v.code, anonId: v.me, id: tap.id }
 
@@ -434,6 +436,19 @@ function Saved({
     if (!(await send({ type: 'reason', ...target, reason }))) setPicked(tap.reason)
   }
 
+  const move = async (topic: string) => {
+    if (topic !== tap.topic) {
+      if (!(await send({ type: 'topic', ...target, topic }))) return
+      // The student's own words go along with the tap, unless the other topic already has a note.
+      const there = readNote(v.code, topic)
+      setNote(v.code, tap.topic, before)
+      setBefore(there)
+      if (own && !there) setNote(v.code, topic, own)
+      setOwn(there || own || (topic === ASIDE.name ? '' : null))
+    }
+    setMoving(false)
+  }
+
   const undoLink = (
     <button type="button" className="link" disabled={sending} onClick={undo}>
       Undo
@@ -445,6 +460,11 @@ function Saved({
       <div>
         <h1>Saved at {clockLabel(v.lecture, tap.minute)}</h1>
         <p className="muted" aria-live="polite">{tap.topic}{tap.private && '. Not counted: only you see it.'}</p>
+        {tap.movable && (
+          <button type="button" className="link not-this" aria-expanded={moving} disabled={sending} onClick={() => setMoving(!moving)}>
+            Not this?
+          </button>
+        )}
       </div>
     </div>
   )
@@ -458,49 +478,66 @@ function Saved({
       </div>
       <div className="stack saved-reasons">
         <Recovery v={v} />
-        <div>
-          <h2>What happened?</h2>
-          <p className="muted">Optional</p>
-        </div>
-        <div className="reasons" role="group" aria-label="What happened?">
-          {REASONS.map((r) => {
-            const Icon = REASON_ICON[r]
-            const on = picked === r
-            return (
-              <button
-                key={r}
-                type="button"
-                className="reason"
-                aria-pressed={on}
-                disabled={sending}
-                onClick={() => choose(r)}
-              >
-                <Icon size={34} strokeWidth={1.8} aria-hidden />
-                <span>{REASON_LABEL[r]}</span>
-                {on && <Check className="tick" size={18} strokeWidth={3} aria-hidden />}
-              </button>
-            )
-          })}
-          <button type="button" className="reason own" aria-expanded={own !== null} aria-controls="own-reason"
-            onClick={() => setOwn(own === null ? note : null)}>
-            <PenLine size={24} strokeWidth={1.8} aria-hidden />
-            <span>Something else</span>
-          </button>
-        </div>
-        {own === null && !tap.private && <p className="muted reason-note">Your teacher sees the reason, never your name.</p>}
-        {own !== null && (
-          <form className="own-reason" id="own-reason" onSubmit={(e) => {
-            e.preventDefault()
-            onClose()
-          }}>
-            <input value={own} maxLength={120} autoFocus={!note} enterKeyHint="done" placeholder="What lost you?"
-              aria-label="What lost you?" aria-describedby="own-privacy"
-              onChange={(e) => {
-                setOwn(e.target.value)
-                setNote(v.code, tap.topic, e.target.value)
-              }} />
-            <p className="muted"><span id="own-privacy">Only you see this. Saved in My moments.</span> <span>{own.length}/120</span></p>
-          </form>
+        {moving && tap.movable ? (
+          <section className="move-topic">
+            <h2>What lost you?</h2>
+            <ul>
+              {[...v.lecture.topics, ASIDE].map(({ name }) => (
+                <li key={name}>
+                  <button type="button" aria-pressed={name === tap.topic} disabled={sending} onClick={() => move(name)}>
+                    {name}{name === tap.topic && <Check size={18} strokeWidth={3} aria-hidden />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <>
+          <div>
+            <h2>What happened?</h2>
+            <p className="muted">Optional</p>
+          </div>
+          <div className="reasons" role="group" aria-label="What happened?">
+            {REASONS.map((r) => {
+              const Icon = REASON_ICON[r]
+              const on = picked === r
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  className="reason"
+                  aria-pressed={on}
+                  disabled={sending}
+                  onClick={() => choose(r)}
+                >
+                  <Icon size={34} strokeWidth={1.8} aria-hidden />
+                  <span>{REASON_LABEL[r]}</span>
+                  {on && <Check className="tick" size={18} strokeWidth={3} aria-hidden />}
+                </button>
+              )
+            })}
+            <button type="button" className="reason own" aria-expanded={own !== null} aria-controls="own-reason"
+              onClick={() => setOwn(own === null ? note : null)}>
+              <PenLine size={24} strokeWidth={1.8} aria-hidden />
+              <span>Something else</span>
+            </button>
+          </div>
+          {own === null && !tap.private && <p className="muted reason-note">Your teacher sees the reason, never your name.</p>}
+          {own !== null && (
+            <form className="own-reason" id="own-reason" onSubmit={(e) => {
+              e.preventDefault()
+              onClose()
+            }}>
+              <input value={own} maxLength={120} autoFocus={!note} enterKeyHint="done" placeholder={asked ? 'What was the question?' : 'What lost you?'}
+                aria-label={asked ? 'What was the question?' : 'What lost you?'} aria-describedby="own-privacy"
+                onChange={(e) => {
+                  setOwn(e.target.value)
+                  setNote(v.code, tap.topic, e.target.value)
+                }} />
+              <p className="muted"><span id="own-privacy">Only you see this. Saved in My moments.</span> <span>{own.length}/120</span></p>
+            </form>
+          )}
+          </>
         )}
         <ErrorLine error={error} />
         <button type="button" className="link center" aria-pressed={!!tap.private} disabled={sending} onClick={keepPrivate}>
@@ -1242,8 +1279,8 @@ function MomentHints({ v, m }: { v: StudentView; m: ListedMoment }) {
           {m.explanations.some((e) => e.checked) && <span><BadgeCheck size={16} aria-hidden />Verified by teacher</span>}
           {hasNew(v, m) && <span className="moment-new">New</span>}
         </>
-      ) : !v.over ? 'Explanations after class'
-        : !('date' in m) && !m.topic.slide && !m.check ? noMaterials : 'No explanations yet'}
+      ) : !v.over && topicName(m) !== ASIDE.name ? 'Explanations after class'
+        : topicName(m) === ASIDE.name ? 'Saved for you' : !('date' in m) && !m.topic.slide && !m.check ? noMaterials : 'No explanations yet'}
     </span>
   )
 }
@@ -1321,7 +1358,7 @@ function MomentDetails({ v, m, local }: { v: StudentView; m: ListedMoment; local
           {!earlier && !m.explanations.length && m.topic.slide && <p className="muted">No explanations yet.</p>}
         </>
       )}
-      {!available && <p className="muted">Classmates explain it after class.</p>}
+      {!available && name !== ASIDE.name && <p className="muted">Classmates explain it after class.</p>}
       <NoteBox code={v.code} topic={name} />
     </article>
   )
@@ -1331,6 +1368,7 @@ const noMaterials = 'No key idea or explanation yet. Ask your teacher about this
 const hasMaterials = (m: StudentMomentView) => !!m.topic.slide?.trim() || !!m.explanations.length || !!m.check
 
 function KeyIdea({ moment }: { moment: StudentMomentView }) {
+  if (moment.topic.name === ASIDE.name) return <p className="muted">This wasn’t in the plan, so classmates aren’t asked about it. Ask your teacher, and note the answer.</p>
   const idea = moment.topic.slide?.trim()
   if (idea) return <blockquote className="quote">{idea}</blockquote>
   if (moment.explanations.length) return <h3>Classmate explanation</h3>

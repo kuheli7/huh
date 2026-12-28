@@ -1,6 +1,6 @@
 import { BadgeCheck, Bookmark, BookmarkCheck, Check, ChevronDown, ChevronRight, CircleHelp, Copy, Eye, EyeOff, Lightbulb, Lock, Maximize2, Minus, Plus, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
-import { encode } from 'uqr'
+import { QrCode } from '../components/QrCode'
 import { REASON_ICON } from '../components/reasonIcons'
 import { Art, Logo, RollingCount, ThemeToggle } from '../components/ui'
 import type { Command, ExplanationView, RevisitView, StudentView, TeacherView } from '../lib/engine'
@@ -187,18 +187,6 @@ function ReasonBars({ reasons, total }: { reasons: ReasonCount | null; total: nu
   )
 }
 
-function QrCode({ text }: { text: string }) {
-  // Two modules of white around it: the projector page is light blue or navy, and phones need the contrast.
-  const { data, size } = encode(text, { border: 2 })
-  const path = data.flatMap((row, y) => row.map((on, x) => on ? `M${x} ${y}h1v1h-1z` : '')).join('')
-  return (
-    <svg className="pj-qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="QR code that opens the join page" shapeRendering="crispEdges">
-      <rect width={size} height={size} fill="#fff" />
-      <path d={path} fill="#0d1838" />
-    </svg>
-  )
-}
-
 function JoinCode({ code }: { code: string }) {
   const projector = useRef<HTMLDialogElement>(null)
   function project(chip: HTMLButtonElement) {
@@ -233,7 +221,7 @@ function JoinCode({ code }: { code: string }) {
         </button>
         <p className="pj-line">{live ? 'Scan, or open huh and type' : 'Open huh and join with'}</p>
         <p className="pj-code">{code}</p>
-        {live && <QrCode text={`${location.origin}${location.pathname}${liveSearch}#/join?code=${code}`} />}
+        {live && <QrCode text={`${location.origin}${location.pathname}${liveSearch}#/join?code=${code}`} label="QR code that opens the join page" />}
         <p className="pj-line muted">No name, no sign-up. Your name is never sent.</p>
         {live ? <p className="muted">{location.origin}{location.pathname}{liveSearch}#/join</p> : <p className="muted">
           This demo runs in one browser.{' '}

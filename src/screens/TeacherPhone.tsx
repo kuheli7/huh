@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
+import { QrCode } from '../components/QrCode'
 import { Logo, ThemeToggle } from '../components/ui'
 import { live, liveSearch, remote, teacherKey } from '../lib/remote'
 import { go, setMyCode } from '../lib/store'
@@ -11,13 +12,16 @@ export function TeacherPhone({ code, running }: { code: string; running: boolean
   const dialog = useRef<HTMLDialogElement>(null)
   const [feedback, setFeedback] = useState('')
   const [key, setKey] = useState('')
+  const [scan, setScan] = useState(false)
   const address = location.origin + location.pathname + liveSearch
   const saved = teacherKey(code)
   if (!saved) return null
 
+  const link = address + '#/teacher?code=' + code + '&key=' + key
+
   async function copy() {
     try {
-      await navigator.clipboard.writeText(address + '#/teacher?code=' + code + '&key=' + key)
+      await navigator.clipboard.writeText(link)
       setFeedback('Link copied')
     } catch {
       setFeedback('Could not copy. Enter the code and key on your phone.')
@@ -31,18 +35,23 @@ export function TeacherPhone({ code, running }: { code: string; running: boolean
         setFeedback('')
         dialog.current?.showModal()
       }}>Open on my phone</button>
-      <dialog className="card phone-dialog" ref={dialog} aria-labelledby="phone-title" onClose={() => setKey('')}>
+      <dialog className="card phone-dialog" ref={dialog} aria-labelledby="phone-title" onClose={() => {
+        setKey('')
+        setScan(false)
+      }}>
         <div className="t-top">
           <h2 id="phone-title">Open on my phone</h2>
           <button className="icon-btn" type="button" aria-label="Close" onClick={() => dialog.current?.close()}>
             <X size={22} aria-hidden />
           </button>
         </div>
-        <p>Hide this from the projector. Anyone with the key can run your class.</p>
+        <p>Turn the projector off first. Anyone with the key or its QR code can run your class.</p>
         <p className="muted">{address}#/teacher/open</p>
         <p>Class code <strong>{code}</strong></p>
         <p>Teacher key <strong className="phone-key">{key}</strong></p>
+        {scan && <QrCode text={link} label="QR code that opens this class on your phone" />}
         <button className="btn block" type="button" onClick={copy}>Copy link</button>
+        <button className="btn ghost block" type="button" aria-expanded={scan} onClick={() => setScan(!scan)}>{scan ? 'Hide QR' : 'Show QR'}</button>
         <span role="status">{feedback}</span>
       </dialog>
     </>

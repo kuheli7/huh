@@ -569,13 +569,21 @@
   line-height: 1;
 }
 
-.pj-qr {
-  width: min(34dvh, 60vw);
-  margin: 10px 0;
+.qr {
   border-radius: 16px;
 }
 
-.projector:has(.pj-qr) .pj-code {
+.projector .qr {
+  width: min(34dvh, 60vw);
+  margin: 10px 0;
+}
+
+.phone-dialog .qr {
+  width: min(220px, 40dvh);
+  justify-self: center;
+}
+
+.projector:has(.qr) .pj-code {
   font-size: min(18vw, 28dvh, 14rem);
 }
 

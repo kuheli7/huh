@@ -64,7 +64,7 @@ Classmates in the demo are synthetic and labelled. I used AI coding tools to hel
 
 A tap carries a random ID, never a name, and any count of lost students under 3 reads **A few**. That makes Huh name-free, not anonymous: in a small room, timing or wording can still give someone away. In the demo classes, photos and voice notes reach classmates only after the teacher verifies them. Live classes take text only for now.
 
-Before class the teacher enters the topics and the exam date. Huh doesn't listen to the lecture: a tap's topic comes from that plan, which the teacher can correct with **Next topic** or **Still on this**, so it can still be wrong. During class they glance at the count, or turn on a notification for when the alert fires behind their slides. Explanations reach students without waiting for the teacher, so verifying them is optional, and so is writing questions. With no question at all, the moment comes back as a prompt: what was the key idea?
+Before class the teacher enters the topics and the exam date. Huh doesn't listen to the lecture: a tap's topic comes from that plan, which the teacher can correct with **Next topic** or **Still on this**. It can still be wrong, so **Not this?** on my phone moves my tap to another topic, or saves it as a question someone asked. During class they glance at the count, or turn on a notification for when the alert fires behind their slides. Explanations reach students without waiting for the teacher, so verifying them is optional, and so is writing questions. With no question at all, the moment comes back as a prompt: what was the key idea?
 
 ## How often the alert worked
 

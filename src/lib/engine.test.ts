@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   freshRoom,
+  fromKeepsake,
   initialEngine,
+  keepsakeFor,
   reduce,
   studentView,
   teacherView,
@@ -9,7 +11,7 @@ import {
   type EngineState,
 } from './engine'
 import { EXAMPLE } from './example'
-import { OFFICE_TYPES, alertMinutes, clockLabel, isClear, lostIn, nextDue, questionsFor, topicMoments, validCheck, validSlide, type Media, type Review } from './lecture'
+import { ASIDE, OFFICE_TYPES, alertMinutes, clockLabel, isClear, lostIn, nextDue, questionsFor, topicMoments, validCheck, validSlide, type Media, type Review } from './lecture'
 import { prepareFile, recordVoice } from './media'
 import { QUIET_CODE, SCENARIOS } from './scenarios'
 
@@ -661,6 +663,78 @@ describe('after class', () => {
       [{ type: 'clock', code: QUIET_CODE, action: 'end' }, now],
     ])
     expect(teacherView(quiet, QUIET_CODE, now)!.quiet[0]).toMatchObject({ why: null, nextTime: null })
+  })
+
+  it('moves a tap to the topic the student meant, without touching the alert the teacher saw', () => {
+    const { s, now } = demoWithTap()
+    const code = 'DB4K'
+    const move = (topic: string, state = s) => reduce(state, { type: 'topic', code, anonId: ME, id: 't-1', topic }, now)
+    const live = teacherView(s, code, now)!
+    expect(studentView(s, code, ME, now)!.lastTap).toMatchObject({ topic: 'Partial dependency', movable: true })
+    // Back to a topic that is done, ahead to one that hasn't started, or outside the plan.
+    for (const topic of ['1NF', 'BCNF', ASIDE.name]) {
+      const moved = move(topic).state
+      expect(studentView(moved, code, ME, now)!.lastTap!.topic).toBe(topic)
+      expect(studentView(moved, code, ME, now)!.moments.map((m) => m.topic.name)).toEqual([topic])
+      expect(teacherView(moved, code, now)).toMatchObject({ lost: live.lost, alert: true, alerts: live.alerts })
+      const over = reduce(moved, { type: 'clock', code, action: 'end' }, now).state
+      const teacher = teacherView(over, code, now)!
+      expect(teacher.revisit.map((m) => m.topic.name)).toEqual(['Partial dependency', 'BCNF', 'Transitive dependency'])
+      expect(teacher.revisit[0].peakLabel).toBe('7')
+      expect(JSON.stringify(teacher)).not.toContain(ASIDE.name)
+    }
+    // One stray tap never makes a quiet topic look as if it set off the alert.
+    const quiet = reduce(move('1NF').state, { type: 'clock', code, action: 'end' }, now).state
+    const row = [...teacherView(quiet, code, now)!.quiet, ...teacherView(quiet, code, now)!.waiting].find((m) => m.topic.name === '1NF')!
+    expect(row.alerted).toBe(false)
+    // Moving it back leaves no trace, and nothing else can be named.
+    expect(move('Partial dependency', move('BCNF').state).state.rooms[code].taps).toEqual(s.rooms[code].taps)
+    expect(move('Something made up').ok).toBe(false)
+    expect(reduce(s, { type: 'topic', code, anonId: 'v-other', id: 't-1', topic: '1NF' }, now).ok).toBe(false)
+    // After five minutes, or once class is over, it stays where it is.
+    const late = reduce(s, { type: 'clock', code, action: 'seek', minute: 29 }, now).state
+    expect(move('1NF', late).ok).toBe(false)
+    expect(studentView(late, code, ME, now)!.lastTap!.movable).toBe(false)
+    expect(move('1NF', quiet).ok).toBe(false)
+  })
+
+  it('credits the alert to another topic when the students behind it say so', () => {
+    const code = 'JUMP'
+    const crowd = ['v-a', 'v-b', 'v-c', 'v-d']
+    const ended = (moved: number) => run([
+      [{ type: 'create', code, lecture: { ...DB.lecture, code }, simulate: false, students: 30 }, T0],
+      ...crowd.map((anonId): [Command, number] => [{ type: 'join', code, anonId }, T0]),
+      [{ type: 'clock', code, action: 'seek', minute: 23 }, T0],
+      ...crowd.map((anonId): [Command, number] => [{ type: 'tap', code, anonId, id: `t-${anonId}` }, T0]),
+      ...crowd.slice(0, moved).map((anonId): [Command, number] => [{ type: 'topic', code, anonId, id: `t-${anonId}`, topic: 'BCNF' }, T0]),
+      [{ type: 'clock', code, action: 'end' }, T0],
+    ])
+    const revisit = (moved: number) => teacherView(ended(moved), code, T0)!.revisit.map((m) => [m.topic.name, m.at])
+    expect(revisit(1)).toEqual([['Partial dependency', 23]])
+    // The teacher had jumped ahead: all four were on BCNF.
+    expect(revisit(4)).toEqual([['BCNF', 23]])
+  })
+
+  it('brings a question from outside the plan back as recall, also from the copy on the phone', () => {
+    const code = 'ASKD'
+    const s = run([
+      [{ type: 'create', code, lecture: { ...DB.lecture, code }, simulate: false, students: 30 }, T0],
+      [{ type: 'join', code, anonId: ME }, T0],
+      [{ type: 'clock', code, action: 'seek', minute: 23 }, T0],
+      [{ type: 'tap', code, anonId: ME, id: 't-1' }, T0],
+      [{ type: 'topic', code, anonId: ME, id: 't-1', topic: ASIDE.name }, T0],
+      [{ type: 'clock', code, action: 'end' }, T0],
+      [{ type: 'day', code, day: 3 }, T0],
+    ])
+    const review = { type: 'review', code, anonId: ME, topic: ASIDE.name, answer: 'yes' } as const
+    for (const state of [s, fromKeepsake(keepsakeFor(s, code, ME)!)]) {
+      const later = reduce(state, { type: 'day', code, day: 3 }, T0).state
+      expect(studentView(later, code, ME, T0)!.moments).toMatchObject([{ topic: { name: ASIDE.name }, minute: 23, due: true, check: null }])
+      const kept = reduce(later, review, T0)
+      expect(kept.ok).toBe(true)
+      expect(studentView(kept.state, code, ME, T0)!.moments[0]).toMatchObject({ due: false, nextDue: 21 })
+    }
+    expect(reduce(s, { ...review, anonId: 'v-other' }, T0).ok).toBe(false)
   })
 
   it('keeps an earlier alert when more students join later', () => {

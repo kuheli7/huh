@@ -109,6 +109,7 @@ function describe(cmd: Command, r: Result): string {
     undo: 'DELETE /tap',
     private: 'PATCH /tap',
     reason: 'PATCH /tap',
+    topic: 'PATCH /tap',
     explain: 'POST /explanation',
     helped: 'POST /helped',
     better: 'POST /better',
