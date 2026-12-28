@@ -25,6 +25,8 @@
   /* Swap --font-display to "Fraunces Variable" for the soft-serif headings. */
   --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   --font-body: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  /* The teacher's big count: Calisto MT where Office installed it, Crimson Pro everywhere else. */
+  --font-figure: 'Calisto MT', 'Crimson Pro Variable', Georgia, serif;
 
   --r-card: 20px;
   --settle: cubic-bezier(.22, .78, .22, 1);

@@ -127,11 +127,12 @@
 
 .big-count {
   align-self: end;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(2.75rem, 5.25vw, 5.6rem);
+  font-family: var(--font-figure);
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: clamp(3rem, 5.8vw, 6.1rem);
   line-height: 0.95;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.01em;
 }
 
 .big-count .hot {
