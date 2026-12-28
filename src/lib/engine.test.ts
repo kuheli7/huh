@@ -32,6 +32,56 @@ function demoWithTap(): { s: EngineState; now: number } {
   return { s, now }
 }
 
+describe('demo playback', () => {
+  const code = DB.code
+  const seek = (minute: number): Command => ({ type: 'clock', code, action: 'seek', minute })
+  const speed = (msPerMinute: number): Command => ({ type: 'clock', code, action: 'speed', msPerMinute })
+
+  it('seeks forward while running or paused, including to the very end', () => {
+    const { s, now } = demoWithTap()
+    const jumped = reduce(s, seek(30), now).state
+    expect(teacherView(jumped, code, now + MS)).toMatchObject({ minute: 31, running: true, inGrace: false })
+    const paused = run([
+      [{ type: 'clock', code, action: 'pause' }, now + MS],
+      [seek(42), now + MS],
+    ], jumped)
+    expect(studentView(paused, code, ME, now + 5 * MS)).toMatchObject({ minute: 42, running: false })
+    expect(teacherView(reduce(paused, seek(50), now + MS).state, code, now + MS)?.over).toBe(true)
+    for (const minute of [41, 42, 42.5, 51, NaN]) {
+      expect(reduce(paused, seek(minute), now + MS)).toMatchObject({ ok: false, state: paused })
+    }
+  })
+
+  it('stops at the tap even across a seek, speed change, pause and resume', () => {
+    const room = freshRoom(DB)
+    room.clock.startMinute = 10
+    const state = run([
+      [{ type: 'join', code, anonId: ME }, T0],
+      [seek(42), T0],
+      [speed(2000), T0],
+      [seek(50), T0],
+      [{ type: 'clock', code, action: 'pause' }, T0],
+      [seek(30), T0],
+      [{ type: 'clock', code, action: 'play' }, T0],
+    ], { ...initialEngine(), rooms: { [code]: room } })
+    expect(teacherView(state, code, T0 + 100 * MS)).toMatchObject({ holding: true, minute: DB.holdAt })
+  })
+
+  it('changes speed from the current minute and preserves pause and acknowledgement history', () => {
+    const { s, now } = demoWithTap()
+    const ack = { type: 'ack', code } as const
+    const t = now + 2 * MS + 400
+    const running = run([[ack, now], [speed(1000), t]], s)
+    expect(teacherView(running, code, t + 999)).toMatchObject({ minute: 25, running: true, msPerMinute: 1000 })
+    expect(studentView(running, code, ME, t + 1000)).toMatchObject({ minute: 26, msPerMinute: 1000 })
+    const paused = run([[ack, t + 1000], [{ type: 'clock', code, action: 'pause' }, t + 1000], [speed(10000), t + 1000]], running)
+    expect(teacherView(paused, code, t + 30000)).toMatchObject({ minute: 26, running: false, msPerMinute: 10000, ackMinutes: [23, 26] })
+    for (const ms of [999, 10001, 1234.5, NaN, Infinity]) {
+      expect(reduce(s, speed(ms), now)).toMatchObject({ ok: false, state: s })
+    }
+  })
+})
+
 describe('the live count', () => {
   it('starts the demo lecture when the first student joins, then waits at 10:23 for their tap', () => {
     const s = run([[{ type: 'join', code: 'DB4K', anonId: ME }, T0]])

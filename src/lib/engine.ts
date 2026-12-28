@@ -200,6 +200,8 @@ export type Command =
   | { type: 'answer'; code: string; anonId: string; topic: string; choice: number }
   | { type: 'review'; code: string; anonId: string; topic: string; answer: 'yes' | 'fuzzy' }
   | { type: 'clock'; code: string; action: 'play' | 'pause' | 'end' }
+  | { type: 'clock'; code: string; action: 'seek'; minute: number }
+  | { type: 'clock'; code: string; action: 'speed'; msPerMinute: number }
   | { type: 'restart'; code: string }
   | { type: 'day'; code: string; day: number }
   | { type: 'mark'; code: string; topic: string }
@@ -253,7 +255,7 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       if (room.joined.includes(cmd.anonId)) return ok(state, 'already joined')
       let clock = room.clock
       // The demo lecture starts when the first student joins.
-      if (sc.autoStart && !clock.running && clock.startedAt === 0 && !over) {
+      if (sc.autoStart && !clock.running && (clock.startedAt === 0 || (!room.joined.length && clock.holdAt !== null)) && !over) {
         clock = { ...clock, running: true, startedAt: now }
       }
       return put({ ...room, joined: [...room.joined, cmd.anonId], clock }, 'student joined')
@@ -347,11 +349,28 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
 
     case 'clock': {
       const c = room.clock
+      if (cmd.action === 'seek') {
+        if (!Number.isInteger(cmd.minute) || cmd.minute <= minute || cmd.minute > lecture.length) {
+          return no(state, 'choose a later minute within the lecture')
+        }
+        const startMinute = Math.min(cmd.minute, c.holdAt ?? lecture.length)
+        if (startMinute === minute) return ok(state, 'waiting for a tap')
+        return put({ ...room, clock: { ...c, startMinute, startedAt: now } }, `jumped to minute ${startMinute}`)
+      }
+      if (cmd.action === 'speed') {
+        const { msPerMinute } = cmd
+        if (!Number.isInteger(msPerMinute) || msPerMinute < 1000 || msPerMinute > 10000) {
+          return no(state, 'choose 1000 to 10000 ms per minute')
+        }
+        const clock = { ...c, startMinute: minute, startedAt: now, msPerMinute }
+        return put({ ...room, clock }, `speed: ${msPerMinute} ms per minute`)
+      }
       if (cmd.action === 'play') {
         if (over) return no(state, 'the lecture is over')
-        return put({ ...room, clock: { ...c, running: true, startedAt: now, startMinute: minute, holdAt: null } }, 'clock running')
+        return put({ ...room, clock: { ...c, running: true, startedAt: now, startMinute: minute } }, 'clock running')
       }
       if (cmd.action === 'pause') return put({ ...room, clock: { ...c, running: false, startMinute: minute } }, 'clock paused')
+      if (cmd.action !== 'end') return no(state, 'unknown clock action')
       return put({ ...room, clock: { ...c, running: false, startMinute: lecture.length, holdAt: null } }, 'lecture ended')
     }
 
@@ -446,6 +465,9 @@ export interface Base {
   over: boolean
   running: boolean
   holding: boolean
+  holdAt: number | null
+  inGrace: boolean
+  msPerMinute: number
   size: number
   joined: number
   simulated: number
@@ -465,6 +487,10 @@ function base(sc: Scenario, room: Room, now: number): Base {
     over: minute >= lecture.length,
     running: room.clock.running && minute < lecture.length,
     holding: room.clock.holdAt !== null && minute >= room.clock.holdAt && room.clock.running,
+    holdAt: room.clock.holdAt,
+    // Ignore the short skew between the local view poll and a new command.
+    inGrace: room.clock.running && room.clock.startedAt - now > 500,
+    msPerMinute: room.clock.msPerMinute,
     size: size(sc, room),
     joined: room.joined.length,
     simulated: sc.sim.length,
@@ -499,8 +525,13 @@ export interface TeacherView extends Base {
   reasons: ReasonCount | null
   suggestion: string | null
   acked: boolean
+  ackMinutes: number[]
   recovery: { askedLabel: string; betterLabel: string; stillLabel: string } | null
   bars: { count: number | 'few'; hot: boolean }[]
+  /** Students lost in the 2-minute window at each minute: what the alert compares with. Under 3 reads 'few'. */
+  lostBars: (number | 'few')[]
+  /** The first minute the alert fired in this lecture, or null. */
+  alertMinute: number | null
   marks: string[]
   revisit: RevisitView[]
   lostAnyLabel: string
@@ -580,8 +611,11 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
     reasons: rawReasons && (Object.fromEntries(Object.entries(rawReasons).map(([k, n]) => [k, few(n)])) as ReasonCount),
     suggestion: !b.over && alerts[upTo] ? suggestion(reasonsIn(taps, b.minute)) : null,
     acked: room.acks.some((m) => b.minute - m <= 3),
+    ackMinutes: [...room.acks],
     recovery: recoveryView(sc, room, b.minute),
     bars: counts.map((n, m) => ({ count: n > 0 && n < PRIVACY_FLOOR ? 'few' : n, hot: alerts[m] || alerts[m + 1] === true })),
+    lostBars: series.map((n) => (n > 0 && n < PRIVACY_FLOOR ? 'few' : n)),
+    alertMinute: alerts.indexOf(true) >= 0 ? alerts.indexOf(true) : null,
     marks: room.marks,
     revisit: revisitList(b.lecture, taps, b.size, b.minute, room.marks).map((m) => ({
       topic: m.topic,

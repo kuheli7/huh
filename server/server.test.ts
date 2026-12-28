@@ -106,6 +106,30 @@ it('refuses better from a different student socket without consuming the open qu
   expect((await asked.command(feedback)).ok).toBe(true)
 })
 
+it('validates seek and speed payloads and applies them only for a teacher', async () => {
+  const teacher = await connect()
+  teacher.send({ kind: 'watch', role: 'teacher', code })
+  await teacher.next('teacher')
+  for (const fields of [
+    { action: 'seek' }, { action: 'seek', minute: '30' }, { action: 'seek', minute: 23.5 },
+    { action: 'seek', minute: 241 }, { action: 'seek', minute: 30, msPerMinute: 2000 },
+    { action: 'speed' }, { action: 'speed', msPerMinute: 999 }, { action: 'speed', msPerMinute: 10001 },
+    { action: 'speed', msPerMinute: '2000' }, { action: 'speed', msPerMinute: 2000, minute: 30 },
+  ]) {
+    teacher.send({ kind: 'command', ref: 42, cmd: { type: 'clock', code, ...fields } })
+    expect(await teacher.next('result')).toMatchObject({ ok: false, note: 'invalid command' })
+  }
+  const anonId = 'visitor'
+  const visitor = await student(anonId)
+  await visitor.command({ type: 'tap', code, anonId, id: 'tap' })
+  const jump = { type: 'clock', code, action: 'seek', minute: 30 } as const
+  expect((await visitor.command(jump)).ok).toBe(false)
+  expect((await teacher.command({ ...jump, minute: 41 })).ok).toBe(false)
+  expect((await teacher.command({ type: 'clock', code, action: 'speed', msPerMinute: 8000 })).ok).toBe(true)
+  expect((await teacher.command(jump)).ok).toBe(true)
+  expect((await teacher.next('teacher')).view).toMatchObject({ minute: 30, msPerMinute: 8000 })
+})
+
 it('rejects malformed feedback and check answers before running the reducer', async () => {
   const anonId = 'test-student'
   const s = await student(anonId)

@@ -48,10 +48,11 @@ it('shows who was polled and guides the visitor through the retry and self-ratin
   const result = renderToStaticMarkup(<TeacherResponse v={poll} />).replace(/<[^>]*>/g, '')
   expect(result).toContain('Asked 11 who tapped recently: 5 clearer, 5 still lost')
   send({ type: 'clock', code, action: 'pause' })
-  expect(guide('/class')).toBe('Press play to continue')
+  expect(guide('/class')).toBe('Press Play to continue')
   send({ type: 'clock', code, action: 'end' })
   expect(guide('/class')).toBe('Tick Correct on the roll no explanation')
   send({ type: 'check', code, id: 'db-x2' })
+  expect(guide('/moments')).toBe('Press Next: 3 weeks later')
   expect(student().moments[0].explanations[0].text).toContain('roll no')
   send({ type: 'day', code, day: 21 })
   const topic = 'Partial dependency'
@@ -62,6 +63,22 @@ it('shows who was polled and guides the visitor through the retry and self-ratin
   expect(guide('/review', true)).toBe('Answer Makes sense now?')
   send({ type: 'review', code, anonId, topic, answer: 'yes' })
   expect(guide('/review')).toBe('See Right first time in the teacher summary')
+})
+
+it('names each available Next step through the quiet class and exam', async () => {
+  const { DemoGuide } = await import('../screens/Teacher')
+  const code = QUIET_CODE
+  const { send, student, teacher } = walkthrough(code)
+  const guide = () => renderToStaticMarkup(<DemoGuide student={student()} teacher={teacher()} phonePath="/moments" />)
+  expect(guide()).toBe('Press Next: Mode')
+  send({ type: 'clock', code, action: 'seek', minute: 20 })
+  expect(guide()).toBe('Press Next: End class')
+  send({ type: 'clock', code, action: 'end' })
+  expect(guide()).toBe('Press Next: 3 weeks later')
+  send({ type: 'day', code, day: 21 })
+  expect(guide()).toBe('Tap Check now on the phone')
+  send({ type: 'day', code, day: student().examDay })
+  expect(guide()).toBe('Press Restart the demo to play again')
 })
 
 it('shows the saved reason and starts recall without giving away the key idea', async () => {

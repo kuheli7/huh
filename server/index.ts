@@ -68,6 +68,8 @@ function validCommand(c: unknown): c is Command {
     case 'review':
       return student('topic', 'answer') && string(c.topic) && (c.answer === 'yes' || c.answer === 'fuzzy')
     case 'clock':
+      if (c.action === 'seek') return fields('action', 'minute') && integer(c.minute, 1, 240)
+      if (c.action === 'speed') return fields('action', 'msPerMinute') && integer(c.msPerMinute, 1000, 10000)
       return fields('action') && (c.action === 'play' || c.action === 'pause' || c.action === 'end')
     case 'day':
       return fields('day') && Number.isFinite(c.day)

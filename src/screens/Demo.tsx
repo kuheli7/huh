@@ -1,60 +1,53 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Logo, RollingCount, ThemeToggle } from '../components/ui'
+import { Maximize2, Minimize2 } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Logo, ThemeToggle } from '../components/ui'
 import { scenarioFor, type TeacherView } from '../lib/engine'
-import { shownCount } from '../lib/lecture'
 import { ease, reducedMotion } from '../lib/motion'
 import { ALERT_DEMOS, QUIET_CODE, SCENARIOS } from '../lib/scenarios'
-import { go, myCode, myId, routeCode, setMyCode, useEngine, useNow, useServerLog, useStudentView, useTeacherView, type LogEntry } from '../lib/store'
-import { DemoClassSize, DemoControls } from './DemoBar'
-import { DemoGuide, TeacherResponse, TeacherSummary } from './Teacher'
+import { go, myCode, myId, setMyCode, useEngine, useNow, useServerLog, useStudentView, useTeacherView, type LogEntry } from '../lib/store'
+import { DemoClassSize } from './DemoBar'
+import DemoTimeline from './DemoTimeline'
+import { DemoGuide } from './Teacher'
+import { whatsHappening } from './whatsHappening'
 import './demo.css'
 
 const base = import.meta.env.BASE_URL
 const server = new URLSearchParams(window.location.search).get('server')
 const serverQuery = server ? `&server=${encodeURIComponent(server)}` : ''
-const narrow = window.matchMedia('(width < 900px)')
+const classes = [...ALERT_DEMOS, SCENARIOS[QUIET_CODE]]
 
-function subscribeWidth(listener: () => void) {
-  narrow.addEventListener('change', listener)
-  return () => narrow.removeEventListener('change', listener)
-}
-
-function CompactTeacher({ v }: { v: TeacherView }) {
-  return (
-    <section className="card compact-teacher" aria-label="Teacher">
-      <div className="compact-heading">
-        <h2>Teacher</h2>
-        <span className="chip" aria-live="polite">
-          {v.alert && <span className="live-dot" aria-hidden />}
-          {v.over ? 'Class over' : v.alert ? 'Alert' : 'No alert'}
-        </span>
-      </div>
-      <p className="big-count framed" aria-live="polite" aria-atomic="true">
-        <span className={v.alert ? 'hot' : ''}><RollingCount label={v.lostLabel} /></span>
-        {' '}of {shownCount(v.size).toLowerCase()} lost
-      </p>
-      <TeacherResponse v={v} />
-      <a className="link" href={`#/teacher?code=${encodeURIComponent(v.code)}`}>Open the full teacher screen</a>
-    </section>
-  )
-}
-
-function TeacherScreen({ code, over }: { code: string; over: boolean }) {
+function Screen({ title, src, phone, onLoad }: {
+  title: string
+  src: string
+  phone?: boolean
+  onLoad?: (frame: HTMLIFrameElement) => void
+}) {
   const screen = useRef<HTMLDivElement>(null)
-
+  const [expanded, setExpanded] = useState(false)
+  const [width, height] = phone ? [390, 844] : [1280, 800]
   useLayoutEffect(() => {
     const container = screen.current!
-    const observer = new ResizeObserver(([entry]) => {
-      container.style.setProperty('--scale', String(entry.contentRect.width / 1280))
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      const scale = Math.min(contentRect.width / width, contentRect.height / height)
+      container.style.setProperty('--scale', String(scale))
     })
     observer.observe(container)
     return () => observer.disconnect()
-  }, [])
+  }, [width, height])
 
   return (
-    <div className="demo-screen" ref={screen}>
-      <iframe width={1280} height={800} src={`${base}?frame=teacher${serverQuery}#/teacher${over ? '/summary' : ''}?code=${code}`} title="Teacher's screen" />
-    </div>
+    <figure className={phone ? 'frame phone' : 'frame laptop'} data-expanded={expanded}>
+      <figcaption>
+        {title}
+        <button type="button" className="icon-btn" aria-label={`${expanded ? 'Shrink' : 'Expand'} ${title}`}
+          aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {expanded ? <Minimize2 size={17} aria-hidden /> : <Maximize2 size={17} aria-hidden />}
+        </button>
+      </figcaption>
+      <div className="demo-screen" ref={screen}>
+        <iframe width={width} height={height} title={title} src={src} onLoad={(e) => onLoad?.(e.currentTarget)} />
+      </div>
+    </figure>
   )
 }
 
@@ -86,11 +79,12 @@ function flyTap(frames: HTMLDivElement) {
   const phone = frames.querySelector('iframe')!
   const student = phone.getBoundingClientRect()
   const bell = phone.contentDocument?.querySelector('.bell-wrap .bell')?.getBoundingClientRect()
-  const laptop = frames.querySelector('.demo-screen, .compact-teacher')?.getBoundingClientRect()
+  const laptop = frames.querySelector('.laptop .demo-screen')?.getBoundingClientRect()
   if (!laptop) return
   const sideBySide = laptop.left > student.right
-  const x = student.left - origin.left + (bell ? bell.x + bell.width / 2 : student.width / 2)
-  const y = student.top - origin.top + (bell ? bell.y + bell.height / 2 : student.height * .55)
+  const scale = student.width / phone.offsetWidth
+  const x = student.left - origin.left + (bell ? (bell.x + bell.width / 2) * scale : student.width / 2)
+  const y = student.top - origin.top + (bell ? (bell.y + bell.height / 2) * scale : student.height * .55)
   const dx = laptop.left - origin.left + (sideBySide ? -5 : laptop.width * .3) - x
   const dy = laptop.top - origin.top + (sideBySide ? laptop.height * .39 : -5) - y
   const point = (t: number) => {
@@ -140,9 +134,10 @@ function ServerLog({ code, frames, v }: { code: string; frames: React.RefObject<
   }, [entries, code, frames])
 
   return (
-    <section className="card demo-log" aria-labelledby="server-log">
-      <h2 id="server-log">Simulated server log</h2>
-      <p className="muted">In this demo the engine runs in your browser with simulated network delay. <code>npm run server</code> runs the same engine on a real server.</p>
+    <details className="demo-log">
+      <summary>Under the hood</summary>
+      <p>One engine runs here in your browser and on a Node WebSocket server. The teacher's screen gets counts, never student ids.</p>
+      <h2>Simulated server log</h2>
       <ol ref={list} className="demo-entries" aria-label="Latest messages" aria-live="polite" tabIndex={0}>
         {!rows.length && <li className="muted">Waiting for a message</li>}
         {rows.map(({ id, t, line, ok, ms }) => (
@@ -158,20 +153,25 @@ function ServerLog({ code, frames, v }: { code: string; frames: React.RefObject<
           Teacher payload: {new TextEncoder().encode(payload).length} bytes. Student ids in it: {exposed}.
         </p>
       )}
-    </section>
+    </details>
   )
 }
 
-/** The student's phone and the teacher's screen side by side, sharing one simulated class. */
 export default function Demo() {
+  const code = myCode()
+  return <DemoRoom key={code} code={code} />
+}
+
+function DemoRoom({ code }: { code: string }) {
   const frames = useRef<HTMLDivElement>(null)
-  const code = routeCode() ?? myCode()
   const frameCode = encodeURIComponent(code)
   const student = useStudentView(code)
   const teacher = useTeacherView(code)
-  const compact = useSyncExternalStore(subscribeWidth, () => narrow.matches)
+  const lecture = teacher?.lecture ?? SCENARIOS[code]?.lecture
+  const [session, restart] = useState(0)
   const [phonePath, setPhonePath] = useState('/class')
   const [revealed, setRevealed] = useState(false)
+  const story = whatsHappening(student, teacher, phonePath)
 
   // Opening My moments changes only the phone's route, not the shared room.
   function watchPhone(frame: HTMLIFrameElement) {
@@ -190,54 +190,43 @@ export default function Demo() {
     <div className="demo">
       <header className="demo-top">
         <Logo />
-        <div className="demo-intro">
-          <h1>Join on the phone, tap I'm lost, watch the teacher's screen.</h1>
-        </div>
+        <h1><span className="live-dot" aria-hidden />Live demo</h1>
+        {lecture && <strong>{lecture.course}: {lecture.title}</strong>}
         <span className="chip">Demo data</span>
         <ThemeToggle />
       </header>
-      <div className="demo-scenarios" role="group" aria-label="Demo classes">
-        {ALERT_DEMOS.map((sc) => (
-          <button
-            key={sc.code}
-            type="button"
-            className="card"
-            aria-pressed={code === sc.code}
+      <div className="demo-scenarios" role="group" aria-labelledby="demo-picker">
+        <span id="demo-picker">Pick a demo class</span>
+        {classes.map((sc) => (
+          <button key={sc.code} type="button" aria-pressed={code === sc.code}
             onClick={() => {
               setMyCode(sc.code)
               go(`/demo?code=${sc.code}`)
-            }}
-          >
-            <strong>{sc.lecture.course}<span>: {sc.lecture.title}</span></strong>
+            }}>
+            <strong>{sc.lecture.course}: {sc.lecture.title}</strong>
             <DemoClassSize code={sc.code} />
-            <span className="demo-tag">{sc.useCase}</span>
+            <span className="demo-tag">{sc.purpose}</span>
           </button>
         ))}
       </div>
-      <div className="demo-actions">
-        <DemoControls key={code} full />
-        {code === QUIET_CODE ? <span className="demo-tag">{SCENARIOS[code].useCase}</span> : (
-          <a className="link" href={`#/demo?code=${QUIET_CODE}`} onClick={() => setMyCode(QUIET_CODE)}>Try a quiet class</a>
-        )}
-      </div>
-      <p className="demo-guide" role="status"><DemoGuide student={student} teacher={teacher} phonePath={phonePath} revealed={revealed} /></p>
       <div className="frames" ref={frames}>
-        <figure className="frame phone">
-          <iframe key={code} src={`${base}?frame=phone${serverQuery}#/class?code=${frameCode}`} title="Student's phone"
-            onLoad={(event) => watchPhone(event.currentTarget)} />
-          <figcaption>Student</figcaption>
-        </figure>
-        {compact ? (
-          teacher?.over ? <TeacherSummary key={code} compact /> : teacher && <CompactTeacher key={code} v={teacher} />
-        ) : (
-          <figure className="frame laptop">
-            <TeacherScreen key={code} code={frameCode} over={!!teacher?.over} />
-            <figcaption>Teacher</figcaption>
-          </figure>
-        )}
+        <Screen key={`phone-${session}`} phone title="Student's phone" onLoad={watchPhone}
+          src={`${base}?frame=phone${serverQuery}#/class?code=${frameCode}`} />
+        <Screen key={`teacher-${session}`} title="Teacher's laptop"
+          src={`${base}?frame=teacher${serverQuery}#/teacher${teacher?.over ? '/summary' : ''}?code=${frameCode}`} />
         <span className="message-dot" aria-hidden />
         <span className="message-ring" aria-hidden />
       </div>
+      {teacher && <DemoTimeline student={student} teacher={teacher} onRestart={() => restart((s) => s + 1)} />}
+      <section className="demo-story" aria-labelledby="demo-story-title">
+        <h2 id="demo-story-title">What's happening</h2>
+        <div>
+          <h3 className="chip">Your move</h3>
+          <p role="status"><DemoGuide student={student} teacher={teacher} phonePath={phonePath} revealed={revealed} /></p>
+        </div>
+        <div><h3>Student sees</h3><p>{story.student}</p></div>
+        <div><h3>Teacher sees</h3><p>{story.teacher}</p></div>
+      </section>
       <ServerLog code={code} frames={frames} v={teacher} />
     </div>
   )

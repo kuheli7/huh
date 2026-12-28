@@ -5,6 +5,7 @@ import { rng, simulateClass, type SimConfig } from './sim'
 export interface Scenario {
   code: string
   useCase: string // one line: where this kind of class happens
+  purpose?: string
   lecture: Lecture
   sim: string[] // simulated student ids; the real visitors who join come on top
   seedTaps: Tap[]
@@ -337,6 +338,7 @@ function hallScenario(): Scenario {
   }
   return {
     code: HALL.code,
+    purpose: 'Most lost students never tap',
     useCase: 'A hall of 180, where only some lost students ever tap.',
     lecture: HALL,
     sim: sim.ids,
@@ -372,6 +374,7 @@ export const QUIET_CODE = 'CALM'
 export const SCENARIOS: Record<string, Scenario> = {
   DB4K: {
     code: DBMS.code,
+    purpose: 'See an alert fire',
     useCase: 'A normal lecture of 32.',
     lecture: DBMS,
     sim: ids(31),
@@ -385,6 +388,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   LAB7: {
     code: LAB.code,
+    purpose: 'A small room stays private',
     useCase: 'A lab of 12, where one tap must never point at one person.',
     lecture: LAB,
     sim: ids(11),
@@ -399,6 +403,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   ECO1: hallScenario(),
   [QUIET_CODE]: {
     code: QUIET_CODE,
+    purpose: 'No alert, your moment is still saved',
     useCase: 'A class of 30. Only you tap.',
     lecture: {
       code: QUIET_CODE, course: 'Statistics', title: 'Averages', room: 'Room 12',

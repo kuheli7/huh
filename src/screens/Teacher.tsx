@@ -226,10 +226,11 @@ export function DemoGuide({ student, teacher, phonePath, revealed }: {
   phonePath: string
   revealed?: boolean
 }) {
-  if (!student?.isJoined) return 'Join the class'
+  if (!student?.isJoined) return 'Press Join class on the phone'
   if (student.over) {
+    if (student.day >= student.examDay) return 'Press Restart the demo to play again'
     const moment = student.moments.find((m) => m.due) ?? student.moments[0]
-    if (!moment) return 'Restart and tap I’m lost to save a moment'
+    if (!moment) return 'Press Restart the demo to save a moment'
     if (moment.checks && !moment.due) {
       return moment.check ? 'See Right first time in the teacher summary' : 'Review saved. Only you see your recall line.'
     }
@@ -244,16 +245,18 @@ export function DemoGuide({ student, teacher, phonePath, revealed }: {
     if (rollNo && !rollNo.checked) return 'Tick Correct on the roll no explanation'
     if (explanations.length && !explanations.some((e) => e.checked)) return 'Tick Correct in Revisit next class'
     if (phonePath !== '/moments' && phonePath !== '/review') return 'Open My moments on the phone'
-    return moment.due ? 'Tap Check now on the phone' : 'Tap Jump 3 weeks'
+    return moment.due ? 'Tap Check now on the phone' : 'Press Next: 3 weeks later'
   }
   if (student.askBetter) return 'Answer Better now? on the phone'
   if (student.holding) return "Tap I'm lost now"
-  if (student.code === QUIET_CODE && student.lastTap) return 'No alert. Your moment is saved. Tap Jump 3 weeks'
+  const next = student.lecture.topics.find((topic) => topic.start > student.minute)
+  const advance = `Press Next: ${next?.name ?? 'End class'}`
+  if (student.code === QUIET_CODE && student.lastTap) return advance
   if (teacher && canRespond(teacher)) return 'The alert fired. Tap Going over it again'
-  if (teacher?.recovery && !teacher.acked) return 'Tap End class'
-  if (!student.running) return 'Press play to continue'
+  if (teacher?.recovery && !teacher.acked) return advance
+  if (!student.running) return 'Press Play to continue'
   if (teacher?.recovery) return 'Watch the replies on the teacher screen'
-  if (student.lastTap) return 'Watch the count on the teacher screen'
+  if (student.lastTap) return student.inGrace ? 'Press Continue live' : advance
   const holdAt = SCENARIOS[student.code]?.holdAt
   return holdAt !== undefined && student.minute < holdAt ? 'Wait for the demo to pause' : "Tap I'm lost now"
 }

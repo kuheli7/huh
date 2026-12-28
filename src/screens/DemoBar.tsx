@@ -1,8 +1,9 @@
 import { Pause, Play } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { initialEngine, reduce, teacherView, type Command } from '../lib/engine'
+import { useState } from 'react'
+import { initialEngine, reduce, teacherView } from '../lib/engine'
 import { clockLabel, shownCount } from '../lib/lecture'
-import { dispatch, myCode, useTeacherView } from '../lib/store'
+import { myCode, useTeacherView } from '../lib/store'
+import { useDemoCommand } from './useDemoCommand'
 import './demo.css'
 
 /** Preview the class with one visitor without joining the actual room. */
@@ -14,35 +15,13 @@ export function DemoClassSize({ code }: { code: string }) {
   return size === undefined ? null : <span className="chip">{shownCount(size)} students</span>
 }
 
-/** Play, pause and jump the simulated lecture. Shared by the demo bar and the side-by-side page. */
-export function DemoControls({ full = false }: { full?: boolean }) {
+export function DemoControls() {
   const code = myCode()
   const v = useTeacherView(code)
-  const [pending, setPending] = useState(false)
-  const [note, setNote] = useState('')
-
-  useEffect(() => {
-    if (!note) return
-    const timer = setTimeout(() => setNote(''), 3500)
-    return () => clearTimeout(timer)
-  }, [note])
-
-  async function send(cmd: Extract<Command, { type: 'clock' | 'day' | 'restart' }>) {
-    setPending(true)
-    setNote('')
-    try {
-      const result = await dispatch(cmd)
-      if (!result.ok) setNote(result.note)
-    } catch {
-      setNote('Could not reach the server.')
-    } finally {
-      setPending(false)
-    }
-  }
-
+  const { pending, note, send } = useDemoCommand()
   if (!v) return null
   return (
-    <div className={`demo-controls ${full ? 'full' : ''}`}>
+    <div className="demo-controls">
       <span className="demo-clock" aria-live="polite" aria-atomic="true">
         {v.over ? 'Class over' : clockLabel(v.lecture, v.minute)}
         {v.day > 0 && <span className="muted">, {v.day} {v.day === 1 ? 'day' : 'days'} later</span>}
