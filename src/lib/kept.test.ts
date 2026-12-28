@@ -34,7 +34,8 @@ function room() {
   send({ type: 'join', code, anonId: other })
   send({ type: 'clock', code, action: 'seek', minute: 20 })
   send({ type: 'tap', code, anonId: other, id: 'theirs' })
-  expect(keepsakeFor(state, code, anonId, now)).toBeUndefined()
+  // Saved from the first tap: a student may leave before the class ends.
+  expect(keepsakeFor(state, code, anonId)?.taps).toMatchObject([{ id: 'mine' }, { id: 'shared' }])
   send({ type: 'clock', code, action: 'end' })
   send({ type: 'explain', code, anonId: other, topic: 'Odds', id: 'good', text: 'One left over', check })
   send({ type: 'check', code, id: 'good' })
@@ -58,7 +59,7 @@ afterEach(() => {
 
 it('keeps only personal topics, practice and visible replies, without author ids or votes', () => {
   const state = room()
-  const k = keepsakeFor(state, code, anonId, now)!
+  const k = keepsakeFor(state, code, anonId)!
   expect(k.lecture.topics.map((t) => t.name)).toEqual(['Parity', 'Odds'])
   expect(k.taps).toMatchObject([{ id: 'mine', private: true }, { id: 'shared' }])
   expect(k.explanations).toMatchObject([
@@ -68,14 +69,14 @@ it('keeps only personal topics, practice and visible replies, without author ids
   expect(k.reviews).toHaveLength(1)
   expect(k.attempts).toMatchObject([{ choice: 1, source: 'good' }])
   expect(JSON.stringify(k)).not.toMatch(/foreign-student|theirs|Unrelated|Other |hidden|Secret|helped|peak|joined/)
-  expect(keepsakeFor(state, code, other, now)?.explanations).toHaveLength(1)
-  expect(keepsakeFor(state, code, 'nobody', now)).toBeUndefined()
-  expect(keepsakeFor(state, 'CALM', anonId, now)).toBeUndefined()
+  expect(keepsakeFor(state, code, other)?.explanations).toHaveLength(1)
+  expect(keepsakeFor(state, code, 'nobody')).toBeUndefined()
+  expect(keepsakeFor(state, 'CALM', anonId)).toBeUndefined()
 })
 
 it('restores the same practice, including a verified source, multiple checks and real days', () => {
   const state = room()
-  const copy = fromKeepsake(JSON.parse(JSON.stringify(keepsakeFor(state, code, anonId, now))))
+  const copy = fromKeepsake(JSON.parse(JSON.stringify(keepsakeFor(state, code, anonId))))
   const view = studentView(copy, code, anonId, later)!
   expect(view).toMatchObject({ isJoined: true, over: true, day: 21, demo: false })
   expect(view.moments.map((m) => m.check)).toEqual(studentView(state, code, anonId, later)!.moments.map((m) => m.check))
@@ -88,7 +89,7 @@ it('restores the same practice, including a verified source, multiple checks and
   const reviewed = reduce(answer.state, { type: 'review', code, topic: 'Odds', answer: 'fuzzy', anonId }, later)
   expect(studentView(reviewed.state, code, anonId, later)?.moments[1].nextDue).toBe(23)
   const hidden = reduce(state, { type: 'hide', code, id: 'good' }, now)
-  const kept = keepsakeFor(hidden.state, code, anonId, now)!
+  const kept = keepsakeFor(hidden.state, code, anonId)!
   expect(kept.explanations).toHaveLength(1)
   expect(studentView(fromKeepsake(kept), code, anonId, later)?.moments[1].check).toBeNull()
 })
@@ -97,7 +98,7 @@ it.each(['blocked', 'full'])('keeps practising in memory when storage is %s', as
   const fail = () => { throw new Error(mode) }
   vi.stubGlobal('localStorage', { getItem: mode === 'blocked' ? fail : () => null, setItem: fail })
   const phone = await import('./kept')
-  const k = keepsakeFor(room(), code, anonId, now)!
+  const k = keepsakeFor(room(), code, anonId)!
   phone.keep(k)
   expect(phone.isStored(code, lecture.date)).toBe(false)
   expect(phone.practise(k, { type: 'answer', code, topic: 'Odds', choice: 1, anonId }, later)).toBe(true)
@@ -108,7 +109,7 @@ it('keeps 40 newest dates, replaces the same lecture and removes just one', asyn
   const data = new Map<string, string>()
   vi.stubGlobal('localStorage', { getItem: (k: string) => data.get(k), setItem: (k: string, s: string) => data.set(k, s) })
   const phone = await import('./kept')
-  const k = keepsakeFor(room(), code, anonId, now)!
+  const k = keepsakeFor(room(), code, anonId)!
   for (let i = 40; i >= 0; i--) {
     const date = new Date(now + i * 86_400_000).toISOString().slice(0, 10)
     phone.keep({ ...k, lecture: { ...k.lecture, date } })
@@ -128,7 +129,7 @@ it('accepts a moderation refresh after a local retry without dropping or duplica
   const data = new Map<string, string>()
   vi.stubGlobal('localStorage', { getItem: (k: string) => data.get(k), setItem: (k: string, s: string) => data.set(k, s) })
   const phone = await import('./kept')
-  const k = keepsakeFor(room(), code, anonId, now)!
+  const k = keepsakeFor(room(), code, anonId)!
   phone.keep(k)
   const answer = { type: 'answer', code, anonId, topic: 'Odds' } as const
   phone.practise(k, { ...answer, choice: 0 }, later)

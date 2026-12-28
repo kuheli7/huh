@@ -215,10 +215,11 @@ export function startServer(port: number, {
     // changes by replacement, including on verification, hiding or practice.
     const room = state.rooms[code.toUpperCase()]
     let keepsake
-    if (view?.over && !view.demo && room !== watch.lastKept) {
-      keepsake = keepsakeFor(state, code, anonId, now)
+    if (view?.isJoined && !view.demo && room !== watch.lastKept) {
+      // Null tells the phone that its only tap was undone.
+      keepsake = keepsakeFor(state, code, anonId) ?? null
       watch.lastKept = room
-    } else if (!view?.over) watch.lastKept = undefined
+    }
     socket.send(JSON.stringify({ kind: 'student', code, anonId, view, keepsake }))
   }
 

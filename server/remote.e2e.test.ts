@@ -170,8 +170,12 @@ it('restores practice on day 21 after hosted expiry, without sending offline ans
   await remote.send({ type: 'create', code, lecture, simulate: false, students: 5 })
   await remote.send({ type: 'join', code, anonId })
   await remote.send({ type: 'tap', code, anonId, id: 'tap' })
-  await remote.send({ type: 'clock', code, action: 'end' })
   await expect.poll(() => phone.findKept(code)?.me).toBe(anonId)
+  await remote.send({ type: 'undo', code, anonId, id: 'tap' })
+  await expect.poll(() => phone.findKept(code)).toBeUndefined()
+  await remote.send({ type: 'tap', code, anonId, id: 'tap-again' })
+  await expect.poll(() => phone.findKept(code)?.taps).toMatchObject([{ id: 'tap-again' }])
+  await remote.send({ type: 'clock', code, action: 'end' })
   const answer = { type: 'answer', topic, code, anonId } as const
   await remote.send({ ...answer, choice: 1 })
   await remote.send({ type: 'review', topic, code, anonId, answer: 'yes' })

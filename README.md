@@ -36,7 +36,7 @@ Huh schedules checks three days after class, three weeks after class and two day
 
 ### Keep practising after a live class
 
-Open **My moments** from the join screen in the same browser. Once the phone receives the end of class, it keeps your tapped topics and dates, taps including private ones, visible explanations, practice questions with answers and reasons, reviews and attempts. It keeps the newest 40 classes. **Add to calendar** downloads reminders for the remaining practice days.
+Open **My moments** from the join screen in the same browser. From your first tap, the phone keeps your tapped topics and dates, taps including private ones, visible explanations, practice questions with answers and reasons, reviews and attempts. It keeps the newest 40 classes. **Add to calendar** downloads reminders for the remaining practice days.
 
 While connected, the phone receives updates such as a teacher verifying or hiding an explanation. If the server forgets the class or is unreachable, practice uses the last copy on the phone. Answers then stay on that phone. The site still needs to load. Another browser won't have the copy, and clearing site data removes it.
 
@@ -61,7 +61,7 @@ For the full DB4K walkthrough, answer **Better now?** and let the clock advance 
 - The [alert](src/lib/lecture.ts) needs at least four students, 5% of the class and four times the usual level. Huh takes the median of two-minute counts ending before the current window starts and sets a minimum baseline of 1% of the class.
 - The [seeded simulator](src/lib/sim.ts) varies ability, topic difficulty, participation, stray taps and delays.
 - The hosted [demo](src/lib/store.ts) runs the engine in the browser with simulated latency. Tabs share state through `localStorage` and `BroadcastChannel`.
-- Classes you start yourself run on a real [Node WebSocket server](server/index.ts), the same engine, so separate phones can join. Each connection gets its role’s view. After class, students who tapped also get their own practice copy. `npm run server` runs it locally.
+- Classes you start yourself run on a real [Node WebSocket server](server/index.ts), the same engine, so separate phones can join. Each connection gets its role’s view. Students who tap also get their own practice copy. `npm run server` runs it locally.
 
 ## Privacy
 

@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { useSyncExternalStore } from 'react'
 import type { Command, Keepsake, Result, StudentView, TeacherView } from './engine'
-import { keep } from './kept'
+import { forgetKept, keep } from './kept'
 import { newTeacherKey, validTeacherKey } from './teacherKey'
 
 const browser = globalThis as { window?: { location: { search: string } } }
@@ -29,7 +29,7 @@ export function teacherKey(code: string) {
 type ServerMsg =
   | { kind: 'result'; ref: number; ok: boolean; note: string; correct?: boolean }
   | { kind: 'teacher'; code: string; view: TeacherView | null; note?: string }
-  | { kind: 'student'; code: string; anonId: string; view: StudentView | null; note?: string; keepsake?: Keepsake }
+  | { kind: 'student'; code: string; anonId: string; view: StudentView | null; note?: string; keepsake?: Keepsake | null }
 
 // Free hosting sleeps after 15 minutes without a message coming in. A quiet lecture must not end that way.
 const KEEP_AWAKE = 4 * 60_000
@@ -95,7 +95,8 @@ function connection(anonId?: string) {
         candidates.delete(code)
         views.set(code, msg.view)
         current.add(code)
-        if (msg.kind === 'student' && msg.view?.over && !msg.view.demo && msg.keepsake &&
+        if (msg.kind === 'student' && msg.view && msg.keepsake === null) forgetKept(code, msg.view.lecture.date, anonId!)
+        if (msg.kind === 'student' && msg.view && !msg.view.demo && msg.keepsake &&
             msg.keepsake.me === anonId && msg.keepsake.lecture.code === code && msg.keepsake.lecture.date === msg.view.lecture.date) {
           keep(msg.keepsake)
         }

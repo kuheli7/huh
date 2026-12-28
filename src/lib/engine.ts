@@ -225,7 +225,7 @@ function practiceFor(sc: Scenario, room: Room, anonId: string, topic: string, da
   return { reviews, check: questions[questionIndex], questionIndex, source, attempts }
 }
 
-// A finished live class, projected onto one student's topics. Keep the question
+// A live class, projected onto one student's topics from their first tap on: they may leave before it ends. Keep the question
 // bank for later visits, but only the winning verified suggestion, if any.
 export interface Keepsake {
   lecture: Lecture
@@ -236,11 +236,11 @@ export interface Keepsake {
   attempts: Attempt[]
 }
 
-export function keepsakeFor(state: EngineState, code: string, me: string, now: number): Keepsake | undefined {
+export function keepsakeFor(state: EngineState, code: string, me: string): Keepsake | undefined {
   const sc = scenarioFor(state, code)
   if (!sc || sc.autoStart) return
   const room = state.rooms[sc.code]
-  if (!room || currentMinute(room.clock, now, sc.lecture.length) < sc.lecture.length) return
+  if (!room) return
   const taps = room.taps.filter((t) => t.anonId === me)
   if (!taps.length) return
   const lecture = effectiveLecture(sc, room)

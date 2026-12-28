@@ -21,7 +21,7 @@ afterEach(async () => {
 
 type Message =
   | { kind: 'teacher'; code: string; view: TeacherView | null }
-  | { kind: 'student'; code: string; anonId: string; view: StudentView | null; keepsake?: engine.Keepsake }
+  | { kind: 'student'; code: string; anonId: string; view: StudentView | null; keepsake?: engine.Keepsake | null }
   | { kind: 'result'; ref: number; ok: boolean; note: string; correct?: boolean }
 
 async function connect() {
@@ -327,7 +327,7 @@ function createRoom(code: string): Command {
   return { type: 'create', code, lecture: { ...SCENARIOS.LAB7.lecture, code }, simulate: false, students: 12 }
 }
 
-it('sends the finished keepsake and moderation changes only to the student who tapped', async () => {
+it('sends the keepsake from the first tap, and moderation changes, only to the student who tapped', async () => {
   const code = 'SAVE'
   const t = await connect()
   await t.command(createRoom(code), key)
@@ -335,7 +335,7 @@ it('sends the finished keepsake and moderation changes only to the student who t
   const s = await student('reader', code)
   const a = await student('writer', code)
   await s.command({ type: 'tap', code, anonId: 'reader', id: 'tap' })
-  expect(await s.next('student')).not.toHaveProperty('keepsake')
+  expect((await s.next('student')).keepsake?.taps).toMatchObject([{ id: 'tap' }])
   await t.command({ type: 'clock', code, action: 'end' }, key)
   const ended = await s.next('student')
   expect(ended.keepsake?.explanations).toEqual([])
@@ -352,7 +352,7 @@ it('sends the finished keepsake and moderation changes only to the student who t
   await t.next('teacher')
   await a.next('student')
   expect(JSON.stringify(t.seen)).not.toContain('keepsake')
-  expect(JSON.stringify(a.seen)).not.toContain('keepsake')
+  expect(JSON.stringify(a.seen)).not.toContain('"keepsake":{')
 })
 
 it('keeps teacher keys outside commands, engine state, both views and logs', async () => {

@@ -96,6 +96,12 @@ export function removeKept(k: Keepsake) {
   write(classes.filter((entry) => classKey(entry) !== classKey(k)))
 }
 
+/** The server says this student has no lost moment in the class any more: they undid their only tap. */
+export function forgetKept(code: string, date: string, me: string) {
+  const saved = findKept(code, date)
+  if (saved?.me === me) write(classes.filter((entry) => entry !== saved))
+}
+
 export function keptView(k: Keepsake, now: number) {
   return studentView(fromKeepsake(k), k.lecture.code, k.me, now)!
 }
