@@ -18,27 +18,25 @@ The teacher sees counts and reasons, never names, and a hint from the most commo
 
 ## The question I come back to
 
-After class, *Partial dependency* is waiting in **My lost moments**, with a classmate's one-line explanation that the teacher has checked:
+After class, *Partial dependency* is waiting in **My lost moments**, with a classmate's one-line explanation and a photo of a marks table, both checked by the teacher:
 
 > If the key is (roll no, subject), student name only needs roll no.
 
-Three weeks later, Huh asks about a new table: an order_items table keyed by (order_id, product_id). Which column depends on only part of the key? I pick *quantity*. Wrong: quantity needs both. *product_name* depends on product_id alone. I try again and get it, but Huh counts only my first try for the teacher, so the class result shows what stuck, not what I could look up.
+Classmates can add a photo, a PDF or a short voice note. Those reach other students only after the teacher checks them, because a voice or handwriting can give someone away.
+
+Three weeks later, Huh asks about a new table: an order_items table keyed by (order_id, product_id). Which column depends on only part of the key? I pick *quantity*. Wrong: quantity needs both. *product_name* depends on product_id alone. I try again and get it, but Huh counts only my first try for the teacher, so a retry after reading why doesn't inflate the class result.
 
 ## Why it matters
 
-Students hide confusion so they don't look less able. In a study of 1,092 sixth-graders, students avoided asking for help to "deflect attention from low ability", and did so less where teachers stressed understanding over right answers ([Turner et al., 2002](https://www.apa.org/news/press/releases/2002/03/math-avoidance)). That was a school study. My sessions below check whether it holds in college lectures.
+Students stay quiet so they don't look less able. In a survey of 417 undergraduates in large science classes at a US research university, "over half of students reported that they never ask or answer questions", and fear of being judged was a main reason ([Nadile et al., 2021](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0243731)).
 
 Bringing the moment back as a practice question, not a reread, follows two findings. A week after studying, students who had been tested remembered 61% of a passage, against 40% for those who reread it, and the rereaders felt more sure ([Roediger and Karpicke, 2006](https://source.washu.edu/2006/03/repeated-testtaking-better-for-retention-than-repeated-studying/)). A review of 317 experiments found that the best gap between study sessions grows with how long you need to remember ([Cepeda et al., 2006](https://www.yorku.ca/ncepeda/publications/CPVWR2006.html)). So a moment returns 3 days after the lecture, 3 weeks after, and 2 days before the exam.
 
-Live confusion meters already exist: [Understoodit](https://techcrunch.com/2012/05/02/understoodit-lets-students-voice-their-confusion-without-having-to-raise-their-hands/amp/) in 2012, and UMass Lowell's [Comprehension Clicker](https://www.uml.edu/News/stories/2026/comprehension-clicker.aspx) this year. Neither says it keeps the moment for the student. Huh's bet is that the moment you got lost is a good place to start revising. [Sources](https://github.com/kuheli7/huh/blob/main/docs/research.md)
-
-## What students and teachers told me
-
-<!-- fill from docs/user-study.md after real sessions; do not invent -->
+Live confusion signals already exist: [Understoodit](https://techcrunch.com/2012/05/02/understoodit-lets-students-voice-their-confusion-without-having-to-raise-their-hands/amp/) in 2012, UMass Lowell's [Comprehension Clicker](https://www.uml.edu/News/stories/2026/comprehension-clicker.aspx) this year, and Echo360's [Confusion Flag](https://support.echo360.com/hc/en-us/articles/11077695519885), which marks a slide in its lecture-capture player. Echo360 also lets students bookmark a recording to return to. Huh's difference: one tap does both jobs, it needs no lecture capture, and the moment comes back as a spaced practice question with a classmate's checked explanation, not a recording to rewatch. [Sources](https://github.com/kuheli7/huh/blob/main/docs/research.md)
 
 ## How I built it
 
-React and TypeScript. Every change in a room, a tap, an explanation, an answer, is a command applied by one pure function, so the hosted demo (in the browser, with simulated network delay) and `npm run server` (a WebSocket server) run the same engine. The demo classmates are synthetic and labelled. I used AI tools for the felt artwork.
+React and TypeScript. Every change in a room, a tap, an explanation, an answer, is a command applied by one pure function, so the hosted demo (in the browser, with simulated network delay) and `npm run server` (a WebSocket server) run the same engine. The demo classmates are synthetic and labelled. In the demo, attached photos and voice notes stay in the browser; a real server would store them in object storage. I used AI tools for the felt artwork.
 
 A tap carries a random ID kept on the device, never a name. The teacher gets counts, reasons, explanations and check results with no student IDs, and any count under 3 reads **A few**. That lowers the risk, but in a small room the timing of a tap or the words of an explanation can still give someone away.
 
@@ -58,4 +56,4 @@ In quiet rooms, Simple and Huh do about the same. I added the noisy test after t
 
 ## What I'd test next
 
-A four-week pilot in two sections of the same course, one with Huh. Measured: the share of students who tap at least once, how often the teacher responds to an alert, how many students open a moment before the exam, and first-try scores on exam questions for the tapped topics against the other section. I'd keep going if at least 40% tap, 30% come back to a moment, and the teacher changes what they do at least once a week.
+A four-week pilot in one course, with Huh on in alternate weeks, so the same students are compared with themselves rather than two sections that differ. Before it starts, each exam question is matched to a lecture topic. Measured: the share of students who tap at least once, how often the teacher responds to an alert, how many open a moment before the exam, and first-try scores on exam questions from Huh weeks against the other weeks. Topics differ from week to week, so this gives a first signal, not proof. The go or stop rule is fixed in advance and agreed with the teacher; my starting guess is at least 40% tap once, 30% come back to a moment, and the teacher changes something at least once a week.

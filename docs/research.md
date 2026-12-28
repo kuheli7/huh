@@ -4,8 +4,9 @@ Where only a press release or an author's page was available, that is the source
 
 ## Students hide confusion
 
+- Nadile, E. M., and colleagues (2021). *Call on me! Undergraduates' perceptions of voluntarily asking and answering questions in front of large-enrollment science classes.* PLOS ONE 16(1): e0243731. From the abstract: 417 undergraduates at a research-intensive institution; "over half of students reported that they never ask or answer questions"; "women were more likely than men to report never asking questions"; fear of negative evaluation was "a primary factor" in deciding whether to answer. https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0243731
 - Turner, J. C., and colleagues (2002). *The classroom environment and students' reports of avoidance strategies in mathematics.* Journal of Educational Psychology. 1,092 sixth-grade students in 65 classrooms. Students reported avoiding asking for help "in order to deflect attention from low ability". They avoided it less in classrooms that emphasised understanding and effort over getting answers right. Read via the APA press release of 21 March 2002: https://www.apa.org/news/press/releases/2002/03/math-avoidance
-- Limit: these are school students, not university lectures. Huh's own sessions (docs/user-study.md) are meant to check whether the same holds in college lectures.
+- Limit: Turner et al. studied school students; Nadile et al. is the closer match (undergraduates in large lectures), but in US science courses. Neither was in Indian colleges.
 
 How Huh uses it: a tap carries no name, and counts under 3 never reach the teacher, so asking costs less socially. The teacher's response ("going over it again", "Better now?") follows the mastery-oriented pattern that study links to less avoidance.
 
@@ -27,6 +28,7 @@ How Huh uses it: a lost moment comes back 3 days after the lecture, 3 weeks afte
 | --- | --- | --- |
 | Understoodit (2012) | Students tap "confused" or "understood" on a phone. The teacher sees the anonymous result in real time. Source: https://techcrunch.com/2012/05/02/understoodit-lets-students-voice-their-confusion-without-having-to-raise-their-hands/amp/ | Not mentioned |
 | Comprehension Clicker (UMass Lowell, September 2026) | A handheld device for rating understanding from 1 ("confused") to 5, shown on a tablet at the front of the room. Piloted with about 16 students in a summer physics class. Source: https://www.uml.edu/News/stories/2026/comprehension-clicker.aspx | Not mentioned |
+| Echo360 Confusion Flag | In the Echo360 classroom player, a student clicks the Confusion Flag; "Your instructor will see that someone has flagged that location or slide". The support page does not say whether it is anonymous. A separate Bookmarks feature lets students mark material to "return to later". Source: https://support.echo360.com/hc/en-us/articles/11077695519885 | Bookmarks are a separate step, for rewatching recordings |
 | Huh | One anonymous tap with an optional reason. An alert compared with the class's usual level. The teacher's "going over it again" and the students' "Better now?". One-line explanations from classmates, checked by the teacher. The moment returns before the exam as a question. | Yes: that is the second job of every tap |
 
-Live confusion meters already exist. Huh's bet, still to be tested with real students, is that the same tap that tells the teacher when to pause can also be where the student starts revising, brought back on a spaced schedule as a question.
+Live confusion signals already exist, and Echo360 lets students bookmark recordings. Huh's bet, still to be tested with real students, is that the same tap that tells the teacher when to pause can also be where the student starts revising, brought back on a spaced schedule as a question.
