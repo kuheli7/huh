@@ -8,13 +8,15 @@ Huh is a silent, name-free “I’m lost” button for college lectures that sav
 
 A student can lose the thread of an example before they know what question to ask. If they stay quiet, the teacher moves on and the next idea builds on a gap. The teacher may first see that gap when marking the exam.
 
-Students often stay quiet to avoid looking less able, and live confusion meters already exist for that. What they lack is the second half: the moment is gone once the lecture ends. In Huh, the same tap that tells the teacher when to pause saves the student a place to start revising, and brings it back as a practice question while they revise: being tested beats rereading, and spread-out revision beats cramming. Sources: [docs/research.md](docs/research.md).
+Students may stay quiet for fear of being judged. Some tools already save the moment. Echo360’s mobile app saves a confusion flag in the student’s notes. Huh adds a classmate’s explanation checked by the teacher and a practice question that returns at spaced intervals. It works without slides or a recording. See [the research](docs/research.md).
 
 ## What it does
 
 ### 1. Tell the teacher while there’s time to pause
 
 Join with a class code and tap **I’m lost**. The phone saves the topic and time. Undo a stray tap or pick a reason if you want. The choices are **Too fast**, **The example**, **New word** and **Lost track**.
+
+To keep the moment private, choose **Don't count me, just save it** on the saved screen. A private tap is left out of every count, alert, explanation request and practice total.
 
 The teacher sees a rolling two-minute count and a timeline by topic. Each student counts once per window. Below three, positive counts read **A few** and the reason breakdown stays hidden. A spike triggers an alert with a suggestion based on the most common reason.
 
@@ -30,7 +32,7 @@ A topic only one or two students tapped never sets off the alert, but it isn't d
 
 ### 3. Try the idea again before the exam
 
-Huh schedules checks three days after class, three weeks after class and two days before the exam, when those dates fit. On topics with a question, the question comes before any explanation, and it uses a new case, not the lecture's own example. Choose an answer, see why each option is right or wrong, and try again. The teacher sees how many got it right first time, so a retry after reading the answer doesn't count. Teachers can write a question for any topic when they set up a lecture. Where they didn't, a classmate who explains the topic can suggest one, and students get it only after the teacher ticks **Correct**. **Still fuzzy** brings a topic back in two days, or sooner if the exam is close.
+Huh schedules checks three days after class, three weeks after class and two days before the exam, when those dates fit. A due question uses a new example. Explanations stay closed until you try it. Choose **Show them now** to read them first. Choose an answer, see why each option is right or wrong, and try again. The teacher sees how many got it right first time, so a retry after reading the answer doesn't count. Teachers can write a question for any topic when they set up a lecture. Where they didn't, a classmate who explains the topic can suggest one, and students get it only after the teacher ticks **Correct**. **Still fuzzy** brings a topic back in two days, or sooner if the exam is close.
 
 ## Try four classes
 
@@ -38,10 +40,10 @@ All demo data is synthetic. Each class size below includes you as the first visi
 
 | Class | Size | What to try |
 | --- | ---: | --- |
-| [DB4K · Database lecture](https://kuheli7.github.io/huh/#/demo?code=DB4K) | 32 | Join on the phone and press Play. The clock runs from 10:20 and waits at 10:23 on *Partial dependency* with 7 of 32 lost; your tap makes 8 and triggers the alert. The **What's happening** strip walks you through the rest: **Going over it again**, **Better now?**, a classmate's explanation, then **3 weeks later** and the question. |
+| [DB4K · Database lecture](https://kuheli7.github.io/huh/#/demo?code=DB4K) | 32 | Join on the phone to start the clock at 10:20. It waits at 10:23 on *Partial dependency*. Your tap takes the count from 7 to 8 of 32 and triggers the alert. Follow **What's happening** through the teacher’s response, a classmate’s explanation and the question three weeks later. |
 | [LAB7 · Operating systems lab](https://kuheli7.github.io/huh/#/demo?code=LAB7) | 12 | Look for **A few** on the timeline. The lab waits during *Banker’s algorithm* with 3 of 12 lost; your tap makes 4. |
 | [ECO1 · Economics hall](https://kuheli7.github.io/huh/#/demo?code=ECO1) | 180 | Watch *Cross-price elasticity* trigger an alert even though fewer than 20% of the room tap. |
-| [CALM · Statistics, a quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM) | 30 | Tap on *Median* as the only lost student: no alert, but the moment is saved, a classmate's explanation waits for the teacher's tick, and the practice question still comes. |
+| [CALM · Statistics, a quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM) | 30 | Tap on *Median*. You’re the only one lost, so there’s no alert. A classmate explains Median and suggests a practice question. Huh uses the question once the teacher ticks **Correct**. |
 
 For the full DB4K walkthrough, answer **Better now?** and let the clock advance to see the simulated replies. End class and have the teacher check the explanation about roll number and subject. Find it in **My moments**, go to **3 weeks later** and try the application question. Keep the student tab open throughout.
 

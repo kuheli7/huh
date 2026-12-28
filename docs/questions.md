@@ -5,6 +5,9 @@ Short answers, with what is shown and what is still untested.
 **Why not just use Echo360 or Rain Classroom?**
 Both need their own slides or lecture capture. Echo360's mobile app does save a confusion flag to the student's notes ([support page](https://support.echo360.com/hc/en-us/articles/11062577212685-EchoVideo-Using-Bookmarks-and-Confusion-Flags-in-the-Mobile-App)), but as a spot in a recording to rewatch. Huh works live from any phone browser, the teacher sees only a count, and the moment comes back weeks later as a question about a new example, with a classmate's explanation the teacher has ticked. In Rain Classroom, interviews found many students bookmark confusing slides instead of telling the teacher ([Chen and Kizilcec, 2020](https://rene.kizilcec.com/wp-content/uploads/2020/06/chen2020confusion.pdf)), so Huh treats the private moment as a main job, not an extra.
 
+**What if a student doesn't want to signal at all?**
+Choose **Don't count me, just save it** after tapping. The moment stays private and is left out of every count, alert, explanation request and practice total.
+
 **What if only one student is confused?**
 No alert, by design, but the moment is saved and returns like any other. After class a classmate is still asked to explain that topic, and the teacher sees it under "Explained without an alert" to tick. See the [quiet class demo](https://kuheli7.github.io/huh/#/demo?code=CALM).
 
