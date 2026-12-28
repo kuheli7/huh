@@ -14,7 +14,7 @@ Students may stay quiet for fear of being judged. Some tools already save the mo
 
 ### 1. Tell the teacher while there’s time to pause
 
-Join with a class code and tap **I’m lost**. The phone saves the topic and time. Undo a stray tap or pick a reason if you want. The choices are **Too fast**, **The example**, **New word** and **Lost track**.
+Join with a class code and tap **I’m lost**. The phone saves the topic and time. Undo a stray tap or pick a reason if you want. The choices are **Too fast**, **The example**, **New word** and **Lost track**. **Something else** opens a line for your own words. It stays on your device as a note in **My moments**, and the teacher counts that tap as one without a reason.
 
 To keep the moment private, choose **Save it just for me** instead of the button, or on the saved screen afterwards. A private tap is left out of every count, alert, explanation request and practice total.
 
