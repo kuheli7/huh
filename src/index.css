@@ -10,6 +10,7 @@
   --ink: #0d1838;
   --ink-2: #4a587c;
   --line: #d9e3ee;
+  --edge: color-mix(in srgb, var(--ink) 16%, transparent);
   --chip: #deecf8;
   --chip-ink: #0d1838;
   --accent: #dc2a2f;
@@ -50,6 +51,7 @@
   --ink: #f6ecd6;
   --ink-2: #a8c4e2;
   --line: #24335f;
+  --edge: color-mix(in srgb, var(--ink) 20%, transparent);
   --chip: #1b2a55;
   --chip-ink: #f6ecd6;
   --accent: #f6c42b;
@@ -60,7 +62,7 @@
   --bell-mid: #f2b70f;
   --bell-lo: #a77905;
   --glow: rgb(246 196 43 / 0.16);
-  --shadow: 0 0 0 1px #24335f;
+  --shadow: 0 0 0 1px var(--edge);
   color-scheme: dark;
 }
 
@@ -187,10 +189,12 @@ textarea {
 .btn.ghost {
   background: transparent;
   color: var(--ink);
-  box-shadow: inset 0 0 0 2px var(--ink);
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
 
-.btn.ghost:hover {
+.btn.ghost:hover,
+.btn.ghost[aria-pressed='true'],
+.icon-btn[aria-pressed='true'] {
   background: var(--chip);
 }
 
@@ -215,6 +219,7 @@ textarea {
 }
 
 .chip {
+  border: 1px solid var(--edge);
   color: var(--chip-ink);
   display: inline-flex;
   align-items: center;
@@ -229,6 +234,7 @@ textarea {
 /* ---------- Surfaces ---------- */
 
 .card {
+  border: 1px solid var(--edge);
   background: var(--surface);
   border-radius: var(--r-card);
   padding: 22px;
@@ -500,13 +506,25 @@ textarea {
   line-height: 1;
 }
 
+@media (width < 620px) {
+  .logo, .link {
+    min-width: 44px;
+  }
+
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 .icon-btn {
   display: inline-grid;
   place-items: center;
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 1.5px solid var(--line);
+  border: 1px solid var(--edge);
   background: transparent;
   color: var(--ink);
   cursor: pointer;

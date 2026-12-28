@@ -1,4 +1,4 @@
-import { Bookmark, BookmarkCheck, Check, ChevronDown, Copy, Eye, EyeOff, Lightbulb, Lock, Maximize2, X } from 'lucide-react'
+import { Bookmark, BookmarkCheck, Check, ChevronDown, Copy, Eye, EyeOff, Lightbulb, Lock, Maximize2, Minus, Plus, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Art, Logo, RollingCount, ThemeToggle } from '../components/ui'
 import type { Command, RevisitView, StudentView, TeacherView } from '../lib/engine'
@@ -60,16 +60,23 @@ function NoLecture({ code }: { code: string }) {
 // ---------- The live timeline ----------
 
 function Timeline({ v }: { v: TeacherView }) {
-  const { lecture, minute, bars } = v
+  const { lecture, minute, lostBars, threshold } = v
+  const [zoom, setZoom] = useState(1)
   const upTo = Math.min(minute, lecture.length - 1)
-  const max = Math.max(6, ...bars.map(({ count }) => count === 'few' ? 0 : count))
-  const ticks = Array.from({ length: Math.ceil(lecture.length / 10) }, (_, i) => i * 10)
+  // Match the alert's rolling window, including its privacy-filtered counts.
+  const max = Math.max(threshold, ...lostBars.map((n) => n === 'few' ? 0 : n)) * 1.22
+  const [plotWidth, setPlotWidth] = useState(0)
+  const minuteWidth = plotWidth / lecture.length
+  // Keep the end time legible even when the last interval is only a minute long.
+  const step = [1, 2, 5, 10, 15, 20, 30, 60].find((n) => n * minuteWidth >= 64) ?? lecture.length
+  const ticks = [0]
+  for (let m = step; (lecture.length - m) * minuteWidth >= 60; m += step) ticks.push(m)
   ticks.push(lecture.length)
   const scroll = useRef<HTMLDivElement>(null)
   const heights = useRef<number[]>([])
 
   useLayoutEffect(() => {
-    const bars = scroll.current!.querySelectorAll<HTMLElement>('.bar:not(.future)')
+    const bars = scroll.current!.querySelectorAll<HTMLElement>('.bar')
     const next = Array.from(bars, (bar) => bar.offsetHeight)
     const previous = heights.current
     heights.current = next
@@ -81,70 +88,85 @@ function Timeline({ v }: { v: TeacherView }) {
     })
   }, [upTo, max, v.lost])
 
-  useEffect(() => {
-    const chart = scroll.current
-    if (!chart) return
-    const x = ((upTo + 1) / lecture.length) * chart.scrollWidth
-    if (x > chart.scrollLeft + chart.clientWidth || x < chart.scrollLeft) {
-      chart.scrollLeft = x - chart.clientWidth * 0.75
+  useLayoutEffect(() => {
+    const chart = scroll.current!
+    function followMinute() {
+      setPlotWidth(chart.scrollWidth)
+      const width = chart.scrollWidth / lecture.length
+      const x = upTo * width
+      if (x + width > chart.scrollLeft + chart.clientWidth || x < chart.scrollLeft) {
+        chart.scrollLeft = x - chart.clientWidth * 0.65
+      }
     }
-  }, [upTo, lecture.length])
+    followMinute()
+    const observer = new ResizeObserver(followMinute)
+    observer.observe(chart)
+    return () => observer.disconnect()
+  }, [upTo, lecture.length, zoom])
 
   return (
-    <div className="t-scroll" ref={scroll} role="region" aria-label="Lecture timeline">
-      <figure
-        className="timeline"
-        aria-label={`Lost students per minute, ${clockLabel(lecture, 0)} to ${clockLabel(lecture, upTo)}`}
-      >
-        <div className="bars" style={{ gap: `min(3px, ${30 / lecture.length}%)` }}>
-          {Array.from({ length: lecture.length }, (_, m) => {
-            if (m > upTo) return <span key={m} className="bar future" />
-            const { count, hot } = bars[m]
-            const height = count === 'few' ? '8px' : `${Math.max(count / max, count ? 0.06 : 0.015) * 100}%`
-            const label = count === 'few' ? 'A few' : String(count)
-            return (
-              <span
-                key={m}
-                className={`bar ${hot ? 'hot' : ''} ${m === upTo ? 'now' : ''}`}
-                style={{ height }}
-                title={label}
-                role="img"
-                aria-label={`${clockLabel(lecture, m)}, ${label} lost`}
-              />
-            )
-          })}
+    <>
+      <div className="t-head">
+        <h2 id="tl">Live timeline</h2>
+        <span className="muted">{clockLabel(lecture, minute)}</span>
+        <div className="t-zoom" role="group" aria-label="Timeline zoom">
+          <button type="button" aria-label="Zoom out" disabled={zoom === 1} onClick={() => setZoom(zoom / 2)}>
+            <Minus size={18} aria-hidden />
+          </button>
+          <button type="button" aria-label="Fit whole lecture" aria-pressed={zoom === 1} onClick={() => setZoom(1)}>Fit</button>
+          <button type="button" aria-label="Zoom in" disabled={zoom === 8} onClick={() => setZoom(zoom * 2)}>
+            <Plus size={18} aria-hidden />
+          </button>
+          <span className="sr-only" role="status">{zoom}×</span>
         </div>
-        <div className="topics" aria-hidden>
-          {lecture.topics.map((t, i) => (
-            <span
-              key={i}
-              style={{ flexGrow: t.end - t.start }}
-              className={minute >= t.start && minute < t.end ? 'on' : ''}
-              title={t.name}
-            >
-              {t.name}
-            </span>
-          ))}
-        </div>
-        <div className={`ticks ${lecture.length % 10 ? 'partial' : ''}`} aria-hidden>
-          {ticks.map((m) => (
-            <span key={m} style={m === lecture.length ? { right: 0 } : { left: `${(m / lecture.length) * 100}%` }}>
-              {clockLabel(lecture, m)}
-            </span>
-          ))}
-        </div>
-      </figure>
-    </div>
+      </div>
+      <div className="t-scroll" ref={scroll} role="region" aria-label="Lecture timeline" tabIndex={zoom > 1 ? 0 : undefined}>
+        <figure
+          className="timeline"
+          style={{ width: `${zoom * 100}%` }}
+          aria-label={`Students lost in ${WINDOW}-minute windows, ${clockLabel(lecture, 0)} to ${clockLabel(lecture, lecture.length)}`}
+        >
+          <div className="bars" style={{ gridTemplateColumns: `repeat(${lecture.length}, 1fr)` }}>
+            <div className="t-future" style={{ left: `${100 * (upTo + 1) / lecture.length}%` }} />
+            {lostBars.map((count, m) => {
+              const hot = typeof count === 'number' && count >= threshold
+              const height = `${100 * (count === 'few' ? 1.5 : count) / max}%`
+              const label = `${clockLabel(lecture, m)}, ${count === 'few' ? 'a few' : count} lost`
+              return (
+                <span
+                  key={m}
+                  className={`bar ${hot ? 'hot' : ''} ${m === upTo ? 'now' : ''}`}
+                  style={{ height }}
+                  title={label}
+                  role="img"
+                  aria-label={label}
+                />
+              )
+            })}
+            <div className="t-level" style={{ bottom: `${100 * threshold / max}%` }}>
+              <span>Alert · {threshold} in {WINDOW} min</span>
+            </div>
+          </div>
+          <div className="ticks" aria-hidden>
+            {ticks.map((m) => (
+              <span key={m} style={m === lecture.length ? { right: 0 } : { left: `${(m / lecture.length) * 100}%` }}>
+                {clockLabel(lecture, m)}
+              </span>
+            ))}
+          </div>
+        </figure>
+      </div>
+    </>
   )
 }
 
-function ReasonBars({ reasons, total }: { reasons: ReasonCount; total: number }) {
+function ReasonBars({ reasons, total }: { reasons: ReasonCount | null; total: number }) {
   const rows = ([...REASONS, 'none'] as (Reason | 'none')[])
-    .map((r) => ({ r, n: reasons[r], label: r === 'none' ? 'No reason' : REASON_LABEL[r] }))
+    .map((r) => ({ r, n: reasons?.[r] ?? 0, label: r === 'none' ? 'No reason' : REASON_LABEL[r] }))
     .sort((a, b) => b.n - a.n)
   const top = rows[0]?.n ?? 0
   return (
-    <ul className="reason-bars" aria-live="polite">
+    <ul className={reasons ? 'reason-bars' : 'reason-bars muted'} aria-live="polite">
       {rows.map(({ r, n, label }) => (
         <li key={r}>
           <span>{label}</span>
@@ -154,7 +176,7 @@ function ReasonBars({ reasons, total }: { reasons: ReasonCount; total: number })
               style={{ translate: n > 0 && n < PRIVACY_FLOOR ? 'calc(12px - 100%)' : `${(total ? n / total : 0) * 100 - 100}%` }}
             />
           </span>
-          <strong>{shownCount(n)}</strong>
+          <strong>{reasons ? shownCount(n) : '—'}</strong>
         </li>
       ))}
     </ul>
@@ -328,11 +350,7 @@ export function TeacherLive() {
         </header>
         <div className="t-now">
           <h1 aria-live="polite">{over ? 'Lecture over' : topic.name}</h1>
-          {!over && topic.end < lecture.length && (
-            <button type="button" className="btn ghost small t-next" onClick={() => send({ type: 'nextTopic', code })}>
-              Next topic
-            </button>
-          )}
+          <Art name="mascot-teacher" className="t-art" width={640} height={640} />
           <p className={inDemo ? 'big-count framed' : 'big-count'} aria-live="polite" aria-atomic="true">
             <span className={v.alert ? 'hot' : ''}><RollingCount label={v.lostLabel} /></span>
             {showSize && <> of {shownCount(v.size).toLowerCase()}</>}
@@ -342,7 +360,28 @@ export function TeacherLive() {
           </p>
         </div>
         {v.holding && <span className="demo-tag">Demo waits here for a student's tap</span>}
-        <Art name="mascot-teacher" className="t-art" width={640} height={640} />
+        <section className="t-agenda" aria-labelledby="agenda">
+          <div className="t-head">
+            <h2 id="agenda">Today's topics</h2>
+            {!over && topic.end < lecture.length && (
+              <button type="button" className="btn ghost small t-next" onClick={() => send({ type: 'nextTopic', code })}>
+                Next topic
+              </button>
+            )}
+          </div>
+          <ol>
+            {lecture.topics.map(({ start, end, name }) => {
+              const status = v.minute >= end ? 'Done' : v.minute >= start ? 'Now' : 'Next'
+              return (
+                <li key={start} aria-current={status === 'Now' ? 'step' : undefined}>
+                  <span>{clockLabel(lecture, start)}</span>
+                  {name}
+                  <span>{status}</span>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
         {over ? (
           <a className="btn block" href={`#${summary}`}>See what to revisit</a>
         ) : (
@@ -377,24 +416,19 @@ export function TeacherLive() {
         </div>
 
         <section className="t-section" aria-labelledby="tl">
-          <div className="t-head">
-            <h2 id="tl">Live timeline</h2>
-            <span className="muted">{clockLabel(lecture, 0)} to {clockLabel(lecture, v.minute)}</span>
-          </div>
-          <Timeline v={v} />
+          <Timeline key={code} v={v} />
           <p className="muted t-threshold" aria-live="polite">
-            Alert at {v.threshold} or more: {DETECTOR.lift} times this class's usual level, and at least {DETECTOR.minShare * 100}% of the room.
+            Alert at {DETECTOR.lift}× the usual level and at least {DETECTOR.minShare * 100}% of the room.
           </p>
         </section>
 
         <section className="t-section" aria-labelledby="why">
-          <h2 id="why">Why students tapped</h2>
-          {v.reasons ? (
-            <ReasonBars reasons={v.reasons} total={v.lost} />
-          ) : (
-            <p className="muted">Reasons show once {PRIVACY_FLOOR} or more students are lost.</p>
-          )}
           <TeacherResponse key={code} v={v} />
+          <div className="t-head">
+            <h2 id="why">Why students tapped</h2>
+            {!v.reasons && <span className="muted">Shown at {PRIVACY_FLOOR}+ students</span>}
+          </div>
+          <ReasonBars reasons={v.reasons} total={v.lost} />
         </section>
 
         <footer className="t-foot">
