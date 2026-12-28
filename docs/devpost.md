@@ -99,6 +99,18 @@ Two friends tried the demo and answered my questions. Both could say what it doe
 
 Two friends aren't a test, and friends can be kinder than strangers.
 
+## My first live class
+
+I taught four friends the three doors puzzle, for 15 minutes. Each of them joined on their own phone, and nobody was told to tap. I set the alert to 3 students.
+
+- **The alert went off in both topics.** First 3 of 4 got lost on the rules, then all 4 on why switching wins.
+- **Both times, I stopped and explained it again.** The count was back to 0 within three minutes. That doesn't prove they understood. They may just have stopped tapping.
+- **I forgot to press "Going over it again"**, so their phones never asked "Better now?". When you're busy teaching, even one button is easy to forget.
+- **Nobody wrote an explanation.** They said mine had already answered them. And all four got lost on the second topic, so Huh had no classmate left to ask. When everyone is lost, the teacher has to answer.
+- **They found their saved moments**, and said Huh was useful and nice, but they didn't explore many of the features.
+
+Four friends and one puzzle aren't a classroom, and friends can be kind. But it was the first time real taps made me stop and explain something again.
+
 ## What I'd test next
 
 First, one-to-one: 5 students and 1 teacher, 6 to 8 minutes each, from a two-page script (the short version of the [15-minute session](https://github.com/kuheli7/huh/blob/main/docs/user-study.md)). I teach the marks-table example without pointing at the button and watch whether a student who feels lost taps, and whether they can say who sees it.
