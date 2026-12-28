@@ -8,6 +8,7 @@
     "server": "tsx server/index.ts",
     "start:server": "tsx server/index.ts",
     "bots": "tsx server/bots.ts",
+    "load": "node scripts/load.mjs",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",

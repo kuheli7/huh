@@ -4,7 +4,8 @@
 2. Set `PORT` in both terminals to use a different port.
 3. In another terminal, run `npm run bots` for 30 demo students in DB4K for 10 seconds.
 4. Try `npm run bots -- --students 12 --code LAB7 --seconds 20` to change the run and see median and p95 round trips.
-5. Press Ctrl+C to stop the server. Built-in demos allow any teacher on a local server. Use a trusted network.
+5. Run `npm run load -- 180` to make a class of 180 scripted students who all tap within three seconds. It prints how long each tap took to be confirmed. Add a server address to test another server.
+6. Press Ctrl+C to stop the server. Built-in demos allow any teacher on a local server. Use a trusted network.
 
 ## Host a test class
 

@@ -1,0 +1,48 @@
+# Four-week pilot
+
+Does Huh help students answer new questions on topics that lost them? Nobody has used it in a real course yet. This is the plan for the first time, to be agreed with the teacher before week 1.
+
+## Design
+
+Two sections of one course, same teacher, same topics, four weeks. Each week one section uses Huh and the other is taught as usual, then they swap. Every topic is taught once with Huh and once without. A coin toss decides which section starts, and a short test in week 0 shows how the sections differ. Students choose whether their answers are used, and nothing affects a grade.
+
+## Main measure
+
+Seven days after each topic, both sections answer the same two new application questions on paper, and again three weeks after the topic. The questions are written before week 1 and never appear in Huh.
+
+- **Marking.** One point per correct answer, from an answer key fixed in advance. Someone who doesn't know which section used Huh marks them.
+- **Comparison.** The average score per topic, with Huh minus without. Every student present for the lecture counts, whether or not they tapped.
+- **Missing answers.** An absent student is left out of that topic's average, not scored zero. I report how many are missing in each section. If the gap is over 10 percentage points, I say the comparison isn't reliable.
+- **Threshold.** 10 points higher after seven days is worth continuing. With two sections this can suggest an effect, not prove one.
+
+## Finding the silent ones
+
+Taps can't show who was lost and stayed quiet. At the end of every lecture, both sections fill in a one-minute paper slip without names:
+
+1. Which topic lost you most, if any?
+2. Did you tell anyone, or tap?
+3. If not, why not?
+
+The share of lost students who tapped comes from these slips, not from the app. **If fewer than 4 in 10 did, I stop and rethink.**
+
+## What the teacher does
+
+An observer sits in on two lectures per section and notes the time of each alert, what the teacher did in the next three minutes (went back, changed the example, carried on), and whether they thought the alert was right. The target is action on 7 in 10 alerts that call for it.
+
+## Also counted
+
+| Question | Measure | Target |
+| --- | --- | --- |
+| Can students signal unaided? | Tap within 5 seconds of being asked, no help | 9 in 10 |
+| Do they know who sees it? | Say correctly what the teacher sees | 9 in 10 |
+| Do they come back? | Reopen a saved moment before the exam | 3 in 10 |
+| Do classmates contribute? | Explained topics with a classmate's question the teacher verified | half |
+| What does it cost the teacher? | Minutes a week on setup and checking, from a diary | under 15 |
+
+## What would change my mind
+
+- Scores no better after seven days: the practice questions aren't doing their job, so I'd change those before anything else.
+- Students lost but not tapping: the button isn't as safe as it looks.
+- More than one false alert every two lectures: I'd raise the threshold, or let the teacher turn the alert off and keep only the saved moments.
+
+I report every student who started and every target, met or missed.
