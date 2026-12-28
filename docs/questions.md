@@ -46,3 +46,6 @@ After class the teacher sees "Nobody has explained these yet", including topics 
 
 **Will the teacher notice an alert while presenting?**
 They can press "Notify me on this device". The laptop or an Android phone then shows "8 of 32 lost" while the Huh page is behind the slides. The page has to stay open: with it closed, nothing arrives. Reaching a different device also needs the Huh server, because the public demo runs inside one browser. Tested in Chrome on a laptop so far, not on a phone. iPhones only allow this for sites added to the home screen, which Huh doesn't support yet. One student's tap never sends a notification, because in a small room that could give them away.
+
+**Is this only for one country, or only for colleges?**
+No. The studies behind it come from US and Chinese universities and from sixth-grade maths classes. Teachers type their own topics, and students only need a browser and a code. The buttons are in English for now. Schools would also need to allow devices in class and check consent rules for younger students.

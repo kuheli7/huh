@@ -1,6 +1,6 @@
 # Huh
 
-Huh is a silent, name-free “I’m lost” button for college lectures that saves the moment for revision.
+Huh is a silent, name-free “I’m lost” button for any class where students have a phone or laptop. It saves the moment for revision.
 
 [Live demo](https://kuheli7.github.io/huh/) · [Try both screens](https://kuheli7.github.io/huh/#/demo?code=DB4K) · [Evaluation](https://kuheli7.github.io/huh/#/evaluation)
 
