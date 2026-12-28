@@ -113,6 +113,7 @@
 /* The seek bar along the top of the control bar. */
 .demo-toolbar {
   position: relative;
+  padding-top: 10px; /* keep the buttons clear of the seek bar */
 }
 
 .demo-scrub {

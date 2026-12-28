@@ -596,9 +596,9 @@ export function TeacherSummary({ compact = false }: { compact?: boolean }) {
               <h2 id="sum-quiet">Explained without an alert</h2>
               <p className="muted">Only a few tapped these, and a classmate explained them. Tick the explanations that are right.</p>
               <ol className="rv-list">
-                {v.quiet.map((m) => (
+                {v.quiet.map((m, i) => (
                   <RevisitRow key={`quiet-${code}-${m.topic.start}-${m.topic.name}`} m={m} lecture={lecture} size={size}
-                    initiallyOpen={false} send={send} />
+                    initiallyOpen={(compact || inDemo) && !revisit.length && i === 0} send={send} />
                 ))}
               </ol>
             </section>
