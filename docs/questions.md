@@ -1,0 +1,39 @@
+# Hard questions, answered
+
+Short answers, with what is shown and what is still untested.
+
+**Why not just use Echo360 or Rain Classroom?**
+Both need their own slides or lecture capture, and keep the confusion signal and the bookmark as two separate buttons. In Huh one tap does both, from any phone browser, and the moment comes back weeks later as a question about a new example, with a classmate's explanation the teacher has ticked. Rain Classroom's own data shows students bookmark privately ten times more than they flag the teacher ([Chen and Kizilcec, 2020](https://rene.kizilcec.com/wp-content/uploads/2020/06/chen2020confusion.pdf)), so Huh treats the private moment as the main job.
+
+**What if only one student is confused?**
+No alert, by design, but the moment is saved and returns like any other. See the [quiet class demo](https://kuheli7.github.io/huh/#/demo?code=CALM).
+
+**Why does the alert miss so many hard topics?**
+In simulation it caught 37% overall and 25% in a class of 32. 84% of misses never had four students tap within two minutes; where four did, it caught 78%. A lower bar would interrupt lectures with false alarms. Untested: how many real students tap.
+
+**How do you know students learned more?**
+I don't yet. The simulation tests the alert, not learning. The plan is a one-to-one check (5 students, 1 teacher), then four weeks in two sections with Huh weeks swapped, comparing first tries on new application questions topic by topic.
+
+**How do you stop spam?**
+One counted tap per student per two-minute window, undo within five minutes, and an alert needs at least 4 students, 5% of the room and four times the class's usual level. Remaining risk: without accounts, one person with several browsers counts as several students. A real deployment would join through the course's login.
+
+**How anonymous is it?**
+Name-free, not anonymous. Taps carry a random ID kept on the phone. The teacher sees counts, reasons and explanations without IDs, and any count under 3 reads "A few". In a small room, timing or wording can still identify someone, and a voice note can. That is why attachments reach classmates only after the teacher's check.
+
+**What if the teacher ignores the alert?**
+Nothing is lost for the student: the moment is saved either way.
+
+**What if a classmate's explanation is wrong?**
+The teacher ticks correct ones, which then show first with a tick, and can hide any. Photos, files and voice notes reach classmates only after that tick. Unchecked text stays visible, without the tick, so help isn't held up.
+
+**Who writes the practice questions?**
+The teacher, optionally, per topic in the setup form. A topic without a question comes back as a recall prompt: what was the key idea?
+
+**What if the lecture doesn't follow the planned topics?**
+The teacher taps "Next topic" to move on early. A tap keeps the topic it was made in, even if the teacher moves on in the same minute.
+
+**Does it work in a class of 12?**
+The alert almost never fires there (1.5% in simulation), and that protects privacy in a room where everyone knows each other. The student's own moment works the same.
+
+**Why would a teacher adopt another tool?**
+The required work is starting the lecture and glancing at a number. Everything else is optional. The pilot measures setup time and whether the alert distracts, and stops if teachers don't act on it.
