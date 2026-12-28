@@ -324,13 +324,13 @@ html[data-theme='dark'] .landing-art {
 }
 
 .landing-actions .btn {
-  --edge: color-mix(in srgb, var(--accent) 75%, black);
+  --button-depth: color-mix(in srgb, var(--accent) 75%, black);
   gap: 0.32em;
   padding-inline: 0.95em;
   min-height: clamp(46px, 4.55vw, 78px);
   border-radius: 0.58em;
   background: linear-gradient(var(--accent), color-mix(in srgb, var(--accent) 90%, black));
-  box-shadow: 0 .26em var(--edge);
+  box-shadow: 0 .26em var(--button-depth);
   font-size: clamp(16px, 1.9vw, 33px);
   font-weight: 750;
   letter-spacing: -0.02em;
@@ -343,7 +343,7 @@ html[data-theme='dark'] .landing-art {
 
 .landing-actions .btn:active {
   transform: translateY(.21em);
-  box-shadow: 0 .05em var(--edge);
+  box-shadow: 0 .05em var(--button-depth);
 }
 
 .landing-actions .link {
@@ -404,7 +404,7 @@ html[data-theme='dark'] .landing-art {
 
 .landing-screen {
   margin-inline: 5%;
-  border: 2cqw solid var(--ink);
+  border: 2cqw solid var(--edge);
   border-radius: 3cqw 3cqw 1cqw 1cqw;
   padding: 4cqw;
   font-weight: 700;
@@ -426,14 +426,14 @@ html[data-theme='dark'] .landing-art {
   align-items: end;
   margin-block: 5cqw 1.5cqw;
   height: 26cqw;
-  border-block: 1px solid var(--line);
+  border-block: 1px solid var(--edge);
 }
 
 .landing-bars::before {
   content: '';
   position: absolute;
   inset: 33% 0;
-  border-block: 1px solid var(--line);
+  border-block: 1px solid var(--edge);
 }
 
 .landing-bars > div {
@@ -474,7 +474,7 @@ html[data-theme='dark'] .landing-art {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--edge);
   padding-block: 28px;
   color: var(--ink-2);
   font-size: 0.9rem;

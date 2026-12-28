@@ -33,8 +33,26 @@ function Screen({ title, src, phone, onLoad }: {
       container.style.setProperty('--scale', String(scale))
     })
     observer.observe(container)
-    return () => observer.disconnect()
-  }, [width, height])
+    if (phone) return () => observer.disconnect()
+
+    // The stacked teacher view grows with its contents so the page owns vertical scrolling.
+    const frame = container.querySelector('iframe')!
+    const content = new ResizeObserver(([entry]) => {
+      container.style.setProperty('--content-h', `${Math.ceil(entry.contentRect.height)}px`)
+    })
+    function measureTeacher() {
+      content.disconnect()
+      const root = frame.contentDocument?.getElementById('root')
+      if (root) content.observe(root)
+    }
+    frame.addEventListener('load', measureTeacher)
+    measureTeacher()
+    return () => {
+      frame.removeEventListener('load', measureTeacher)
+      observer.disconnect()
+      content.disconnect()
+    }
+  }, [width, height, phone])
 
   return (
     <figure className={phone ? 'frame phone' : 'frame laptop'} data-expanded={expanded}>

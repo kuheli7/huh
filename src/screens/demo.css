@@ -8,17 +8,25 @@
 }
 
 .demobar .link,
-.demobar .icon-btn {
+.demobar .icon-btn,
+.demobar .demo-speed {
   color: var(--sheet);
-  min-height: 40px;
+  min-height: 44px;
 }
 
-.demobar .icon-btn {
-  width: 40px;
-  height: 40px;
-  border-color: color-mix(in srgb, var(--sheet) 35%, transparent);
+.demobar .demo-speed {
+  background: var(--ink);
+  border-radius: var(--r-btn);
+  padding-inline: 8px;
 }
 
+.demobar .icon-btn,
+.demobar .demo-speed {
+  --edge: color-mix(in srgb, var(--sheet) 24%, transparent);
+  border: 1px solid var(--edge);
+}
+
+.demobar .icon-btn[aria-pressed='true'],
 .demobar .icon-btn:hover {
   background: color-mix(in srgb, var(--sheet) 15%, transparent);
 }
@@ -88,18 +96,19 @@
 /* ---------- Demo player ---------- */
 
 .demo {
-  /* The screens take the first screen; the player sits just below them. */
-  --stage-h: clamp(380px, calc(100svh - 230px), 780px);
+  /* Leave room for the pinned transport once the picker scrolls away. */
+  --stage-h: clamp(380px, calc(100svh - 134px), 940px);
+  container-type: inline-size;
   --taps: #94b8ef;
   --navy: #0d1838;
   min-height: 100dvh;
   overflow: clip;
-  padding: 10px clamp(12px, 2.5vw, 38px) 28px;
+  padding: 16px clamp(12px, .9vw, 24px) 28px;
   background: var(--ground);
 }
 
 .demo > * {
-  max-width: 1500px;
+  max-width: 1960px;
   margin-inline: auto;
 }
 
@@ -116,6 +125,7 @@
 }
 
 .demo-top {
+  border: 1px solid var(--edge);
   background: var(--surface);
   padding: 2px 6px 2px 20px;
   border-radius: 28px;
@@ -131,7 +141,7 @@
 .demo-top h1 {
   font-size: 1.12rem;
   padding-left: 16px;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--edge);
   margin-right: auto;
 }
 
@@ -158,10 +168,17 @@
 .demo-scenarios {
   display: grid;
   grid-template-columns: auto repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 12px;
   align-items: stretch;
-  margin-block: 10px 12px;
+  margin-block: 26px 24px;
   font-size: .84rem;
+}
+
+/* Taller desktops have extra space above the width-limited screens. */
+@media (width >= 1250px) and (aspect-ratio <= 5/3) {
+  .demo-scenarios {
+    margin-block: 40px;
+  }
 }
 
 #demo-picker {
@@ -175,8 +192,9 @@
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 3px;
-  padding: 6px 10px;
-  border: 1px solid transparent;
+  position: relative;
+  padding: 9px 12px;
+  border: 1px solid var(--edge);
   border-radius: var(--r-btn);
   background: color-mix(in srgb, var(--surface) 74%, transparent);
   line-height: 1.25;
@@ -186,18 +204,17 @@
 }
 
 .demo-scenarios button:hover {
-  border-color: var(--ink-2);
-}
-
-.demo-scenarios button[aria-pressed='true'] {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
   background: var(--surface);
 }
 
-.demo-scenarios button {
-  position: relative;
-  min-height: 44px;
+.demo-scenarios button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  color: var(--accent-2);
+}
+
+.demo-scenarios button:last-child .demo-tip {
+  left: auto;
+  right: 10px;
 }
 
 .demo-size {
@@ -246,14 +263,15 @@
 
 /* The width cap reserves the same height for both design viewports. */
 .frames {
-  --gap: clamp(24px, 2.6vw, 48px);
-  --screen-h: min(var(--stage-h), (97vw - var(--gap) - 16px) / (1120 / 720 + 390 / 844));
+  --gap: clamp(62px, 4.17vw, 72px);
+  --screen-h: min(var(--stage-h), (100cqi - var(--gap) - 12px) / (1120 / 720 + 390 / 844));
+  isolation: isolate;
   position: relative;
   display: flex;
   justify-content: center;
   align-items: flex-start;
   gap: var(--gap);
-  margin-bottom: 16px;
+  margin-bottom: 28px;
 }
 
 .frame {
@@ -261,7 +279,7 @@
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 10px;
+  gap: 16px;
 }
 
 .frame figcaption {
@@ -290,10 +308,14 @@
   transform: scale(var(--scale, 0));
 }
 
+.phone {
+  z-index: 1;
+}
+
 .phone .demo-screen {
   aspect-ratio: 390 / 844;
   border-radius: calc(var(--screen-h) * .05);
-  box-shadow: 0 0 0 7px var(--navy);
+  box-shadow: 0 0 0 6px var(--navy);
 }
 
 .laptop {
@@ -309,9 +331,8 @@
 }
 
 .laptop::before {
-  inset: -18px -64px -52px;
-  background: radial-gradient(ellipse 68% 68%, var(--surface) 45%, var(--sky) 68%, transparent);
-  filter: blur(24px);
+  inset: -24px calc(var(--gap) * -.75) -40px;
+  background: radial-gradient(ellipse closest-side, var(--surface) 72%, var(--sky) 84%, transparent);
 }
 
 .laptop::after {
@@ -325,16 +346,16 @@
 .laptop .demo-screen {
   aspect-ratio: 1120 / 720;
   border-radius: 18px;
-  outline: 1px solid rgb(13 24 56 / 8%);
+  outline: 1px solid var(--edge);
   box-shadow: 0 30px 90px -30px rgb(60 110 190 / 35%);
 }
 
 [data-theme='dark'] .laptop .demo-screen {
-  outline-color: rgb(255 255 255 / 10%);
   box-shadow: 0 30px 90px -30px rgb(44 85 165 / 45%);
 }
 
 .message-dot, .message-ring {
+  z-index: 2;
   position: absolute;
   top: 0;
   left: 0;
@@ -360,6 +381,7 @@
 .demo-story {
   position: relative;
   background: var(--surface);
+  border: 1px solid var(--edge);
   border-radius: var(--r-card);
   padding: 12px clamp(14px, 2vw, 30px);
 }
@@ -392,7 +414,7 @@
 
 [data-theme='dark'] .demo-play {
   background: var(--chip);
-  outline: 1px solid var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
 
 .demo-play:hover:enabled {
@@ -418,7 +440,7 @@
 .demo-next,
 .demo-advance select {
   background: var(--surface);
-  border: 1px solid var(--ink);
+  border: 1px solid var(--edge);
   border-radius: 11px;
   font: inherit;
   color: inherit;
@@ -428,7 +450,6 @@
 }
 
 .demo-advance select {
-  border-color: color-mix(in srgb, var(--ink-2) 55%, transparent);
   padding-inline: 9px;
 }
 
@@ -443,7 +464,7 @@
 
 .demo-next:disabled, .demo-advance select:disabled {
   color: var(--ink-2);
-  border-color: var(--line);
+  border-color: var(--edge);
 }
 
 .demo-legend {
@@ -484,15 +505,15 @@
 .demo-plot {
   height: var(--plot-h);
   position: relative;
-  border-top: 1px solid var(--line);
-  border-right: 1px solid var(--line);
-  border-bottom: 2px dashed var(--ink-2);
+  border-top: 1px solid var(--edge);
+  border-right: 1px solid var(--edge);
+  border-bottom: 1px dashed var(--edge);
 }
 
 .demo-rule {
   position: absolute;
   inset-block: 0;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--edge);
 }
 
 .demo-bars {
@@ -536,7 +557,7 @@
   inset-block: 0 -2px;
   left: 0;
   border-right: 2px solid var(--accent);
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--edge);
   pointer-events: none;
 }
 
@@ -561,7 +582,7 @@
 
 .demo-event.upcoming {
   background: var(--surface);
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--ink-2);
 }
 
 .demo-topics {
@@ -600,13 +621,8 @@
 }
 
 .demo-topics span[aria-current] {
-  color: white;
-  background: var(--navy);
-}
-
-[data-theme='dark'] .demo-topics span[aria-current] {
-  outline: 1px solid var(--ink-2);
-  outline-offset: -1px;
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
 }
 
 .demo-times {
@@ -630,7 +646,7 @@
   top: 11px;
   left: 0;
   right: calc(100% / 6);
-  border-top: 2px dotted var(--ink-2);
+  border-top: 1px dotted var(--edge);
 }
 
 .demo-tail button {
@@ -655,7 +671,7 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--edge);
   background: var(--surface);
 }
 
@@ -701,7 +717,7 @@
 
 .demo-story > div {
   align-self: stretch;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--edge);
   padding-left: 18px;
 }
 
@@ -739,7 +755,7 @@
   padding: 0;
   max-height: 30em;
   overflow-y: auto;
-  border-block: 1px solid var(--line);
+  border-block: 1px solid var(--edge);
   font: 0.85rem/1.5 ui-monospace, monospace;
 }
 
@@ -767,6 +783,57 @@
   color: var(--ink-2);
   background: color-mix(in srgb, var(--accent) 7%, var(--surface));
   box-shadow: inset 3px 0 var(--accent);
+}
+
+/* Pin just the controls. The detailed graph stays in the document flow. */
+@media (width >= 900px) and (height >= 580px) {
+  html:has(.demo) {
+    scroll-padding-bottom: 100px;
+  }
+
+  .demo-player {
+    display: contents;
+  }
+
+  .demo-player > * {
+    max-width: 1960px;
+    margin: 0 auto;
+    background: var(--surface);
+    padding: 12px clamp(14px, 2vw, 30px);
+  }
+
+  .demo-toolbar {
+    position: sticky;
+    bottom: 10px;
+    z-index: 3;
+    border-radius: var(--r-card);
+    background: transparent;
+  }
+
+  .demo-toolbar::before {
+    content: '';
+    position: absolute;
+    inset: -12px -2vw -10px;
+    background: linear-gradient(transparent, var(--ground) 16px);
+    border-radius: inherit;
+    z-index: -2;
+    pointer-events: none;
+  }
+
+  .demo-toolbar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--edge), var(--shadow);
+  }
+
+  .demo-track {
+    margin-top: 12px;
+    border-radius: var(--r-card);
+  }
 }
 
 @media (width < 1250px) {
@@ -839,8 +906,8 @@
   .frames {
     align-items: center;
     flex-direction: column;
-    gap: 22px;
-    --screen-h: min(var(--stage-h), (95vw - 24px) / (1120 / 720));
+    --gap: 26px;
+    --screen-h: min(var(--stage-h), 100cqi / (1120 / 720));
   }
 
   /* Stacked, the phone no longer has to match the laptop's height: show it near real size. */
@@ -989,13 +1056,47 @@
     font-size: .7rem;
   }
 
+  /* At phone widths use the apps' responsive layouts at native tap size. */
+  .frame figcaption button {
+    display: none;
+  }
+
+  .frame,
+  .frame .demo-screen {
+    width: 100%;
+  }
+
+  .frame.phone {
+    width: min(390px, 100% - 16px);
+  }
+
+  .frame .demo-screen {
+    aspect-ratio: auto;
+    height: min(844px, 90svh);
+  }
+
+  .laptop .demo-screen {
+    height: var(--content-h, 90svh);
+  }
+
+  .frame iframe {
+    transform: none;
+    width: 100%;
+    height: 100%;
+  }
+
+  .demo-scenarios {
+    margin-block: 18px 22px;
+    gap: 8px;
+  }
+
   .demo-scenarios button {
     grid-template-columns: 1fr;
     padding: 7px;
   }
 
-  .demo-scenarios .demo-tag {
-    font-size: .72rem;
+  .demo-scenarios .demo-size {
+    display: none;
   }
 
   .demo-toolbar {

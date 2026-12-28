@@ -56,13 +56,56 @@
   padding: 18px clamp(20px, 4vw, 48px);
 }
 
-.t-now h1 {
-  font-size: clamp(2.4rem, 4.4vw, 4rem);
-  margin-bottom: 12px;
+.t-now {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: 12px;
 }
 
-.t-next {
-  margin-bottom: 18px;
+.t-now h1 {
+  grid-column: 1 / -1;
+  font-size: clamp(2.15rem, 4vw, 4rem);
+}
+
+.t-agenda {
+  margin-block: auto;
+}
+
+.t-agenda h2 {
+  font-size: clamp(1.1rem, 1.6vw, 1.45rem);
+}
+
+.t-agenda ol {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(.86rem, 1.2vw, 1rem);
+}
+
+.t-agenda li {
+  display: grid;
+  grid-template-columns: 5ch 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: clamp(5px, .85dvh, 10px) 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-agenda li span {
+  color: var(--ink-2);
+  font-size: .92em;
+}
+
+.t-agenda li[aria-current] {
+  background: var(--surface);
+  border-radius: var(--r-btn);
+}
+
+.t-agenda li[aria-current] span:last-child {
+  color: var(--accent-2);
+  font-weight: 750;
 }
 
 .t-ack[aria-disabled='true'] {
@@ -70,7 +113,7 @@
 }
 
 .t-recovery {
-  margin-top: 12px;
+  margin-bottom: 12px;
   border-radius: var(--r-btn);
   background: var(--chip);
   padding: 8px 14px;
@@ -83,9 +126,10 @@
 }
 
 .big-count {
+  align-self: end;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(3.6rem, 7vw, 6.4rem);
+  font-size: clamp(2.75rem, 5.25vw, 5.6rem);
   line-height: 0.95;
   letter-spacing: -0.04em;
 }
@@ -107,15 +151,15 @@
 }
 
 .count-line {
-  font-size: 1.2rem;
+  align-self: start;
+  font-size: clamp(.95rem, 1.45vw, 1.2rem);
   font-weight: 550;
-  margin-top: 6px;
 }
 
 .t-art {
-  width: min(78%, 300px, 30dvh);
+  width: clamp(90px, 10vw, 164px);
   height: auto;
-  margin: auto auto 0;
+  grid-area: 2 / 2 / 4;
 }
 
 .t-main {
@@ -123,7 +167,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 22px clamp(20px, 3.5vw, 48px) 24px;
+  padding: 22px clamp(20px, 2.45vw, 44px) 24px;
   background: var(--sheet);
 }
 
@@ -134,7 +178,7 @@
   flex-wrap: wrap;
   gap: 12px;
   padding-bottom: 12px;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--edge);
 }
 
 .t-title {
@@ -155,7 +199,7 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 14px;
-  border: 1.5px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 999px;
   background: var(--surface);
   cursor: pointer;
@@ -166,32 +210,71 @@
 }
 
 .code-chip:hover {
-  border-color: var(--ink);
+  background: var(--chip);
 }
 
 .t-section {
   padding: 14px 0 16px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--edge);
 }
 
 .t-section h2 {
-  font-size: clamp(1.7rem, 2.6vw, 2.4rem);
-  margin-bottom: 14px;
+  font-size: clamp(1.45rem, 2.2vw, 2.1rem);
 }
 
 .t-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  column-gap: 12px;
+  gap: 6px 12px;
+}
+
+.t-section .t-head {
+  margin-bottom: 14px;
+}
+
+.t-head .muted {
+  font-size: .88rem;
 }
 
 /* Timeline */
 
+.t-zoom {
+  display: flex;
+  margin-left: auto;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-btn);
+}
+
+.t-zoom button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  border-radius: inherit;
+  font-size: .9rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.t-zoom button:disabled {
+  color: var(--ink-2);
+  opacity: .5;
+  cursor: default;
+}
+
+.t-zoom button[aria-pressed='true'],
+.t-zoom button:enabled:hover {
+  background: var(--chip);
+}
+
 .t-scroll {
-  container-type: inline-size;
-  padding-top: 5px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
 }
 
 .t-threshold {
@@ -204,25 +287,51 @@
 }
 
 .bars {
-  display: flex;
-  align-items: flex-end;
-  height: clamp(120px, 20dvh, 190px);
-  padding-bottom: 2px;
-  border-bottom: 2px solid var(--ink);
+  position: relative;
+  display: grid;
+  grid-template-rows: 100%;
+  align-items: end;
+  height: clamp(176px, 33dvh, 360px);
+  background: linear-gradient(var(--edge) 1px, transparent 1px) 0 0 / 100% 25%;
+  border-bottom: 1px solid var(--edge);
 }
 
 .bar {
-  flex: 1;
+  margin-inline: 10%;
   position: relative;
   transform-origin: bottom;
-  min-height: 2px;
+  min-height: 3px;
   border-radius: 4px 4px 0 0;
   background: var(--bar);
 }
 
-.bar.future {
-  height: 2px;
-  background: var(--line);
+.t-future {
+  position: absolute;
+  inset: 0 0 0 auto;
+  background: color-mix(in srgb, var(--chip) 65%, transparent);
+  border-left: 1px solid var(--edge);
+}
+
+.t-level {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1.5px dashed var(--accent);
+  height: 0;
+  pointer-events: none;
+}
+
+.t-level span {
+  position: sticky;
+  right: 6px;
+  align-self: center;
+  padding: 2px 8px;
+  background: var(--sheet);
+  color: var(--accent-2);
+  border-radius: 6px;
+  font-size: .8rem;
+  font-weight: 650;
 }
 
 .bar.hot {
@@ -244,32 +353,8 @@
 }
 
 .bar.now {
-  box-shadow: 0 0 0 2px var(--sheet), 0 0 0 4px var(--ink-2);
-}
-
-.topics {
-  display: flex;
-  gap: 3px;
-  margin-top: 10px;
-}
-
-.topics span {
-  flex-basis: 0;
-  min-width: 0;
-  padding: 6px 6px;
-  border-radius: 8px;
-  background: var(--chip);
-  font-size: 0.78rem;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--ink-2);
-}
-
-.topics span.on {
-  background: var(--ink);
-  color: var(--sheet);
+  min-height: 6px;
+  box-shadow: 0 0 0 2px var(--sheet), 0 0 0 3px var(--ink-2);
 }
 
 .ticks {
@@ -289,29 +374,6 @@
 .ticks span:first-child,
 .ticks span:last-child {
   transform: none;
-}
-
-/* A partial final interval can leave two labels just one minute apart.
-   On long lectures show every 50 minutes, leaving room for the end time. */
-.ticks.partial span:nth-last-child(2):not(:first-child),
-.ticks:has(:nth-child(12)) span:not(:last-child, :nth-child(5n+1)),
-.ticks:has(:nth-child(12)) span:nth-last-child(-n+3):not(:last-child) {
-  display: none;
-}
-
-@container (width < 600px) {
-  /* A phone has space for about six labels. */
-  .ticks:has(:nth-child(7)):has(:last-child:nth-child(-n+11)) span:nth-child(even):not(:last-child),
-  .ticks:has(:nth-child(7)) span:nth-last-child(2),
-  .ticks:has(:nth-child(12)) span:nth-last-child(-n+5):not(:last-child) {
-    display: none;
-  }
-}
-
-@container (width < 315px) {
-  .ticks span:not(:first-child, :last-child) {
-    display: none;
-  }
 }
 
 /* Reasons */
@@ -366,7 +428,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 16px;
+  margin-bottom: 14px;
 }
 
 .hint {
@@ -375,7 +437,7 @@
   gap: 12px;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(1.4rem, 2.2vw, 2rem);
+  font-size: clamp(1.1rem, 1.5vw, 1.45rem);
   letter-spacing: -0.02em;
 }
 
@@ -555,7 +617,7 @@
   align-items: center;
   gap: 12px;
   padding-top: 10px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--edge);
 }
 
 .rv-explanation {
@@ -583,8 +645,8 @@
 }
 
 .rv-check[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--sheet);
+  background: var(--chip);
+  color: var(--chip-ink);
   text-decoration: none;
 }
 
@@ -620,7 +682,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
   padding-top: 14px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--edge);
 }
 
 .setup-question summary {
@@ -656,7 +718,7 @@
   min-height: 46px;
   padding: 9px 12px;
   border-radius: var(--r-btn);
-  border: 1.5px solid var(--ink-2);
+  border: 1px solid var(--edge);
   background: var(--surface);
 }
 
@@ -681,7 +743,7 @@
 .setup-simulation {
   grid-template-columns: 1fr 8rem;
   align-items: center;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--edge);
   padding-top: 16px;
 }
 
@@ -714,7 +776,7 @@
 
   .t-side {
     gap: 12px;
-    padding-block: 16px 20px;
+    padding: 16px 24px 20px;
   }
 
   .t-main {
@@ -730,7 +792,7 @@
     gap: 8px;
   }
 
-  .t-section h2 {
+  .t-section .t-head {
     margin-bottom: 10px;
   }
 
@@ -738,12 +800,71 @@
     padding-top: 8px;
   }
 
-  .t-main:has(.t-recovery) .bars {
-    height: clamp(120px, 16dvh, 150px);
+  .t-main:has(.t-suggestion) .bars {
+    height: 28dvh;
   }
 
   .t-main:has(.t-recovery) .t-section {
+    padding-block: 6px;
+  }
+
+  .t-section {
     padding-block: 10px;
+  }
+}
+
+@media (min-width: 901px) and (max-height: 800px) {
+  .bars {
+    height: clamp(180px, 30dvh, 240px);
+  }
+
+  .t-main:has(.t-suggestion) .bars {
+    height: clamp(168px, 28dvh, 220px);
+  }
+
+  .t-main:has(.t-recovery) .bars {
+    height: clamp(156px, 25dvh, 196px);
+  }
+
+  .t-title {
+    font-size: 1rem;
+  }
+
+  .t-bar-right {
+    font-size: .88rem;
+  }
+
+  .t-bar .btn.small,
+  .t-bar .code-chip {
+    padding-inline: 10px;
+  }
+
+  .t-bar,
+  .t-bar-right {
+    gap: 6px 9px;
+  }
+
+  .t-main:has(.t-recovery) {
+    gap: 0;
+    padding-block: 10px;
+  }
+
+  .t-main:has(.t-recovery) .t-suggestion {
+    margin-bottom: 6px;
+  }
+
+  .reason-bars {
+    gap: 5px;
+  }
+
+  .reason-bars li {
+    font-size: .94rem;
+  }
+
+  .t-foot,
+  .t-foot .lock-line,
+  .t-foot .demo-tag {
+    font-size: .78rem;
   }
 }
 
@@ -759,30 +880,24 @@
     padding: 18px 20px 24px;
   }
 
+  .t-agenda li {
+    padding-block: 6px;
+  }
+
   .t-now {
     display: contents;
   }
 
   .t-top,
   .t-now h1,
-  .count-line,
+  .t-agenda,
   .t-side .demo-tag,
   .t-side .block {
     grid-column: 1 / -1;
   }
 
-  .t-next,
-  .t-now h1 {
-    margin: 0;
-    justify-self: start;
-  }
-
   .big-count {
-    font-size: clamp(2.9rem, 13vw, 4rem);
-  }
-
-  .count-line {
-    margin: 0;
+    font-size: clamp(2.25rem, 11vw, 4rem);
   }
 
   .t-art {
@@ -793,17 +908,13 @@
   }
 
   .bars {
-    height: 140px;
-  }
-
-  .topics span {
-    font-size: 0.7rem;
-    padding: 5px 3px;
+    height: 182px;
   }
 
   .reason-bars li {
-    grid-template-columns: 7.5rem 1fr 3.5rem;
+    grid-template-columns: 6.5rem 1fr 3rem;
     gap: 10px;
+    font-size: .92rem;
   }
 
   .sum-main {
@@ -827,6 +938,27 @@
 }
 
 @media (max-width: 600px) {
+  .teacher,
+  .summary {
+    min-height: auto;
+  }
+
+  .t-main {
+    padding-inline: 16px;
+  }
+
+  .t-section h2 {
+    font-size: 1.3rem;
+  }
+
+  .t-head {
+    column-gap: 8px;
+  }
+
+  .t-title {
+    font-size: 1rem;
+  }
+
   .t-bar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

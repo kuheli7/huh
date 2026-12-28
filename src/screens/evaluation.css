@@ -91,7 +91,7 @@
 
 .evaluation :is(td, th) {
   padding: 12px 2px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--edge);
 }
 
 .evaluation th {
@@ -116,7 +116,7 @@
 }
 
 .evaluation td {
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--edge);
 }
 
 .evaluation-results:not(.evaluation-amendment) > table tbody tr:last-child,
@@ -186,7 +186,7 @@
 }
 
 .evaluation-misses li {
-  border-bottom: 1px solid var(--ink-2);
+  border-bottom: 1px solid var(--edge);
   padding-bottom: 6px;
 }
 
