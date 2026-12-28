@@ -88,6 +88,14 @@ describe('demo playback', () => {
     expect(teacherView(again, code, now + 2 * MS)).toMatchObject({ over: false, minute: DB.startMinute, running: true })
   })
 
+  it('keeps a tap where it was made after going back to an earlier topic', () => {
+    const s = run([[{ type: 'join', code, anonId: ME }, T0], [seek(17), T0]])
+    const tapped = reduce(s, { type: 'tap', code, anonId: ME, id: 't-1nf' }, T0).state
+    expect(studentView(tapped, code, ME, T0)?.lastTap).toMatchObject({ minute: 17, topic: '1NF' })
+    // The demo still waits at its key moment for a tap there.
+    expect(teacherView(tapped, code, T0 + 100 * MS)).toMatchObject({ holding: true, minute: DB.holdAt })
+  })
+
   it('never rewinds a real class', () => {
     const real = 'REAL'
     const s = run([

@@ -296,8 +296,9 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       if (recent) return no(state, 'already counted in this 2-minute window')
       let clock = room.clock
       let at = minute
-      if (clock.holdAt !== null) {
-        // A tap during the demo's run-up jumps to the scripted moment, so it always counts there.
+      // A tap in the short run-up to the scripted moment counts there. A tap anywhere earlier,
+      // say after the visitor went back to another topic, stays where it was made.
+      if (clock.holdAt !== null && minute >= Math.min(sc.startMinute, clock.holdAt)) {
         at = Math.max(minute, clock.holdAt)
         clock = { ...clock, holdAt: null, startMinute: at, startedAt: now + GRACE_MS, running: true }
       }
