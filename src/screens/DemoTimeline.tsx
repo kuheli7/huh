@@ -1,7 +1,7 @@
 import { ChevronsRight, Pause, Play, RotateCcw, SkipBack, ZoomIn, ZoomOut } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { StudentView, TeacherView } from '../lib/engine'
-import { clockLabel, WINDOW } from '../lib/lecture'
+import { clockLabel, topicAt, WINDOW } from '../lib/lecture'
 import { reducedMotion } from '../lib/motion'
 import { backTarget, demoSteps, SPEEDS } from './demoSteps'
 import { useDemoCommand } from './useDemoCommand'
@@ -39,6 +39,49 @@ function merged(events: { at: number; label: string; upcoming?: boolean }[]) {
 }
 
 const ZOOMS = [1, 2, 3, 4]
+
+/** A thin seek bar on the control bar, so a jump never needs a scroll down to the full timeline.
+ * Pointer only: the full timeline below is the keyboard slider. */
+function Scrubber({ v, onSeek }: { v: TeacherView; onSeek?: (minute: number) => void }) {
+  const { lecture, minute } = v
+  const { length, topics } = lecture
+  const bar = useRef<HTMLDivElement>(null)
+  const dragging = useRef(false)
+  const [ghost, setGhost] = useState<number | null>(null)
+  const last = Math.max(0, length - 1)
+  const at = (clientX: number) => {
+    const r = bar.current!.getBoundingClientRect()
+    return Math.max(0, Math.min(last, Math.round(((clientX - r.left) / r.width) * length)))
+  }
+  return (
+    <div ref={bar} className="demo-scrub" aria-hidden data-live={!!onSeek}
+      onPointerDown={(e) => {
+        if (!onSeek || e.button !== 0) return
+        dragging.current = true
+        e.currentTarget.setPointerCapture(e.pointerId)
+        setGhost(at(e.clientX))
+      }}
+      onPointerMove={(e) => setGhost(at(e.clientX))}
+      onPointerUp={(e) => {
+        if (!dragging.current) return
+        dragging.current = false
+        const to = at(e.clientX)
+        if (to !== minute || v.over) onSeek?.(to)
+      }}
+      onPointerLeave={() => { if (!dragging.current) setGhost(null) }}>
+      <div className="demo-scrub-track">
+        <div className="demo-scrub-fill" style={{ width: v.over ? '100%' : percent(minute, length) }} />
+        {topics.slice(1).map((t) => <i key={t.start} style={{ left: percent(t.start, length) }} />)}
+        {v.alertMinute !== null && v.alertMinute !== undefined && <b style={{ left: percent(v.alertMinute, length) }} />}
+      </div>
+      {ghost !== null && (
+        <span className="demo-scrub-tip" style={{ left: percent(ghost, length) }}>
+          {clockLabel(lecture, ghost)} · {topicAt(lecture, ghost).name}
+        </span>
+      )}
+    </div>
+  )
+}
 
 function Zoom({ zoom, setZoom }: { zoom: number; setZoom: (z: number) => void }) {
   const i = ZOOMS.indexOf(zoom)
@@ -197,6 +240,7 @@ export default function DemoTimeline({ student, teacher: v, onRestart }: Views &
   return (
     <section className="demo-player" aria-label="Demo player">
       <div className="demo-toolbar">
+        <Scrubber v={v} onSeek={pending ? undefined : (to) => send({ type: 'clock', code, action: 'seek', minute: to })} />
         <div className="demo-transport">
           <button type="button" className="icon-btn demo-back" disabled={pending || back === null} title={backLabel}
             aria-label={backLabel} onClick={() => back !== null && send({ type: 'clock', code, action: 'seek', minute: back })}>

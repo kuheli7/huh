@@ -108,3 +108,89 @@
 .demo-zoom + .demo-legend {
   margin-left: 18px;
 }
+
+/* The seek bar along the top of the control bar. */
+.demo-toolbar {
+  position: relative;
+}
+
+@media (width >= 900px) and (height >= 580px) {
+  .demo-toolbar {
+    position: sticky;
+  }
+}
+
+.demo-scrub {
+  position: absolute;
+  top: -7px;
+  left: 22px;
+  right: 22px;
+  height: 14px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+}
+
+.demo-scrub[data-live='true'] {
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.demo-scrub-track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  transition: height 120ms var(--settle);
+}
+
+.demo-scrub:hover .demo-scrub-track {
+  height: 8px;
+}
+
+.demo-scrub-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 300ms linear;
+}
+
+.demo-scrub-track i {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: var(--surface);
+}
+
+.demo-scrub-track b {
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  translate: -50% -50%;
+  rotate: 45deg;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+}
+
+.demo-scrub-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  translate: -50% 0;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--sheet);
+  font-size: .75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-scrub-track,
+  .demo-scrub-fill {
+    transition: none;
+  }
+}
