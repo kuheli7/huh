@@ -792,6 +792,55 @@ describe('in class, the teacher can respond', () => {
     expect(studentView(acked, 'DB4K', ME, now)!.acked).toBe(true)
   })
 
+  it('goes back to a topic that is running late, taking the taps since the change with it', () => {
+    const at = (minute: number) => T0 + minute * 60_000
+    const code = 'LATE'
+    const s = run([
+      [{ type: 'create', code, lecture: DB.lecture, simulate: false, students: 12 }, T0],
+      [{ type: 'join', code, anonId: ME }, T0],
+      [{ type: 'clock', code, action: 'play' }, T0],
+      [{ type: 'tap', code, anonId: ME, id: 't-late' }, at(31)],
+    ])
+    const view = (state: typeof s, minute: number) => teacherView(state, code, at(minute))!
+    expect(view(s, 31)).toMatchObject({ topic: { name: 'Transitive dependency' }, stayOn: 'Partial dependency' })
+    expect(studentView(s, code, ME, at(31))?.lastTap?.topic).toBe('Transitive dependency')
+    const stayed = reduce(s, { type: 'stay', code }, at(31))
+    expect(stayed).toMatchObject({ ok: true, note: 'still on Partial dependency' })
+    expect(view(stayed.state, 31).topic).toMatchObject({ name: 'Partial dependency', end: 36 })
+    expect(studentView(stayed.state, code, ME, at(31))?.lastTap?.topic).toBe('Partial dependency')
+    // It moves on again by itself, and the teacher can say it once more.
+    expect(view(stayed.state, 36)).toMatchObject({ topic: { name: 'Transitive dependency' }, stayOn: 'Partial dependency' })
+    expect(reduce(stayed.state, { type: 'stay', code }, at(36)).ok).toBe(true)
+    // Not long after the change, and never in the middle of a topic.
+    expect(view(s, 35).stayOn).toBeUndefined()
+    expect(reduce(s, { type: 'stay', code }, at(35)).ok).toBe(false)
+  })
+
+  it('never offers to go back on the first topic, after class or in a demo class', () => {
+    const real = run([
+      [{ type: 'create', code: 'LATE', lecture: DB.lecture, simulate: false, students: 12 }, T0],
+      [{ type: 'clock', code: 'LATE', action: 'play' }, T0],
+    ])
+    expect(teacherView(real, 'LATE', T0 + 60_000)?.stayOn).toBeUndefined()
+    expect(reduce(real, { type: 'stay', code: 'LATE' }, T0 + 500 * 60_000).ok).toBe(false)
+    const demo = run([[{ type: 'join', code: 'DB4K', anonId: ME }, T0], [{ type: 'clock', code: 'DB4K', action: 'seek', minute: 31 }, T0]])
+    expect(teacherView(demo, 'DB4K', T0)?.stayOn).toBeUndefined()
+    expect(reduce(demo, { type: 'stay', code: 'DB4K' }, T0).ok).toBe(false)
+  })
+
+  it('stays inside the lecture when the last topic is late to start', () => {
+    const last = DB.lecture.topics.at(-1)!
+    const at = T0 + (DB.lecture.length - 2) * 60_000
+    const s = run([
+      [{ type: 'create', code: 'LATE', lecture: { ...DB.lecture, topics: DB.lecture.topics.map((t) => t === last ? { ...t, start: DB.lecture.length - 3 } : t.end === last.start ? { ...t, end: DB.lecture.length - 3 } : t) }, simulate: false, students: 12 }, T0],
+      [{ type: 'clock', code: 'LATE', action: 'play' }, T0],
+      [{ type: 'stay', code: 'LATE' }, at],
+    ])
+    const { topics, length } = teacherView(s, 'LATE', at)!.lecture
+    expect(topics.at(-1)).toMatchObject({ start: length - 1, end: length })
+    expect(topics.every((t) => t.end > t.start)).toBe(true)
+  })
+
   it('moves to the next topic early and re-labels the minutes after it', () => {
     const { s, now } = demoWithTap()
     const moved = reduce(s, { type: 'nextTopic', code: 'DB4K' }, now + MS).state

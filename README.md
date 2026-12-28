@@ -20,7 +20,7 @@ To keep the moment private, choose **Save it just for me** instead of the button
 
 The teacher sees a rolling two-minute count and a timeline by topic. Each student counts once per window. Below three, positive counts read **A few** and the reason breakdown stays hidden. A spike triggers an alert with a suggestion based on the most common reason.
 
-When the teacher chooses **Going over it again**, students who tapped in the last few minutes see that on their phones, and a minute later get **Better now?** The teacher sees group totals for who feels better and who is still lost. **Next topic** updates the timeline if the teacher gets ahead of schedule. **Mark for recap** saves a topic even if it never triggers an alert.
+When the teacher chooses **Going over it again**, students who tapped in the last few minutes see that on their phones, and a minute later get **Better now?** The teacher sees group totals for who feels better and who is still lost. **Next topic** updates the timeline if the teacher gets ahead of schedule. If a lecture runs late, **Still on this** goes back to the topic the clock just left and takes the taps since then with it. **Mark for recap** saves a topic even if it never triggers an alert.
 
 ### 2. Get a classmate’s explanation after class
 

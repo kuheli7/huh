@@ -8,7 +8,7 @@ I tap once when a lecture loses me. The teacher sees a count. A classmate who go
 
 I get lost in lectures and don't ask. A concept often clicks only when someone explains it a different way, and by the exam I've forgotten where I got stuck.
 
-One missed example makes the next explanation harder to follow. In databases, transitive dependency builds on partial dependency, and BCNF builds on both. Miss one explanation and the next topics sit on a gap. Three weeks later I know I'm weak at normalisation, but not where it started.
+One missed example makes the next explanation harder to follow. In databases, second normal form is about partial dependency, and third normal form starts from second. Miss that one example and the next topic sits on a gap. Three weeks later I know I'm weak at normalisation, but not where it started.
 
 The demo tells that story with made-up data. At 10:23, a lecture shows a table of marks keyed by roll number and subject. The teacher says the student's name depends on only part of that key. I need both columns to find my marks. Why would I need just one to find my name?
 
@@ -18,7 +18,7 @@ Seven classmates in this simulated room of 32 have tapped in the last two minute
 
 The teacher sees counts and reasons, never names, and a hint from the most common reason: *try a different example*. They tap **Going over it again**. A minute later, the students who tapped see **Better now?**, and the teacher sees how many are still stuck.
 
-If I don't want to signal at all, **Save it just for me** keeps the moment on my side and out of every number the teacher sees.
+If I don't want to signal at all, **Save it just for me** keeps the moment out of every number the teacher sees.
 
 ## The question I come back to
 
@@ -50,7 +50,7 @@ Confusion buttons already exist: Rain Classroom, [Understoodit](https://techcrun
 
 React and TypeScript. Every tap, explanation and answer is a command to one pure function, so the hosted demo and the WebSocket server (`npm run server`) run the same engine. The demo classes live in one browser. A class you start yourself runs on a small live server, so phones and laptops can join with a code, and the teacher can open their view on their own phone with a private key. I've tested that with separate browsers, not in a real room. It keeps classes in memory, so a restart clears them, and there are no teacher accounts yet. Classmates in the demo are synthetic and labelled. I used AI tools for the felt artwork and for the video's synthetic voice.
 
-A tap carries a random ID, never a name, and any count of lost students under 3 reads **A few**. That makes Huh name-free, not anonymous: in a small room, timing or wording can still give someone away. Photos and voice notes reach classmates only after the teacher verifies them.
+A tap carries a random ID, never a name, and any count of lost students under 3 reads **A few**. That makes Huh name-free, not anonymous: in a small room, timing or wording can still give someone away. In the demo classes, photos and voice notes reach classmates only after the teacher verifies them. Live classes take text only for now.
 
 Before class the teacher enters the topics and the exam date. During class they glance at the count, or turn on a notification for when the alert fires behind their slides. Explanations reach students without waiting for the teacher, so verifying them is optional, and so is writing questions. With no question at all, the moment comes back as a prompt: what was the key idea?
 

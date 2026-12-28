@@ -6,7 +6,7 @@ Invite 6 to 10 students and 1 or 2 teachers or teaching assistants. Run one sess
 
 ## Before each session
 
-Open [the live site](https://kuheli7.github.io/huh/) in a fresh private browser session. Use a laptop for the side-by-side demo. Give the participant the class code **DB4K**. Use synthetic examples and keep the same tab open until the end. The hosted demo shares state within the browser profile. Close all private windows between sessions on the study device.
+Open [the live site](https://kuheli7.github.io/huh/) in a fresh private browser session. Use a laptop with two windows, [the student's screen](https://kuheli7.github.io/huh/#/join) and [the teacher's screen](https://kuheli7.github.io/huh/#/teacher?code=DB4K). Don't use the side-by-side demo page for the tasks: its **What's happening** panel tells people what to press. Give the participant the class code **DB4K**. Use synthetic examples and keep the same tab open until the end. The hosted demo shares state within the browser profile. Close all private windows between sessions on the study device.
 
 Check that the deployed version offers the feedback and revision tasks. If a feature is missing, mark it unavailable. Do not count that as a participant failure. Use a timer and the table below. Give each participant a code and omit names, class details and identifiable text.
 
@@ -31,7 +31,7 @@ For teachers or TAs, ask about the last time students lost the thread. What did 
 
 Read one goal at a time. Ask the participant to think aloud. Avoid pointing, naming controls or demonstrating a path. After 45 seconds stuck, ask what they expected to find. Record any help, then set up the next task. Let them choose to do nothing.
 
-Use the side-by-side room on the same device. The facilitator plays the other role and manages the clock. If necessary, open the [demo directly](https://kuheli7.github.io/huh/#/demo?code=DB4K) after recording the first attempt. Wait for 10:23. Pause just after the student signals, then resume for simulated replies. End class after the live tasks. Advance three weeks only after the explanation task.
+Use the two windows on the same device. The facilitator plays the other role and manages the clock. Wait for 10:23. Pause just after the student signals, then resume for simulated replies. End class after the live tasks. Advance three weeks only after the explanation task.
 
 ### Student route
 
