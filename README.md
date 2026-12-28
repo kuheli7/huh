@@ -8,7 +8,7 @@ Huh is a silent, name-free “I’m lost” button for college lectures that sav
 
 A student can lose the thread of an example before they know what question to ask. If they stay quiet, the teacher moves on and the next idea builds on a gap. The teacher may first see that gap when marking the exam.
 
-Students often stay quiet to avoid looking less able, and live confusion meters already exist for that. What they lack is the second half: the moment is gone once the lecture ends. In Huh, the same tap that tells the teacher when to pause saves the student a place to start revising, and brings it back before the exam as a question: being tested beats rereading, and spread-out revision beats cramming. Sources: [docs/research.md](docs/research.md).
+Students often stay quiet to avoid looking less able, and live confusion meters already exist for that. What they lack is the second half: the moment is gone once the lecture ends. In Huh, the same tap that tells the teacher when to pause saves the student a place to start revising, and brings it back as a practice question while they revise: being tested beats rereading, and spread-out revision beats cramming. Sources: [docs/research.md](docs/research.md).
 
 ## What it does
 

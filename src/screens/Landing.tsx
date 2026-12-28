@@ -80,7 +80,7 @@ export default function Landing() {
           <div className="landing-copy">
             <h1>Wait, what was that?</h1>
             <p>Tap once when you're lost. Your name stays private.</p>
-            <p className="landing-revision">The tap tells your teacher now, and comes back as a question before your exam.</p>
+            <p className="landing-revision">Your teacher sees the tap in class. Later, it comes back to you as a practice question.</p>
             <div className="landing-actions">
               <a className="btn" href="#/demo">Try the full demo</a>
               <a className="link" href="#/join">Join a class</a>
@@ -138,7 +138,7 @@ export default function Landing() {
                   </div>
                 )}
               </div>
-              <h3>It comes back as a question</h3>
+              <h3>It comes back as practice</h3>
             </div>
           </div>
         </section>

@@ -2,7 +2,7 @@
 
 [Try the demo](https://kuheli7.github.io/huh/#/demo?code=DB4K) · [View the code](https://github.com/kuheli7/huh)
 
-The same tap that tells a lecturer I'm lost becomes a question I answer before the exam.
+The same tap that tells a lecturer I'm lost comes back to me weeks later as a practice question, while I revise.
 
 ## Where I lose the thread
 
@@ -28,7 +28,7 @@ Three weeks later, Huh asks about a new table: an order_items table keyed by (or
 
 Students hide confusion so they don't look less able. In a study of 1,092 sixth-graders, students avoided asking for help to "deflect attention from low ability", and did so less where teachers stressed understanding over right answers ([Turner et al., 2002](https://www.apa.org/news/press/releases/2002/03/math-avoidance)). That was a school study. My sessions below check whether it holds in college lectures.
 
-Bringing the moment back as a question, not a reread, follows two findings. A week after studying, students who had been tested remembered 61% of a passage, against 40% for those who reread it, and the rereaders felt more sure ([Roediger and Karpicke, 2006](https://source.washu.edu/2006/03/repeated-testtaking-better-for-retention-than-repeated-studying/)). A review of 317 experiments found that the best gap between study sessions grows with how long you need to remember ([Cepeda et al., 2006](https://www.yorku.ca/ncepeda/publications/CPVWR2006.html)). So a moment returns 3 days after the lecture, 3 weeks after, and 2 days before the exam.
+Bringing the moment back as a practice question, not a reread, follows two findings. A week after studying, students who had been tested remembered 61% of a passage, against 40% for those who reread it, and the rereaders felt more sure ([Roediger and Karpicke, 2006](https://source.washu.edu/2006/03/repeated-testtaking-better-for-retention-than-repeated-studying/)). A review of 317 experiments found that the best gap between study sessions grows with how long you need to remember ([Cepeda et al., 2006](https://www.yorku.ca/ncepeda/publications/CPVWR2006.html)). So a moment returns 3 days after the lecture, 3 weeks after, and 2 days before the exam.
 
 Live confusion meters already exist: [Understoodit](https://techcrunch.com/2012/05/02/understoodit-lets-students-voice-their-confusion-without-having-to-raise-their-hands/amp/) in 2012, and UMass Lowell's [Comprehension Clicker](https://www.uml.edu/News/stories/2026/comprehension-clicker.aspx) this year. Neither says it keeps the moment for the student. Huh's bet is that the moment you got lost is a good place to start revising. [Sources](https://github.com/kuheli7/huh/blob/main/docs/research.md)
 
