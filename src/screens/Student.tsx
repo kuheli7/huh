@@ -758,15 +758,16 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
             placeholder="Explain it in your words"
             readOnly={busy === 'sending'}
             aria-invalid={!!error}
-            aria-describedby="explanation-count"
+            aria-describedby="explanation-count explanation-short"
           />
+          <span className="muted student-counter" id="explanation-count">{text.length}/160</span>
           <div className="ex-tools" role="group" aria-label="Attachments">
             <button type="button" className="ex-add" disabled={locked || full} aria-expanded={adding} aria-controls="ex-choices"
               aria-label="Add a photo or file" onClick={() => setAdding(!adding)}>
               <Plus size={24} aria-hidden />
             </button>
-            <span className="muted student-counter" id="explanation-count">
-              {text && text.trim().length < minimum ? `At least ${minimum} characters` : `${text.length}/160`}
+            <span className="muted ex-short" id="explanation-short">
+              {text && text.trim().length < minimum ? `At least ${minimum} characters` : ''}
             </span>
             {busy === 'recording' ? (
               <button type="button" className="media-stop" onClick={() => stop.current?.()}>

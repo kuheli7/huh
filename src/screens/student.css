@@ -423,6 +423,7 @@
 }
 
 .ex-box {
+  position: relative;
   scroll-margin-top: 64px;
   border: 1px solid var(--field-edge);
   border-radius: 16px;
@@ -437,7 +438,10 @@
 .ex-box textarea {
   display: block;
   width: 100%;
-  padding: 16px 16px 4px;
+  min-height: 128px;
+  /* The right side stays clear for the count. The box grows with a long answer. */
+  padding: 16px 80px 4px 16px;
+  field-sizing: content;
   border: 0;
   border-radius: inherit;
   background: none;
@@ -481,9 +485,16 @@
   cursor: not-allowed;
 }
 
-.ex-tools .student-counter {
-  align-self: center;
-  margin-left: auto;
+.ex-box .student-counter {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  pointer-events: none;
+}
+
+.ex-short {
+  margin-inline: auto;
+  font-size: 0.85rem;
 }
 
 .ex-tools .ex-add {
