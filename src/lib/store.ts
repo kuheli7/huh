@@ -117,6 +117,7 @@ function describe(cmd: Command, r: Result): string {
     recap: 'POST /recap',
     ack: 'POST /ack',
     nextTopic: 'POST /next-topic',
+    stay: 'POST /stay',
     create: 'POST /lecture',
   }
   return `${path[cmd.type]} ${cmd.code ?? ''} from ${who}: ${r.ok ? r.note : `refused, ${r.note}`}`

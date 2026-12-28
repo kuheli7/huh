@@ -251,13 +251,25 @@ export type Command =
   | { type: 'recap'; code: string }
   | { type: 'ack'; code: string }
   | { type: 'nextTopic'; code: string }
+  | { type: 'stay'; code: string }
   | { type: 'create'; code: string; lecture: Lecture; simulate: boolean; students: number }
 
 /** The server binds a role on the socket's first watch and checks the room for each command. The local demo trusts the tab. */
 export const TEACHER_ANSWER_MAX = 240
 export const MAX_LIMIT = 400
 
-export const TEACHER_COMMANDS = new Set<Command['type']>(['clock', 'restart', 'day', 'mark', 'hide', 'check', 'teach', 'limit', 'recap', 'ack', 'nextTopic'])
+export const TEACHER_COMMANDS = new Set<Command['type']>(['clock', 'restart', 'day', 'mark', 'hide', 'check', 'teach', 'limit', 'recap', 'ack', 'nextTopic', 'stay'])
+
+/** Minutes a late lecture gets when the teacher says they're still on a topic, and how long after the change they can say so. */
+export const STAY = 5
+
+/** The topic the clock just moved past, if the teacher can still say they're on it. Demo classes keep their script. */
+function justLeft(sc: Scenario, lecture: Lecture, minute: number): { from: Topic; to: Topic } | undefined {
+  if (SCENARIOS[sc.code]) return undefined
+  const i = lecture.topics.findIndex((t) => minute >= t.start && minute < t.end)
+  if (i < 1 || minute - lecture.topics[i].start >= STAY || minute + 1 >= lecture.length) return undefined
+  return { from: lecture.topics[i - 1], to: lecture.topics[i] }
+}
 
 /** A demo class as it was at minute m: everything recorded later is undone, and the
  * scripted wait for the visitor's tap comes back if it lies ahead again. */
@@ -556,6 +568,16 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       if (minute <= lecture.topics[i].start) return no(state, 'this topic just started')
       return put({ ...room, topicStarts: { ...room.topicStarts, [next.name]: minute } }, `moved on to ${next.name}`)
     }
+
+    case 'stay': {
+      const moved = over ? undefined : justLeft(sc, lecture, minute)
+      if (!moved) return no(state, 'no topic to go back to')
+      const { from, to } = moved
+      // Taps since the clock moved on were about the topic the class was really on.
+      const taps = room.taps.map((t) => (t.minute >= to.start && t.topic === to.name ? { ...t, topic: from.name } : t))
+      const start = Math.min(minute + STAY, lecture.length - 1)
+      return put({ ...room, taps, topicStarts: { ...room.topicStarts, [to.name]: start } }, `still on ${from.name}`)
+    }
   }
 }
 
@@ -676,6 +698,8 @@ export interface TeacherView extends Base {
   /** The limit Huh would use for this class, and whether the teacher set their own instead. */
   suggested: number
   ownLimit: boolean
+  /** The topic the clock just moved past, while the teacher can still say the class is on it. */
+  stayOn?: string
   reasons: ReasonCount | null
   suggestion: string | null
   acked: boolean
@@ -782,6 +806,7 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
     threshold: limit ?? suggested,
     suggested,
     ownLimit: limit !== null,
+    stayOn: b.over ? undefined : justLeft(sc, b.lecture, b.minute)?.from.name,
     reasons: rawReasons && (Object.fromEntries(Object.entries(rawReasons).map(([k, n]) => [k, few(n)])) as ReasonCount),
     suggestion: !b.over && alerts[upTo] ? suggestion(reasonsIn(taps, b.minute)) : null,
     acked: room.acks.some((m) => b.minute - m <= 3),

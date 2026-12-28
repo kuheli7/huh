@@ -94,6 +94,7 @@ function validCommand(c: unknown): c is Command {
     case 'recap':
     case 'ack':
     case 'nextTopic':
+    case 'stay':
       return fields()
     case 'create':
       return fields('lecture', 'simulate', 'students') && validLecture(c.lecture) &&

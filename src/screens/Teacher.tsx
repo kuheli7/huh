@@ -429,7 +429,12 @@ export function TeacherLive() {
                 <li key={start} aria-current={status === 'Now' ? 'step' : undefined}>
                   <span>{clockLabel(lecture, start)}</span>
                   {name}
-                  <span>{status}</span>
+                  {name === v.stayOn
+                    ? <button type="button" className="link" onClick={(e) => {
+                      e.currentTarget.closest('section')?.querySelector<HTMLElement>('.t-next')?.focus()
+                      send({ type: 'stay', code })
+                    }}>Still on this</button>
+                    : <span>{status}</span>}
                 </li>
               )
             })}
