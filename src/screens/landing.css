@@ -361,110 +361,10 @@ html[data-theme='dark'] .landing-art {
   font-size: clamp(44px, 6vw, 82px);
 }
 
-.landing-how,
 .landing-classes {
   align-content: center;
   text-align: center;
   gap: clamp(56px, 6vw, 88px);
-}
-
-.landing-steps {
-  display: grid;
-  grid-template-columns: 0.85fr 1fr 1.1fr;
-  gap: clamp(24px, 3vw, 40px);
-}
-
-.landing-steps > div {
-  display: grid;
-  grid-template-rows: subgrid;
-  grid-row: span 2;
-  justify-items: center;
-}
-
-.landing-steps h3 {
-  font-size: clamp(26px, 3vw, 40px);
-}
-
-.landing-phone {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 162px;
-  aspect-ratio: 1 / 1.95;
-  background: var(--surface);
-  border: 7px solid var(--ink);
-  border-radius: 30px;
-  box-shadow: var(--shadow);
-}
-
-.landing-phone::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  width: 44%;
-  height: 12px;
-  border-radius: 0 0 10px 10px;
-  background: var(--ink);
-}
-
-.landing-example {
-  position: relative;
-  align-self: end;
-  width: 100%;
-  min-height: clamp(184px, 16vw, 222px);
-  padding: clamp(18px, 2vw, 28px);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 22px;
-  text-align: left;
-  font-size: clamp(19px, 2vw, 28px);
-  line-height: 1.2;
-  font-weight: 550;
-  letter-spacing: -0.015em;
-}
-
-.landing-example .chip {
-  font-size: 0.8em;
-  padding: 0.25em 0.8em;
-}
-
-.landing-example > p {
-  max-width: 11em;
-  text-wrap: balance;
-}
-
-.landing-example strong {
-  display: block;
-  font-size: 1.2em;
-  font-weight: 800;
-  margin-bottom: 0.25em;
-}
-
-.landing-example img {
-  width: 150px;
-  position: absolute;
-  right: 5%;
-  bottom: 100%;
-}
-
-.landing-answers {
-  display: flex;
-  gap: 12px;
-  width: 100%;
-}
-
-.landing-answers .btn {
-  flex: 1;
-  min-height: clamp(44px, 4vw, 52px);
-  padding: 0 6px;
-  font-size: clamp(17px, 1.65vw, 23px);
-}
-
-.landing-phone .bell,
-.landing-answers .btn {
-  pointer-events: none;
 }
 
 .landing-scenarios {
@@ -669,32 +569,9 @@ html[data-theme='dark'] .landing-art {
     font-size: clamp(20px, 5.8vw, 29px);
   }
 
-  .landing-scenarios,
-  .landing-steps {
+  .landing-scenarios {
     grid-template-columns: minmax(0, 400px);
     justify-content: center;
-  }
-
-  .landing-steps {
-    gap: 60px;
-  }
-
-  .landing-steps > div {
-    grid-template-rows: auto auto;
-    gap: 20px;
-  }
-
-  .landing-steps > div:last-child {
-    padding-top: 94px;
-  }
-
-  .landing-example {
-    font-size: 23px;
-    padding: 22px;
-  }
-
-  .landing-steps h3 {
-    font-size: 32px;
   }
 
   .landing-footer {
@@ -763,16 +640,4 @@ html[data-theme='dark'] .landing-art {
   .landing-actions .btn {
     padding-inline: 0.65em;
   }
-}
-
-.landing-when {
-  display: block;
-  font-size: 0.8em;
-  color: var(--ink-2);
-  margin-bottom: 0.2em;
-}
-
-.landing-example .landing-question {
-  max-width: 16em;
-  font-size: 0.95em;
 }

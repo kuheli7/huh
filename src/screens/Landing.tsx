@@ -2,9 +2,10 @@ import { ArrowRight, CirclePlay } from 'lucide-react'
 import { useState } from 'react'
 import { Art, Bell, Logo, RollingCount, ThemeToggle } from '../components/ui'
 import { initialEngine, reduce, teacherView } from '../lib/engine'
-import { clockLabel, perMinute, questionsFor } from '../lib/lecture'
+import { clockLabel, perMinute } from '../lib/lecture'
 import { ALERT_DEMOS, SCENARIOS } from '../lib/scenarios'
 import { DemoClassSize } from './DemoBar'
+import HowItWorks from './HowItWorks'
 import '@fontsource/caveat/latin-700.css'
 import './landing.css'
 
@@ -21,9 +22,6 @@ function lecturePreview() {
 }
 
 const { before, preview } = lecturePreview()
-const explanation = preview.revisit[0].explanations[0]
-const checkTopic = SCENARIOS.DB4K.lecture.topics.find((t) => t.name === 'Partial dependency')
-const [check] = questionsFor(checkTopic?.check)
 const taps = preview.bars.map(({ count }) => count === 'few' ? 1 : count)
 const peak = Math.max(...taps)
 
@@ -142,42 +140,7 @@ export default function Landing() {
           <ClassStrip sample={sample} />
         </section>
 
-        <section id="how" className="landing-how">
-          <h2>How it works</h2>
-          <div className="landing-steps">
-            <div>
-              <div className="landing-phone">
-                <span className="bell small" aria-hidden="true"><span>I'm lost</span></span>
-              </div>
-              <h3>Tap when lost</h3>
-            </div>
-            <div>
-              <div className="card landing-example">
-                <p>{explanation.text}</p>
-                <span className="chip">Helped {explanation.helped}</span>
-              </div>
-              <h3>A classmate explains</h3>
-            </div>
-            <div>
-              <div className="card landing-example">
-                <Art name="mascot-peek" width={640} height={400} />
-                <div>
-                  <span className="landing-when">3 weeks later</span>
-                  <strong>{checkTopic?.name}</strong>
-                  <p className="landing-question">Key: (order_id, product_id). Which column needs only part of it?</p>
-                </div>
-                {check && (
-                  <div className="landing-answers">
-                    {check.options.slice(0, 2).map((option) => (
-                      <span key={option} className="btn ghost">{option}</span>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <h3>It comes back as practice</h3>
-            </div>
-          </div>
-        </section>
+        <HowItWorks />
 
         <section className="landing-classes">
           <h2>One button, any size of class</h2>
