@@ -1,32 +1,28 @@
-# Huh demo · about 1:40
+# Huh demo · about 1:50
 
-Record [DB4K](https://kuheli7.github.io/huh/#/demo?code=DB4K) in one fresh browser profile with one visitor. Use 2 or 5 seconds per lecture minute so the teacher’s acknowledgement stays visible. Keep **Demo data** visible. Classmates, replies and evaluation data are simulated.
+For someone who has never heard of Huh. Classmates, replies and evaluation data are simulated; keep **Demo data** visible.
 
-| # | On screen | Narration |
-| --- | --- | --- |
-| 1 | Landing hero ("Wait, what was that?"). Press the bell: the teacher's strip rolls from 7 to 8 of 32 and a red bar rises. | By the time I can put my confusion into words, the class has moved on. |
-| 2 | Open on the marks table from the phone if available. Choose Try the demo. Join DB4K on the phone to start the clock. Show 10:20, 10:21 and 10:22 on the player and phone. The count starts at A few and reaches 7 of 32 at 10:23. | Ten twenty, databases. Roll number and subject together are the key. So why does my name need only part of it? A few classmates are already lost. |
-| 3 | At 10:23 the demo waits. Tap I'm lost. The message flies across, the count rolls to 8, the alert and hint appear. Zoom on the timeline: the red bar meets the alert line. Show Save it just for me on the saved screen. | I tap. That makes eight in two minutes, four times this class's usual level, so the alert fires. My moment is saved. |
-| 4 | Pick The example. On the teacher screen, press Going over it again. Hold on the phone acknowledgement. | I add why: the example. My teacher sees counts and reasons, never names, and goes over it again. |
-| 5 | A minute later the phone shows Better now?; answer Yes. The teacher's line updates: asked the 11 who tapped in the last 6 minutes. | A minute later my phone asks: better now? The teacher sees how many feel clearer and how many are still stuck. |
-| 6 | Title card "After class". Next: End class. Teacher summary: the side panel (got lost at least once, topics to revisit, explanations to tick). Show Partial dependency and tick the roll-number explanation. On the phone, My moments shows it with the marks-table photo and the teacher's tick. Hold the photo for at least two seconds. | After class, my moment is waiting, with a classmate's explanation and a photo of the marks table, checked by my teacher. |
-| 7 | Title card "Three weeks later". Next: 3 weeks later. Show the closed explanations and Show them now. Open the due question. | Three weeks later, I'm revising. Huh brings the moment back as a practice question about a table I haven't seen. |
-| 8 | Pick quantity: Not quite, with a why. Try again, pick product_name and show “That’s right.” Show the teacher’s first-try total. | I pick quantity. Wrong: it needs both. Product name needs only the product. Only my first try counts for the class. |
-| 9 | Switch to Statistics (CALM). Tap once on Median. Show A few and no alert. End class. Show Median under Explained without an alert. Show the explanation and Suggested practice question. Tick Correct for both. Show the question on the phone. | And when I'm the only one lost? No alert. But a classmate explains it and suggests a question. One tick from my teacher, and that question comes back to me. |
-| 10 | Show the three rules on Evaluation, then recall by class size. Hold briefly on How it’s built. Return to the private link on the saved screen. | Every tap is one command to one small engine, in the browser or on a server. In eleven thousand simulated lectures, the alert caught about a third of the hard topics. So a tap is also a bookmark, and it can stay private. |
-| 11 | Show “Next” / “5 students and 1 teacher, one to one” / “Then four weeks in two sections of one course”. Close with the logo and kuheli7.github.io/huh. | All of this is simulated so far. Next, real students and a real lecturer. Even when the room stays quiet, I'll know where to start. |
+Look: phone and teacher's screen side by side almost all the time, both labelled. A ring marks what to look at instead of a tight crop. A large step title stays on screen during each step. No database theory.
+
+| # | Step title | On screen | Narration |
+| --- | --- | --- | --- |
+| 1 | | Home page mascot, then the bell | You're in a lecture. The teacher is explaining something, and you're completely lost. You want to raise your hand, but you just can't. And by the time the exam comes, you've forgotten where you even got stuck. |
+| 2 | Huh: a quiet "I'm lost" button | The phone with the button, large | That's what Huh is for. One quiet button that says: I'm lost. |
+| 3 | 1. You tap | Both screens. Ring on the button, then the tap | On my phone, I just press it. My teacher's screen updates right away, but my name is never sent. |
+| 4 | 2. Your teacher sees how many | Both screens. Ring on 8 of 32, then on the alert and hint | All my teacher sees is a number. Right now, eight out of thirty-two of us are lost. When that many students are struggling, Huh sends an alert, so my teacher can stop, and explain that part again. |
+| 5 | 2. Your teacher sees how many | Going over it again, Better now?, then the reply totals | A minute later, my phone asks: better now? And my teacher can see how many of us are still stuck. |
+| 6 | 3. A classmate explains | Teacher ticks an explanation, then it shows on the phone | After class, a classmate who got it writes a short explanation. My teacher checks it, and it's saved right next to the moment I got lost. |
+| 7 | 4. It comes back before the exam | Practice question, wrong answer with the reason, then right | Then, three weeks later, before the exam, that moment comes back as a question. I get it wrong. I see why. I try again. And now I know exactly what to revise. |
+| 8 | Only you are lost? | The quiet class: no alert, explanation, question | But what if I'm the only one lost? No alert goes off. I can still get a classmate's explanation, and a question to practise. |
+| 9 | Does the alert work? | Evaluation result, then the engine diagram | Behind all this is one small engine. It runs in the browser, or on a live server. I tested its alert on over eleven thousand simulated lectures. In a class this size, it caught about one in four hard topics. That's why every tap is saved, alert or not. |
+| 10 | Next | Plan card | The class you just saw is simulated. Next, I want to try this with real students, and a real teacher. |
+| 11 | | Logo and link | So the next time a lecture loses you, don't stay stuck. Just tap. Huh. |
 
 ## Facts behind the lines
 
-- Joining DB4K starts the clock at 10:20. It waits at 10:23 for the visitor’s tap. The marks table is a photo attached to a classmate’s explanation.
-- "That makes eight": at 10:23, 7 seeded students are lost; the visitor's tap makes 8, which meets the threshold of 8.
-- "Four times this class's usual level": the alert needs at least 4 students, 5% of the room and 4 times the median 2-minute count so far (src/lib/lecture.ts).
-- "Counts and reasons, never names": the teacher view is built without ids; counts under 3 are sent as "A few" (src/lib/engine.ts).
-- "The 11 who tapped in the last 6 minutes": "Better now?" goes to everyone who tapped in the 6 minutes before the teacher's response.
-- "Only my first try counts": the teacher's line counts each student's first answer separately from the latest one.
-- In CALM, one tap on Median shows “A few” and raises no alert. A classmate explains the topic and suggests a question. The teacher’s **Correct** tick approves both.
-- Each tap sends one command to the same engine in the browser demo and on the WebSocket server.
-- **Save it just for me** keeps the tap out of all counts, alerts, explanation requests and practice totals.
-- The alert caught 36.8% of planted hard topics in 11,520 simulated lectures. Recall was 24.7% at 32 students and 1.5% at 12. See [evaluation results](evaluation-results.md).
-- All class data is simulated. The one-to-one sessions and the four-week study are planned.
-- The due question uses an order_items table. Explanations stay closed until the student tries the question or selects **Show them now**.
+- "Eight out of thirty-two of us": at 10:23 in DB4K, 7 simulated students have tapped in the last two minutes; the visitor's tap makes 8 and sets off the alert.
+- "When that many students are struggling": the alert needs at least 4 students, 5% of the room and 4 times the class's usual two-minute count.
+- "My name is never sent": a tap carries a random ID. Counts of lost students under 3 read "A few".
+- "The only one lost?": in CALM, a classmate's explanation and suggested question are used once the teacher ticks **Correct**.
+- "About one in four": 24.7% of planted hard topics in simulated classes of 32, the demo's size; 36.8% across all sizes, 11,520 lectures. See [evaluation results](evaluation-results.md).
+- "Next, I want to try this": no real sessions are claimed. If some happen first, add their real numbers.
