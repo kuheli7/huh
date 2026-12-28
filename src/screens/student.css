@@ -566,52 +566,167 @@
   font-weight: 650;
 }
 
-.student-meta {
+.sheet:has(.moment-list, .moment-detail, .earlier-review) {
+  padding-top: 16px;
+}
+
+.moment-heading,
+.due,
+.moment-meta,
+.moment-hints {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.moment-art {
+  width: 86px;
+  height: auto;
+}
+
+.moment-heading p,
+.moment-detail h1 + p {
+  margin-top: 6px;
+}
+
+.moment-list > section > h2,
+.moment-detail h2 {
+  font-size: 1.08rem;
+  margin-bottom: 10px;
+}
+
+.moment-list > section + section {
+  margin-top: 6px;
+}
+
+.moment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
+  align-items: center;
+  padding: 13px 14px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  border: 1px solid var(--edge, color-mix(in srgb, var(--ink) 16%, transparent));
+  border-radius: 16px;
+  scroll-margin-bottom: 76px;
+}
+
+.moment + .moment {
+  margin-top: 10px;
+}
+
+.moment:hover,
+.moment:focus-visible {
+  background: var(--chip);
+}
+
+.moment .h3 {
+  font-size: 1.15rem;
+  line-height: 1.15;
+  letter-spacing: -.018em;
+}
+
+.moment-arrow {
+  grid-area: 2 / 2;
+  color: var(--ink-2);
+}
+
+.moment-meta,
+.moment-hints {
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  color: var(--ink-2);
+  font-size: .8rem;
+  font-weight: 550;
+}
+
+.moment-hints {
+  justify-content: start;
+  gap: 6px 10px;
+}
+
+.moment-meta span,
+.moment-hints span,
+.student-checked,
+.moment-back {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.practice-due,
+.moment-new {
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 2px 7px;
+}
+
+.practice-due {
+  background: var(--chip);
+  color: var(--chip-ink);
+}
+
+.moment-new {
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+
+.moment-back {
+  min-height: 44px;
+  align-self: start;
+  gap: 6px;
+  text-decoration: none;
+  font-weight: 650;
+}
+
+.moment-back:hover {
+  text-decoration: underline;
+}
+
+.moment-detail > .link {
+  align-self: start;
+}
+
+.moment-detail {
+  gap: 12px;
+}
+
+.moment-detail .expl p {
+  font-size: 1rem;
+}
+
+.moment-detail .expl {
+  padding-block: 12px;
 }
 
 .student-checked {
   justify-self: start;
-  gap: 6px;
-  font-size: 0.85rem;
-}
-
-.due {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: 18px;
-  background: var(--chip);
-}
-
-.moment {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.moment-details summary {
-  padding-block: 10px;
-  min-height: 44px;
-  cursor: pointer;
+  color: var(--ink-2);
+  font-size: .85rem;
   font-weight: 600;
 }
 
-.moment-details > * + * {
-  margin-top: 10px;
+.due {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--chip);
+}
+
+.due .btn {
+  min-height: 44px;
+  padding-inline: 14px;
+  font-size: 1rem;
+  flex: none;
 }
 
 .expl {
   display: grid;
   gap: 10px;
   padding-top: 12px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--edge, color-mix(in srgb, var(--ink) 16%, transparent));
 }
 
 .expl p {
@@ -643,19 +758,6 @@
   gap: 10px;
 }
 
-.empty {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding: 12px 0;
-  text-align: center;
-}
-
-.empty-art {
-  width: 150px;
-  height: auto;
-}
-
 /* ---------- Makes sense now? ---------- */
 
 .review {
@@ -677,7 +779,9 @@
   scroll-margin-block: 12px calc(76px + env(safe-area-inset-bottom));
 }
 
-.check-option {
+.btn.ghost.check-option {
+  box-shadow: none;
+  border: 1px solid var(--edge, color-mix(in srgb, var(--ink) 16%, transparent));
   padding: 8px 14px;
   font-size: 1rem;
 }

@@ -1,8 +1,11 @@
 import {
+  ArrowLeft,
+  BadgeCheck,
   BellRing,
   BookOpen,
   Bookmark,
   Check,
+  ChevronRight,
   FileText,
   Gauge,
   ImagePlus,
@@ -19,12 +22,12 @@ import {
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Art, Bell, Logo, ThemeToggle } from '../components/ui'
-import type { Command, ExplanationView, StudentMomentView, StudentView } from '../lib/engine'
-import { MEDIA_COUNT, MEDIA_TYPES, REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, type Media, type Reason } from '../lib/lecture'
+import type { Command, EarlierMomentView, ExplanationView, StudentMomentView, StudentView } from '../lib/engine'
+import { MEDIA_COUNT, MEDIA_TYPES, REASONS, REASON_LABEL, WINDOW, agoLabel, clockLabel, dateLabel, daysBetween, type Media, type Reason } from '../lib/lecture'
 import { deleteMedia, getMediaUrl, prepareFile, recordVoice, releaseMediaUrl, saveMedia, type Draft } from '../lib/media'
 import { changeView } from '../lib/motion'
 import { setNote, useNote, useRecall } from '../lib/notes'
-import { DEFAULT_CODE } from '../lib/scenarios'
+import { DEFAULT_CODE, SCENARIOS } from '../lib/scenarios'
 import {
   codeExists,
   dispatch,
@@ -87,9 +90,16 @@ function ErrorLine({ error }: { error: string }) {
 }
 
 // A link may specify a different class from the one saved in this tab.
-function studentHref(path: string) {
+function studentHref(path: string, topic?: string) {
   const code = routeCode()
-  return code ? `#/${path}?code=${encodeURIComponent(code)}` : `#/${path}`
+  const query = new URLSearchParams()
+  if (code) query.set('code', code)
+  if (topic) query.set('topic', topic)
+  return query.size ? `#/${path}?${query}` : `#/${path}`
+}
+
+function selectedTopic() {
+  return new URLSearchParams(window.location.hash?.split('?')[1]).get('topic')
 }
 
 function Shell({
@@ -763,112 +773,212 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
   )
 }
 
-// ---------- My lost moments ----------
+// ---------- My moments ----------
+
+type ListedMoment = StudentMomentView | EarlierMomentView
+
+function topicName(m: ListedMoment) {
+  return 'date' in m ? m.topic : m.topic.name
+}
+
+function when(v: StudentView, m: ListedMoment) {
+  return 'date' in m
+    ? dateLabel(v.lecture, daysBetween(v.lecture.date, m.date))
+    : `${agoLabel(v.day)} · ${clockLabel(v.lecture, m.minute)}`
+}
+
+// Only ids and choices live on this device. Never cache explanation text or attachments.
+function readProgress(v: StudentView, m: EarlierMomentView): number[] {
+  try {
+    const data = JSON.parse(localStorage.getItem(practiceKey(v, m)) ?? '[]')
+    return Array.isArray(data) && data.every((i) => Number.isInteger(i) && m.check.options[i]) ? data : []
+  } catch {
+    return []
+  }
+}
+
+function saveProgress(key: string, attempts: number[]) {
+  try {
+    localStorage.setItem(key, JSON.stringify(attempts))
+  } catch {
+    // Practice still works in memory with storage disabled.
+  }
+}
+
+function practiceKey(v: StudentView, m: EarlierMomentView) {
+  return `huh:practice:${v.code}:${v.me}:${m.date}`
+}
+
+function seenKey(v: StudentView, id: string) {
+  return `huh:opened:${v.code}:${v.me}:${id}`
+}
+
+function useOpened(key?: string) {
+  useEffect(() => {
+    if (!key) return
+    try {
+      localStorage.setItem(key, '1')
+    } catch {
+      // Storage may be unavailable.
+    }
+  }, [key])
+}
+
+function answeredEarlier(v: StudentView, m: EarlierMomentView) {
+  return m.answered || readProgress(v, m).length > 0
+}
+
+function hasNew(v: StudentView, m: ListedMoment) {
+  try {
+    return 'date' in m
+      ? !m.answered && !localStorage.getItem(seenKey(v, m.date))
+      : m.explanations.some((e) => !localStorage.getItem(seenKey(v, e.id)))
+  } catch {
+    return false
+  }
+}
 
 export function Moments() {
-  const code = myCode()
-  const v = useStudentView(code)
+  const v = useStudentView(myCode())
   if (!v?.isJoined) return <Join />
+  const topic = selectedTopic()
+  const selected = [...v.moments, ...v.earlierMoments].find((m) => topicName(m) === topic)
   const checks = v.moments.filter((m) => m.due)
-  const due = checks.length
 
   return (
     <Shell v={v} tab="moments">
-      <div className="stack">
-        <h1>My lost moments</h1>
-        {v.recap && <Recap topics={v.recap} />}
-        {due > 0 && (
-          <div className="due">
-            <p aria-live="polite">
-              <strong>{due} {due === 1 ? 'moment' : 'moments'} to check</strong>
-            </p>
-            <a className="btn" href={studentHref('review')}>
-              Check now
-            </a>
+      {selected ? <MomentDetails key={topic} v={v} m={selected} /> : (
+        <div className="stack moment-list">
+          <div className="moment-heading">
+            <div>
+              <h1>My moments</h1>
+              <p className="muted">{v.lecture.course}</p>
+            </div>
+            <Art name="mascot-book" className="moment-art" width={640} height={640} />
           </div>
-        )}
-        {v.moments.length === 0 ? (
-          <div className="empty">
-            <Art name="mascot-sit" className="empty-art" width={640} height={640} />
-            <p>
-              <strong>No lost moments yet.</strong>
-            </p>
+          {checks.length > 0 && (
+            <div className="due">
+              <strong aria-live="polite">{checks.length} {checks.length === 1 ? 'moment' : 'moments'} to check</strong>
+              <a className="btn" href={studentHref('review')}>Check now</a>
+            </div>
+          )}
+          {v.moments.length > 0 && (
+            <section>
+              <h2>{v.lecture.title}</h2>
+              {v.moments.map((m) => <MomentRow key={m.topic.name} v={v} m={m} next={checks[0] === m} />)}
+            </section>
+          )}
+          {v.earlierMoments.length > 0 && (
+            <section>
+              <h2>Earlier classes</h2>
+              {v.earlierMoments.map((m) => <MomentRow key={m.date} v={v} m={m} />)}
+            </section>
+          )}
+          {!v.moments.length && !v.earlierMoments.length && (
             <p className="muted">Tap I'm lost in class when something doesn't click.</p>
-          </div>
-        ) : (
-          v.moments.map((m) => <MomentCard key={`${code}:${m.topic.name}`} v={v} m={m} next={checks[0] === m} />)
-        )}
-      </div>
+          )}
+          {v.recap && <Recap topics={v.recap} />}
+        </div>
+      )}
     </Shell>
   )
 }
 
-function MomentCard({ v, m, next }: { v: StudentView; m: StudentMomentView; next: boolean }) {
+function MomentRow({ v, m, next }: { v: StudentView; m: ListedMoment; next?: boolean }) {
+  const count = m.explanations.length
+  const answered = 'date' in m && answeredEarlier(v, m)
+  const due = 'date' in m ? !answered : m.due
   return (
-    <article className={`card moment ${next ? 'next-check' : ''}`}>
-      <h2 className="h3">{m.topic.name}</h2>
-      <div className="student-meta">
-        <p className="muted">
-          {agoLabel(v.day)}, {clockLabel(v.lecture, m.minute)}
-        </p>
-        {(m.clear || m.checks > 0) && <span className="chip">{m.clear ? 'Clear' : 'Still fuzzy'}</span>}
+    <a className={`moment${next ? ' next-check' : ''}`} href={studentHref('moments', topicName(m))}>
+      <span className="moment-meta">
+        {when(v, m)}
+        {due && <span className="practice-due">Practice due</span>}
+        {answered && <span><Check size={15} aria-hidden /> Answered</span>}
+        {!due && 'checks' in m && m.checks > 0 && <span>{m.clear ? 'Clear' : 'Still fuzzy'}</span>}
+      </span>
+      <strong className="h3">{topicName(m)}</strong>
+      <span className="moment-hints">
+        {count ? (
+          <>
+            <span><MessageCircle size={15} aria-hidden />{count} {count === 1 ? 'explanation' : 'explanations'}</span>
+            {m.explanations.some((e) => e.checked) && <span><BadgeCheck size={16} aria-hidden />Checked by teacher</span>}
+            {hasNew(v, m) && <span className="moment-new">New</span>}
+          </>
+        ) : !v.over ? 'Explanations after class'
+          : !('date' in m) && !m.topic.slide && !m.check ? noMaterials : 'No explanations yet'}
+      </span>
+      <ChevronRight className="moment-arrow" size={20} aria-hidden />
+    </a>
+  )
+}
+
+function BackToMoments() {
+  return <a className="moment-back" href={studentHref('moments')}><ArrowLeft size={18} aria-hidden />My moments</a>
+}
+
+function Checked() {
+  return <span className="student-checked"><BadgeCheck size={17} aria-hidden /> Checked by your teacher</span>
+}
+
+function MomentDetails({ v, m }: { v: StudentView; m: ListedMoment }) {
+  const earlier = 'date' in m
+  const name = topicName(m)
+  const available = earlier || v.over
+  const answered = earlier && answeredEarlier(v, m)
+  useOpened(earlier ? seenKey(v, m.date) : undefined)
+
+  return (
+    <article className="stack moment-detail">
+      <BackToMoments />
+      <div>
+        <h1>{name}</h1>
+        <p className="muted">{when(v, m)}{m.reason && <> · You said: {REASON_LABEL[m.reason].toLowerCase()}</>}</p>
       </div>
-      {m.reason && <p>You said: {REASON_LABEL[m.reason].toLowerCase()}</p>}
-      {m.due ? (
-        <details className="moment-details">
-          <summary>Notes and explanations</summary>
-          <MomentDetails v={v} m={m} />
-        </details>
-      ) : <MomentDetails v={v} m={m} />}
+      {earlier || m.due ? (
+        <a className="btn block" href={studentHref('review', name)}>
+          {answered ? 'See practice answer' : earlier ? 'Start practice' : 'Check now'}
+        </a>
+      ) : available && m.nextDue !== null && <p className="muted">Practice on {dateLabel(v.lecture, m.nextDue)}</p>}
+      {available && (
+        <>
+          {earlier ? <blockquote className="quote">{m.idea}</blockquote> : (m.topic.slide || !m.explanations.length) && <KeyIdea moment={m} />}
+          {!!m.explanations.length && (
+            <section>
+              <h2>From classmates</h2>
+              {earlier ? m.explanations.map((e, i) => (
+                <div className="expl" key={i}>
+                  <p>{e.text}</p>
+                  {e.checked && <Checked />}
+                </div>
+              )) : m.explanations.map((e) => <ExplanationRow key={e.id} v={v} e={e} />)}
+            </section>
+          )}
+          {!earlier && !m.explanations.length && m.topic.slide && <p className="muted">No explanations yet.</p>}
+        </>
+      )}
+      {!available && <p className="muted">Classmates explain it after class.</p>}
+      <NoteBox code={v.code} topic={name} />
     </article>
   )
 }
+
+const noMaterials = 'No key idea or explanation yet. Ask your teacher about this topic.'
 
 function KeyIdea({ moment }: { moment: StudentMomentView }) {
   const idea = moment.topic.slide?.trim()
   if (idea) return <blockquote className="quote">{idea}</blockquote>
   if (moment.explanations.length) return <h3>Classmate explanation</h3>
-  return <p className="muted">No key idea or explanation yet. Ask your teacher about this topic.</p>
-}
-
-function MomentDetails({ v, m }: { v: StudentView; m: StudentMomentView }) {
-  const [more, setMore] = useState(false)
-  const list = m.explanations
-  return (
-    <>
-      {v.over && !m.check && <KeyIdea moment={m} />}
-      {!v.over ? (
-        <p className="muted">Classmates explain it after class.</p>
-      ) : list.length === 0 ? (
-        m.check && <p className="muted">No explanations yet.</p>
-      ) : (
-        <>
-          {(more ? list : list.slice(0, 1)).map((e) => (
-            <ExplanationRow key={e.id} v={v} e={e} />
-          ))}
-          {list.length > 1 && (
-            <button type="button" className="link" aria-expanded={more} onClick={() => setMore(!more)}>
-              {more ? 'Show fewer' : `${list.length - 1} more ${list.length === 2 ? 'explanation' : 'explanations'}`}
-            </button>
-          )}
-        </>
-      )}
-      <NoteBox code={v.code} topic={m.topic.name} />
-    </>
-  )
+  return <p className="muted">{noMaterials}</p>
 }
 
 function ExplanationRow({ v, e }: { v: StudentView; e: ExplanationView }) {
   const { send, sending, error } = useCommand()
+  useOpened(seenKey(v, e.id))
   return (
     <div className="expl">
       <p>{e.text}</p>
       <ExplanationMedia explanation={e} />
-      {e.checked && (
-        <span className="chip student-checked">
-          <Check size={16} aria-hidden /> Checked by your teacher
-        </span>
-      )}
+      {e.checked && <Checked />}
       <div className="expl-row">
         <span className="chip" aria-live="polite" aria-atomic="true">
           Helped {e.helped}
@@ -941,12 +1051,19 @@ export function Review() {
   const { send, sending, error } = useCommand()
   if (!v?.isJoined) return <Join />
 
-  const current = v.moments.find((m) => m.due)
+  const topic = selectedTopic()
+  const earlier = topic
+    ? v.earlierMoments.find((m) => m.topic === topic)
+    : !v.moments.length && v.earlierMoments.find((m) => !m.answered)
+  if (earlier) return <EarlierReview key={practiceKey(v, earlier)} v={v} m={earlier} />
+
+  const current = v.moments.find((m) => m.due && m.topic.name === topic) ?? v.moments.find((m) => m.due)
   const upcoming = v.moments
     .map((m) => m.nextDue)
     .filter((day): day is number => day !== null && day > v.day)
     .sort((a, b) => a - b)[0]
   const hasMoments = v.moments.length > 0
+  const pending = v.earlierMoments.find((m) => !answeredEarlier(v, m))
 
   return (
     <Shell v={v} tab="moments" band={<Art name="mascot-sit" className={current ? 'band-art check-art' : 'band-art'} width={640} height={640} />}>
@@ -965,7 +1082,8 @@ export function Review() {
           </>
         ) : (
           <>
-            <h1>{hasMoments ? 'All caught up' : 'Nothing to check yet'}</h1>
+            <h1>{pending ? 'Earlier practice due' : hasMoments ? 'All caught up' : 'Nothing to check yet'}</h1>
+            {pending && <a className="btn block" href={studentHref('moments', pending.topic)}>{pending.topic}</a>}
             <p className="muted">
               {!hasMoments
                 ? "Tap I'm lost in class, and each moment comes back here."
@@ -998,6 +1116,86 @@ export function Review() {
   )
 }
 
+function Options({ options, disabled, choose }: {
+  options: readonly string[]
+  disabled?: boolean
+  choose: (choice: number) => void
+}) {
+  return options.map((option, i) => (
+    <button key={i} type="button" className="btn ghost block check-option" disabled={disabled} onClick={() => choose(i)}>
+      {option}
+    </button>
+  ))
+}
+
+function Feedback({ check, picked }: { check: NonNullable<StudentMomentView['check']>; picked: number }) {
+  return (
+    <ul className="check-feedback">
+      {check.options.map((option, i) => (
+        <li key={i}>
+          <strong>{option}</strong>
+          {i === check.answer && <span className="chip"><Check size={15} aria-hidden /> Correct</span>}
+          {i === picked && i !== check.answer && <span className="muted"> Your pick</span>}
+          {check.why?.[i] && <p className="muted">{check.why[i]}</p>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function EarlierReview({ v, m }: { v: StudentView; m: EarlierMomentView }) {
+  // Only built-in examples have a local answer key. Live answers always go to the engine.
+  const check = SCENARIOS[v.code].earlierMoments!.find((seed) => seed.date === m.date)!.check
+  const key = practiceKey(v, m)
+  const [attempts, setAttempts] = useState(() => m.answered ? [check.answer] : readProgress(v, m))
+  const [retrying, setRetrying] = useState(false)
+  const picked = retrying ? undefined : attempts.at(-1)
+  const correct = picked === check.answer
+  const { question, feedback } = useReviewFocus(picked !== undefined)
+  const top = m.explanations.find((e) => e.checked)
+  useOpened(picked !== undefined && m.explanations.length === 1 ? seenKey(v, m.date) : undefined)
+
+  function choose(choice: number) {
+    const answers = attempts.length ? [attempts[0], choice] : [choice]
+    setAttempts(answers)
+    saveProgress(key, answers)
+    setRetrying(false)
+  }
+
+  return (
+    <Shell v={v} tab="moments">
+      <div className="stack earlier-review">
+        <BackToMoments />
+        <h1>Quick check</h1>
+        <div className="card review">
+          <h2 className="h3">{m.topic}</h2>
+          <p className="check-question" ref={question} tabIndex={-1}>{m.check.question}</p>
+          <div className="student-reveal">
+            {picked === undefined ? (
+              <>
+                <Options options={m.check.options} choose={choose} />
+                <p className="muted">{retrying ? 'Your first try still counts.' : 'Only your first try counts.'}</p>
+              </>
+            ) : (
+              <>
+                <strong ref={feedback} tabIndex={-1} className="check-result">
+                  {correct ? 'That’s right.' : 'Not quite.'}
+                  {attempts.length > 1 && <span className="muted"> First try: {m.check.options[attempts[0]]}</span>}
+                </strong>
+                <Feedback check={check} picked={picked} />
+                {top && <><p className="expl-line">{top.text}</p><Checked /></>}
+                {correct
+                  ? <a className="btn block" href={studentHref('moments')}>Done</a>
+                  : <button className="btn block" type="button" onClick={() => setRetrying(true)}>Try again</button>}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </Shell>
+  )
+}
+
 function Recall({ code, moment, revealed }: { code: string; moment: StudentMomentView; revealed: boolean }) {
   const [draft, edit] = useRecall(code, moment.topic.name, moment.nextDue)
   if (revealed) return draft.trim() && <p className="muted">You wrote: {draft}</p>
@@ -1008,6 +1206,22 @@ function Recall({ code, moment, revealed }: { code: string; moment: StudentMomen
       <span className="muted field-hint">Only on this device.</span>
     </label>
   )
+}
+
+function useReviewFocus(revealed: boolean) {
+  const question = useRef<HTMLParagraphElement>(null)
+  const feedback = useRef<HTMLElement>(null)
+  const wasRevealed = useRef(revealed)
+
+  // The tapped button disappears on both answer and retry. Keep the next step in reach.
+  useLayoutEffect(() => {
+    if (wasRevealed.current === revealed) return
+    wasRevealed.current = revealed
+    const target = revealed ? feedback.current : question.current
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'nearest' })
+  }, [revealed])
+  return { question, feedback }
 }
 
 function ReviewCard({
@@ -1031,22 +1245,12 @@ function ReviewCard({
   const top = current.explanations[0]
   const { check, lastCorrect } = current
   const revealed = check ? picked !== null && current.attempts > attemptsBefore : showExplanation
-  const question = useRef<HTMLParagraphElement>(null)
-  const feedback = useRef<HTMLElement>(null)
-  const wasRevealed = useRef(revealed)
+  const { question, feedback } = useReviewFocus(revealed)
+  useOpened(revealed && top ? seenKey(v, top.id) : undefined)
 
   // The side-by-side guide only needs to know which controls are visible.
   useEffect(() => {
     if (window.parent !== window) window.dispatchEvent(new CustomEvent('huh:reveal', { detail: revealed }))
-  }, [revealed])
-
-  // The tapped button disappears on both answer and retry. Keep the next step in reach.
-  useLayoutEffect(() => {
-    if (wasRevealed.current === revealed) return
-    wasRevealed.current = revealed
-    const target = revealed ? feedback.current : question.current
-    target?.focus({ preventScroll: true })
-    target?.scrollIntoView({ block: 'nearest' })
   }, [revealed])
 
   return (
@@ -1058,19 +1262,9 @@ function ReviewCard({
       ) : <Recall code={v.code} moment={current} revealed={revealed} />}
       <div className={`student-reveal ${revealed ? 'revealed' : ''}`} aria-live={check ? undefined : 'polite'}>
         {check && !revealed ? (
-          check.options.map((option, i) => (
-            <button
-              key={i}
-              type="button"
-              className="btn ghost block check-option"
-              disabled={sending}
-              onClick={async () => {
-                if (await onChoice(i)) setPicked(i)
-              }}
-            >
-              {option}
-            </button>
-          ))
+          <Options options={check.options} disabled={sending} choose={async (i) => {
+            if (await onChoice(i)) setPicked(i)
+          }} />
         ) : !revealed ? (
           <button type="button" className="btn block" onClick={() => setShowExplanation(true)}>
             Show the key idea
@@ -1080,16 +1274,7 @@ function ReviewCard({
             {check && (
               <>
                 <strong ref={feedback} tabIndex={-1} className="check-result">{lastCorrect ? 'That’s right.' : 'Not quite.'}</strong>
-                <ul className="check-feedback">
-                  {check.options.map((option, i) => (
-                    <li key={i}>
-                      <strong>{option}</strong>
-                      {i === check.answer && <span className="chip"><Check size={15} aria-hidden /> Correct</span>}
-                      {i === picked && !lastCorrect && <span className="muted"> Your pick</span>}
-                      {check.why?.[i] && <p className="muted">{check.why[i]}</p>}
-                    </li>
-                  ))}
-                </ul>
+                <Feedback check={check} picked={picked!} />
               </>
             )}
             {!check && (
@@ -1101,7 +1286,7 @@ function ReviewCard({
               <>
                 <p className="expl-line">{top.text}</p>
                 <ExplanationMedia explanation={top} />
-                {top.checked && <span className="chip student-checked"><Check size={16} aria-hidden /> Checked by your teacher</span>}
+                {top.checked && <Checked />}
               </>
             ) : check && <p className="muted">No explanations yet.</p>}
             {note && (
