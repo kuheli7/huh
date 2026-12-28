@@ -685,6 +685,10 @@ export interface StudentMomentView {
   lastCorrect: boolean | null
 }
 
+export type EarlierMomentView = Omit<import('./scenarios').EarlierMoment, 'check'> & {
+  readonly check: { readonly question: string; readonly options: readonly string[] }
+}
+
 export interface StudentView extends Base {
   me: string
   isJoined: boolean
@@ -693,6 +697,7 @@ export interface StudentView extends Base {
   acked: boolean
   askBetter: boolean
   moments: StudentMomentView[]
+  readonly earlierMoments: readonly EarlierMomentView[]
   myExplanations?: ExplanationView[]
   prompt: { topic: Topic; peakLabel: string; at: number } | null
   recap: string[] | null
@@ -737,6 +742,11 @@ export function studentView(state: EngineState, code: string, anonId: string, no
     acked: !!last && room.acks.some((m) => m >= last.minute && m - last.minute <= 5 && b.minute - m <= 3),
     askBetter: askBetter(room, anonId, b.minute),
     moments,
+    // The browser grades these examples locally. Keep keys out of the student payload.
+    earlierMoments: (sc.earlierMoments ?? []).map(({ check, ...m }) => ({
+      ...m, explanations: m.explanations.map((e) => ({ ...e })),
+      check: { question: check.question, options: [...check.options] },
+    })),
     myExplanations: b.over ? exps.filter((e) => e.mine) : [],
     prompt: prompt ? { topic: prompt.topic, peakLabel: shownCount(prompt.peak), at: prompt.at } : null,
     recap:

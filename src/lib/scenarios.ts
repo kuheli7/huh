@@ -1,6 +1,17 @@
 // The demo classes. All students, taps, explanations and answers here are made up.
-import { questionsFor, type Attempt, type Explanation, type Lecture, type Reason, type Tap } from './lecture'
+import { questionsFor, type Attempt, type Check, type Explanation, type Lecture, type Reason, type Tap } from './lecture'
 import { rng, simulateClass, type SimConfig } from './sim'
+
+// Earlier classes are private examples, separate from this room's taps and results.
+export interface EarlierMoment {
+  readonly date: string
+  readonly topic: string
+  readonly reason: Reason
+  readonly idea: string
+  readonly explanations: readonly Readonly<{ text: string; checked: boolean }>[]
+  readonly check: Check
+  readonly answered: boolean
+}
 
 export interface Scenario {
   code: string
@@ -11,6 +22,7 @@ export interface Scenario {
   seedTaps: Tap[]
   seedExplanations: Explanation[]
   seedAttempts?: Attempt[]
+  earlierMoments?: readonly EarlierMoment[]
   startMinute: number // where the demo clock starts
   holdAt?: number // the demo waits here until a real student taps
   msPerMinute: number
@@ -191,6 +203,36 @@ const DBMS_EXPLANATIONS: Explanation[] = [
   { id: 'db-x6', anonId: 's12', topic: 'BCNF', text: 'It is 3NF with no exceptions: every left side of a dependency is a key.', helped: [] },
 ]
 
+const DBMS_EARLIER: EarlierMoment[] = [
+  {
+    date: '2026-12-21', topic: 'Candidate keys and superkeys', reason: 'word',
+    idea: 'A candidate key is a superkey with no extra columns.',
+    explanations: [
+      { text: 'Drop a column. Can you still pick out one row? Then the key had an extra column.', checked: true },
+      { text: 'A library card number works on its own. Adding the expiry date is overkill.', checked: false },
+    ],
+    answered: false,
+    check: {
+      question: 'Each bike has a unique ID. Several bikes share a colour. Which is a candidate key?',
+      options: ['Colour', 'Bike ID', 'Bike ID and colour'], answer: 1,
+      why: ['Two bikes can both be blue.', 'The ID alone picks out one bike.', 'This is a superkey. Colour is extra.'],
+    },
+  },
+  {
+    date: '2026-12-14', topic: 'Weak entities in ER diagrams', reason: 'example',
+    idea: 'A weak entity needs its owner’s key to identify it.',
+    explanations: [
+      { text: 'Room 12 can exist in two hostels. Add the hostel ID and you know exactly which room to visit.', checked: true },
+    ],
+    answered: true,
+    check: {
+      question: 'Seat numbers repeat across buses. What identifies one seat in the fleet?',
+      options: ['Seat number', 'Bus ID', 'Bus ID and seat number'], answer: 2,
+      why: ['Several buses have a seat 4.', 'One bus has many seats.', 'The bus is the owner. Its ID makes the seat number unique.'],
+    },
+  },
+]
+
 // ---------- 2. A small lab: 12 students, where the privacy floor matters ----------
 
 const LAB = demoLecture({
@@ -241,6 +283,35 @@ const LAB_TAPS = taps(
 const LAB_EXPLANATIONS: Explanation[] = [
   { id: 'lab-x1', anonId: 's10', topic: "Banker's algorithm", text: 'Pretend to give it, then check everyone can still finish in some order. If not, wait.', helped: ['s01', 's08'] },
   { id: 'lab-x2', anonId: 's04', topic: "Banker's algorithm", text: 'Like a bank that only lends if it can still pay every customer back.', helped: ['s05'] },
+]
+
+const LAB_EARLIER: EarlierMoment[] = [
+  {
+    date: '2026-12-21', topic: 'Round-robin scheduling', reason: 'track',
+    idea: 'At the end of its time slice, an unfinished job goes to the back of the ready queue.',
+    explanations: [
+      { text: 'Draw the queue on paper. After each turn, cross out the first job and write it at the end if it still has work.', checked: true },
+    ],
+    answered: false,
+    check: {
+      question: 'Jobs A, B and C are ready in that order. A uses its full slice and needs more time. Who runs next?',
+      options: ['A', 'B', 'C'], answer: 1,
+      why: ['A goes to the back.', 'B is now first in the queue.', 'C is still behind B.'],
+    },
+  },
+  {
+    date: '2026-12-14', topic: 'First come, first served', reason: 'fast',
+    idea: 'Jobs run in arrival order. Each keeps the CPU until it finishes or blocks.',
+    explanations: [
+      { text: 'A short job can spend ages waiting behind a long one, like a one-item shopper behind a full trolley.', checked: true },
+    ],
+    answered: true,
+    check: {
+      question: 'A starts at 0 ms and runs for 8 ms without stopping. B arrives at 2 ms. How long does B wait?',
+      options: ['6 ms', '8 ms', '2 ms'], answer: 0,
+      why: ['B waits from 2 to 8 ms.', 'B missed the first 2 ms.', 'That is when B arrived.'],
+    },
+  },
 ]
 
 // ---------- 3. A big hall: 180 students, few of whom tap ----------
@@ -341,6 +412,34 @@ function hallScenario(): Scenario {
     purpose: 'Most lost students never tap',
     useCase: 'A hall of 180, where only some lost students ever tap.',
     lecture: HALL,
+    earlierMoments: [
+      {
+        date: '2026-12-21', topic: 'Shifts in demand', reason: 'example',
+        idea: 'Demand shifts when buyers want a different quantity at the same price.',
+        explanations: [
+          { text: 'Hold the price of umbrellas fixed. If rain makes more people want one, the whole curve moves right.', checked: true },
+        ],
+        answered: false,
+        check: {
+          question: 'A new hostel opens. Students buy more meals at every canteen price. What happens to demand?',
+          options: ['It shifts left', 'It stays on the same curve', 'It shifts right'], answer: 2,
+          why: ['Left would mean fewer meals.', 'Only a change in meal price moves buyers along the curve.', 'More buyers want meals at every price.'],
+        },
+      },
+      {
+        date: '2026-12-14', topic: 'Market demand', reason: 'track',
+        idea: 'At a given price, add up the quantities each buyer wants.',
+        explanations: [
+          { text: 'Read across one price row in the table. Add the cups people want at that price.', checked: true },
+        ],
+        answered: true,
+        check: {
+          question: 'At ₹20 a cup, the only two buyers want 2 cups and 3 cups. How many cups are demanded?',
+          options: ['2.5', '5', '6'], answer: 1,
+          why: ['This is the average per buyer.', 'Together they want 2 + 3 cups.', 'Add the quantities instead of multiplying.'],
+        },
+      },
+    ],
     sim: sim.ids,
     seedTaps: sim.taps,
     seedAttempts: demoAttempts(HALL, sim.taps, HALL_SIM.seed + 2),
@@ -368,7 +467,7 @@ function hallScenario(): Scenario {
   }
 }
 
-// A quiet room has classmates but no planted confusion, answers or explanations.
+// A quiet room has classmates but no planted taps or attempts.
 export const QUIET_CODE = 'CALM'
 
 export const SCENARIOS: Record<string, Scenario> = {
@@ -377,6 +476,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     purpose: 'See an alert fire',
     useCase: 'A normal lecture of 32.',
     lecture: DBMS,
+    earlierMoments: DBMS_EARLIER,
     sim: ids(31),
     seedTaps: DBMS_TAPS,
     seedAttempts: demoAttempts(DBMS, DBMS_TAPS, 402),
@@ -391,6 +491,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     purpose: 'A small room stays private',
     useCase: 'A lab of 12, where one tap must never point at one person.',
     lecture: LAB,
+    earlierMoments: LAB_EARLIER,
     sim: ids(11),
     seedTaps: LAB_TAPS,
     seedAttempts: demoAttempts(LAB, LAB_TAPS, 7),
@@ -405,18 +506,60 @@ export const SCENARIOS: Record<string, Scenario> = {
     code: QUIET_CODE,
     purpose: 'No alert, your moment is still saved',
     useCase: 'A class of 30. Only you tap.',
-    lecture: {
+    lecture: demoLecture({
       code: QUIET_CODE, course: 'Statistics', title: 'Averages', room: 'Room 12',
       startHour: 11, length: 30, date: '2026-12-28', examDate: '2027-01-22',
       topics: [
         { name: 'Mean', start: 0, end: 10, slide: 'Add the values and divide by how many there are.' },
-        { name: 'Median', start: 10, end: 20, slide: 'Sort the values and take the middle one. If there are two middle values, take their mean.' },
+        {
+          name: 'Median', start: 10, end: 20, slide: 'Sort the values and take the middle one. If there are two middle values, take their mean.',
+          check: {
+            question: 'Four buses arrive 8, 2, 20 and 4 minutes late. What is the median delay?',
+            options: ['4 minutes', '6 minutes', '8.5 minutes'], answer: 1,
+            why: [
+              '4 is the lower of the two middle delays.',
+              'In order the delays are 2, 4, 8, 20. The middle pair averages to 6.',
+              'Adding all four delays and dividing by four gives the mean.',
+            ],
+          },
+        },
         { name: 'Mode', start: 20, end: 30, slide: 'The mode is the value that appears most often.' },
       ],
-    },
+    }),
+    earlierMoments: [
+      {
+        date: '2026-12-21', topic: 'Population variance', reason: 'fast',
+        idea: 'Variance is the average squared distance from the population mean.',
+        explanations: [
+          { text: 'Square the gaps first. A gap of −2 and a gap of +2 each contribute 4, so they can’t cancel out.', checked: true },
+        ],
+        answered: false,
+        check: {
+          question: 'A lab has just two samples, weighing 3 g and 7 g. Their mean is 5 g. What is the population variance?',
+          options: ['4 g²', '0 g²', '8 g²'], answer: 0,
+          why: ['The squared gaps are 4 and 4. Their average is 4.', 'Only the signed gaps cancel.', '8 is the sum. Divide by two samples.'],
+        },
+      },
+      {
+        date: '2026-12-14', topic: 'Range and spread', reason: 'word',
+        idea: 'The range is the largest value minus the smallest.',
+        explanations: [
+          { text: 'Mark the two ends on a number line. The distance between them is the range.', checked: true },
+        ],
+        answered: true,
+        check: {
+          question: 'Three trips took 12, 19 and 15 minutes. What is the range?',
+          options: ['3 minutes', '19 minutes', '7 minutes'], answer: 2,
+          why: ['15 is in the middle.', '19 is the longest trip.', 'The longest minus the shortest is 19 − 12.'],
+        },
+      },
+    ],
     sim: ids(29),
     seedTaps: [],
-    seedExplanations: [],
+    seedExplanations: [{
+      id: 'calm-x1', anonId: 's02', topic: 'Median', helped: [],
+      text: 'I line the numbers up from smallest to largest, then cross one off each end until just one or two are left. If two remain, I average them.',
+    }],
     startMinute: 11, // a short run-up, so the clock visibly moves before the class waits for you
     holdAt: 14,
     msPerMinute: 5000,

@@ -598,7 +598,7 @@ describe('revision questions', () => {
     }
   })
 
-  it('provides three options and feedback for each option on all six topics', () => {
+  it('provides three options and feedback for each option on all seven topics', () => {
     const questions = Object.values(SCENARIOS).flatMap((sc) => sc.lecture.topics)
       .flatMap((t) => questionsFor(t.check).map((check) => ({ name: t.name, check })))
     expect(questions.map(({ name, check }) => [name, check.options[check.answer]])).toEqual([
@@ -609,6 +609,7 @@ describe('revision questions', () => {
       ["Banker's algorithm", 'Grant both to A'],
       ['Cross-price elasticity', '−0.5'],
       ['Tax incidence', 'Buyers'],
+      ['Median', '6 minutes'],
     ])
     for (const { check } of questions) {
       expect(check.options).toHaveLength(3)
@@ -715,7 +716,7 @@ describe('revision questions', () => {
 })
 
 describe('coming back before the exam', () => {
-  it('keeps a private reason and a due recall moment even without an alert, check or classmates’ explanations', () => {
+  it('offers a median problem and classmate explanation without triggering a quiet-room alert', () => {
     const code = QUIET_CODE
     const saved = run([
       [{ type: 'join', code, anonId: ME }, T0],
@@ -723,10 +724,20 @@ describe('coming back before the exam', () => {
       [{ type: 'reason', code, anonId: ME, id: 'tap', reason: 'example' }, T0],
     ])
     expect(teacherView(saved, code, T0)).toMatchObject({ size: 30, alert: false, reasons: null, lostLabel: 'A few' })
+    expect(studentView(saved, code, ME, T0)?.moments[0]).toMatchObject({
+      minute: SCENARIOS[code].holdAt, topic: { name: 'Median' }, explanations: [],
+    })
     const later = reduce(saved, { type: 'day', code, day: 21 }, T0).state
     expect(teacherView(later, code, T0)?.revisit).toEqual([])
     const [moment] = studentView(later, code, ME, T0)!.moments
-    expect(moment).toMatchObject({ due: true, check: null, reason: 'example', explanations: [] })
+    expect(moment).toMatchObject({
+      due: true, reason: 'example', explanations: [{ text: expect.stringContaining('average') }],
+      check: { question: expect.stringContaining('median delay'), options: ['4 minutes', '6 minutes', '8.5 minutes'] },
+    })
+    expect(moment.check).not.toHaveProperty('answer')
+    const result = reduce(later, { type: 'answer', code, anonId: ME, topic: 'Median', choice: 1 }, T0)
+    expect(result.correct).toBe(true)
+    expect(studentView(result.state, code, ME, T0)?.moments[0].check?.why?.[1]).toContain('middle pair')
     expect(moment.topic.slide).toContain('middle')
     const rated = reduce(later, { type: 'review', code, anonId: ME, topic: moment.topic.name, answer: 'fuzzy' }, T0)
     expect(studentView(rated.state, code, ME, T0)?.moments[0]).toMatchObject({ due: false, nextDue: 23 })
@@ -794,6 +805,24 @@ describe('coming back before the exam', () => {
 
 describe('the simulated classes are consistent', () => {
   for (const sc of Object.values(SCENARIOS)) {
+    it(`${sc.code}: shows earlier classes before any tap without changing this lecture`, () => {
+      const joined = reduce(initialEngine(), { type: 'join', code: sc.code, anonId: ME }, T0).state
+      const view = studentView(joined, sc.code, ME, T0)!
+      expect(view).toMatchObject({ isJoined: true, moments: [], lastTap: null, fuzzy: 0 })
+      expect(view.earlierMoments.map((m) => m.answered)).toEqual([false, true])
+      for (const m of view.earlierMoments) {
+        expect(Date.parse(m.date)).toBeLessThan(Date.parse(view.lecture.date))
+        expect(m.reason).toBeTruthy()
+        expect(m.explanations.some((e) => e.checked && e.text)).toBe(true)
+        expect(m.check.options).toHaveLength(3)
+        expect(m.check.question).toBeTruthy()
+        const key = sc.earlierMoments!.find((seed) => seed.topic === m.topic)!.check
+        expect(m.check.options[key.answer]).toBeTruthy()
+        expect(key.why).toHaveLength(3)
+      }
+      expect(JSON.stringify(view.earlierMoments)).not.toMatch(/"answer"|"why"|"anonId"/)
+    })
+
     it(`${sc.code}: only classmates with a saved tap in the topic answer its check`, () => {
       const moments = topicMoments(sc.lecture, sc.seedTaps, sc.sim.length + 1)
       for (const attempt of sc.seedAttempts ?? []) {
