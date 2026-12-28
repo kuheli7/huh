@@ -1,7 +1,7 @@
 import { Bookmark, Check, Lightbulb, Pause, Play, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Art } from '../components/ui'
-import { clockLabel, perMinute, questionsFor } from '../lib/lecture'
+import { clockLabel, perMinute } from '../lib/lecture'
 import { reducedMotion } from '../lib/motion'
 import { SCENARIOS } from '../lib/scenarios'
 import './howitworks.css'
@@ -10,7 +10,8 @@ const { lecture, seedTaps, sim } = SCENARIOS.DB4K
 // The story's tap lands where the demo waits for one, not where its run-up starts.
 const startMinute = SCENARIOS.DB4K.holdAt ?? SCENARIOS.DB4K.startMinute
 const topic = lecture.topics.find((t) => t.name === 'Partial dependency')!
-const [question] = questionsFor(topic.check)
+// A story-only example: the demo's own practice questions stay unseen until the visitor reaches them.
+const question = { key: '(member_id, book_id)', options: ['due_date', 'book_title'], answer: 1 }
 const explanation = 'If the key is (roll no, subject), name only needs roll no.'
 const minutes = perMinute(seedTaps, startMinute)
 // Include the visitor's tap in the last minute, just as in the hero preview.
@@ -80,9 +81,9 @@ function Practice() {
     <div className="story-practice">
       <span className="muted">3 weeks later</span>
       <strong>{topic.name}</strong>
-      <p>Key: (order_id, product_id). Which column needs only part of it?</p>
+      <p>Key: {question.key}. Which column needs only part of it?</p>
       <div className="story-answers">
-        {question.options.slice(0, 2).map((option, i) => (
+        {question.options.map((option, i) => (
           <span key={option} className={i === question.answer ? 'story-right' : 'story-wrong'}>{option}</span>
         ))}
       </div>

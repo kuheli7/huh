@@ -69,6 +69,8 @@ export default function DemoBar() {
   const [open, setOpen] = useState(false)
   const code = myCode()
   const v = useTeacherView(code)
+  // A real lecture, with no simulated class, is not a demo: no banner and no controls for students to find.
+  if (v && v.simulated === 0) return null
   return (
     <div className="demobar">
       <div className="demobar-row">
