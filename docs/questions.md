@@ -9,7 +9,7 @@ Both need their own slides or lecture capture. Echo360's mobile app does save a 
 Choose **Save it just for me** instead of the button. The moment stays private and is left out of every count, alert, explanation request and practice total.
 
 **What if only one student is confused?**
-No alert, by design, but the moment is saved and returns like any other. After class a classmate is still asked to explain that topic, and the teacher sees it under "Explained without an alert" to tick. See the [quiet class demo](https://kuheli7.github.io/huh/#/demo?code=CALM).
+No alert, by design, but the moment is saved and returns like any other. After class a classmate is still asked to explain that topic, and the teacher sees it under "Explained without an alert". See the [quiet class demo](https://kuheli7.github.io/huh/#/demo?code=CALM).
 
 **Why does the alert miss so many hard topics?**
 In simulation it caught 37% overall and 25% in a class of 32. 84% of misses never had four students tap within two minutes; where four did, it caught 78%. A lower bar would interrupt lectures with false alarms. Untested: how many real students tap.
@@ -27,10 +27,10 @@ Name-free, not anonymous. Taps carry a random ID kept on the phone. The teacher 
 Nothing is lost for the student: the moment is saved either way.
 
 **What if a classmate's explanation is wrong?**
-The teacher ticks correct ones, which then show first with a tick, and can hide any. Photos, files and voice notes reach classmates only after that tick. Unchecked text stays visible, without the tick, so help isn't held up.
+Every explanation appears straight away, marked "Not verified yet". The teacher can verify good ones, which then show first with a "Verified by your teacher" mark, and can hide any. None of this is required. Photos, files, voice notes and suggested questions do wait for the teacher, because a wrong question teaches the wrong thing.
 
 **Who writes the practice questions?**
-The teacher, optionally, per topic in the setup form. Where the teacher wrote none, a classmate who explains the topic can suggest one, and it counts only after the teacher ticks it. With neither, the topic comes back as a recall prompt: what was the key idea?
+The teacher, optionally, per topic in the setup form. Where the teacher wrote none, a classmate who explains the topic can suggest one, and it counts only after the teacher verifies it. With neither, the topic comes back as a recall prompt: what was the key idea?
 
 **What if the lecture doesn't follow the planned topics?**
 The teacher taps "Next topic" to move on early. A tap keeps the topic it was made in, even if the teacher moves on in the same minute.

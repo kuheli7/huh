@@ -70,7 +70,7 @@ function Explanation() {
         height={310}
       />
       <span className="chip story-checked">
-        <Check size="1.2em" strokeWidth={3} aria-hidden />Checked by your teacher
+        <Check size="1.2em" strokeWidth={3} aria-hidden />Verified by your teacher
       </span>
     </div>
   )

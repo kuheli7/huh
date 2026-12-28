@@ -28,7 +28,7 @@ function visit(...steps: Command[]) {
 it('lists earlier classes, and keeps due material back until the student has tried', () => {
   const [due, answered] = visit().earlierMoments
   const list = renderToStaticMarkup(<Moments />)
-  for (const label of ['Demo data', 'Earlier classes', due.topic, answered.topic, 'Practice due', 'Answered', 'Checked by teacher', 'New']) {
+  for (const label of ['Demo data', 'Earlier classes', due.topic, answered.topic, 'Practice due', 'Answered', 'Verified by teacher', 'New']) {
     expect(list).toContain(label)
   }
   expect(list).not.toContain(due.explanations[0].text)

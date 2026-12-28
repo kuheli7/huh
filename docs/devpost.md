@@ -2,7 +2,7 @@
 
 [Try the demo](https://kuheli7.github.io/huh/#/demo?code=DB4K) · [View the code](https://github.com/kuheli7/huh)
 
-I tap once when a lecture loses me. The teacher sees a count. A classmate who got it explains it and can add a question. If the teacher ticks it, that question comes back to me weeks later, while I revise.
+I tap once when a lecture loses me. The teacher sees a count. A classmate who got it explains it and can add a question. If the teacher verifies it, that question comes back to me weeks later, while I revise.
 
 ## Where I lose the thread
 
@@ -22,7 +22,7 @@ If I don't want to signal at all, **Save it just for me** keeps the moment on my
 
 ## The question I come back to
 
-After class, *Partial dependency* is waiting in **My moments**, with a classmate's explanation and a picture of a marks table, both checked by the teacher:
+After class, *Partial dependency* is waiting in **My moments**, with a classmate's explanation and a picture of a marks table, both verified by the teacher:
 
 > If the key is (roll no, subject), student name only needs roll no.
 
@@ -30,7 +30,7 @@ Three weeks later the question comes first, and the explanation stays closed unt
 
 ## When I'm the only one lost
 
-Then there's no alert, and that's where a classmate matters most. In the [quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM), one student taps on *Median*. After class a classmate explains it and suggests a practice question. The teacher wrote none, so one tick approves both, and that question is what comes back.
+Then there's no alert, and that's where a classmate matters most. In the [quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM), one student taps on *Median*. After class a classmate explains it and suggests a practice question. I can read the explanation straight away. The teacher wrote no question, so once they press **Verify**, the classmate's question is what comes back.
 
 ## Why it matters
 
@@ -46,9 +46,9 @@ Confusion buttons already exist: Rain Classroom, [Understoodit](https://techcrun
 
 React and TypeScript. Every tap, explanation and answer is a command to one pure function, so the hosted demo and the WebSocket server (`npm run server`) run the same engine. The hosted demo lives in one browser: separate phones need the server, which I've only run on my own laptop, and teachers can't sign in yet. Classmates in the demo are synthetic and labelled. I used AI tools for the felt artwork.
 
-A tap carries a random ID, never a name, and any count of lost students under 3 reads **A few**. That makes Huh name-free, not anonymous: in a small room, timing or wording can still give someone away. Photos and voice notes reach classmates only after the teacher's tick.
+A tap carries a random ID, never a name, and any count of lost students under 3 reads **A few**. That makes Huh name-free, not anonymous: in a small room, timing or wording can still give someone away. Photos and voice notes reach classmates only after the teacher verifies them.
 
-Before class the teacher enters the topics and the exam date. During class they glance at the count. Ticking explanations and writing questions are optional. With no question at all, the moment comes back as a prompt: what was the key idea?
+Before class the teacher enters the topics and the exam date. During class they glance at the count. Explanations reach students without waiting for the teacher, so verifying them is optional, and so is writing questions. With no question at all, the moment comes back as a prompt: what was the key idea?
 
 ## How often the alert worked
 
@@ -76,6 +76,10 @@ Then four weeks in two sections of one course, swapping which weeks use Huh, so 
 - 9 in 10 say correctly who can see their tap
 - the teacher acts on 7 in 10 alerts that call for it
 - 3 in 10 students reopen a saved moment before the exam
-- at least half of explained topics get a classmate's question the teacher approves
+- at least half of explained topics get a classmate's question the teacher verifies
 
-If fewer than 4 in 10 students who felt lost ever tap, I stop and rethink. [Hard questions, answered](https://github.com/kuheli7/huh/blob/main/docs/questions.md)
+If fewer than 4 in 10 students who felt lost ever tap, I stop and rethink.
+
+One idea for later: with the teacher's permission, keep the words from the minute before an alert, as text beside the moment. It would miss anything drawn on the board and could pick up students' voices, so it isn't in this version.
+
+[Hard questions, answered](https://github.com/kuheli7/huh/blob/main/docs/questions.md)

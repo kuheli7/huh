@@ -264,9 +264,9 @@ export function DemoGuide({ student, teacher, phonePath, revealed }: {
     const row = teacher && [...teacher.revisit, ...teacher.quiet].find((m) => m.topic.name === moment.topic.name)
     const explanations = row?.explanations.filter((e) => !e.hidden) ?? []
     const rollNo = explanations.find((e) => e.id === 'db-x2')
-    if (rollNo && !rollNo.checked) return 'Tick Correct on the roll no explanation'
+    if (rollNo && !rollNo.checked) return 'Press Verify on the roll no explanation'
     if (explanations.length && !explanations.some((e) => e.checked)) {
-      return explanations.some((e) => e.suggested) ? 'Tick Correct to approve the explanation and its question' : 'Tick Correct in Revisit next class'
+      return explanations.some((e) => e.suggested) ? 'Press Verify to approve the explanation and its question' : 'Press Verify in Revisit next class'
     }
     if (phonePath !== '/moments' && phonePath !== '/review') return 'Open My moments on the phone'
     return moment.due ? 'Tap Check now on the phone' : 'Press Next: 3 weeks later'
@@ -500,7 +500,7 @@ function RevisitRow({ m, lecture, size, send, initiallyOpen }: RevisitRowProps) 
                           </li>
                         ))}
                       </ul>
-                      {!e.checked && <p className="muted">Ticking Correct approves the question too.</p>}
+                      {!e.checked && <p className="muted">Verifying it also sends out the question.</p>}
                     </div>
                   )}
                 </div>
@@ -511,7 +511,7 @@ function RevisitRow({ m, lecture, size, send, initiallyOpen }: RevisitRowProps) 
                   aria-pressed={e.checked}
                   onClick={() => send({ type: 'check', code: lecture.code, id: e.id })}
                 >
-                  <Check size={16} aria-hidden /> Correct
+                  <Check size={16} aria-hidden /> {e.checked ? 'Verified' : 'Verify'}
                 </button>
                 <button
                   type="button"
@@ -540,7 +540,7 @@ export function TeacherSummary({ compact = false }: { compact?: boolean }) {
 
   const { lecture, revisit } = v
   const size = shownCount(v.size).toLowerCase()
-  const toTick = [...revisit, ...v.quiet].flatMap((m) => m.explanations).filter((e) => !e.checked && !e.hidden).length
+  const posted = [...revisit, ...v.quiet].flatMap((m) => m.explanations).filter((e) => !e.hidden)
   const title = `${lecture.course}: ${lecture.title}, ${dateLabel(lecture, 0)}.`
 
   const share = async () => {
@@ -583,18 +583,21 @@ export function TeacherSummary({ compact = false }: { compact?: boolean }) {
           {revisit.length === 0 ? (
             <p className="card">No moment set off the alert yet.</p>
           ) : (
-            <ol className="rv-list">
-              {revisit.map((m, i) => (
-                <RevisitRow key={`${code}-${m.topic.start}-${m.topic.name}`} m={m} lecture={lecture} size={size}
-                  initiallyOpen={(compact || inDemo) && i === 0} send={send} />
-              ))}
-            </ol>
+            <>
+              {v.over && <p className="muted">Students can already read the explanations. Verifying is optional.</p>}
+              <ol className="rv-list">
+                {revisit.map((m, i) => (
+                  <RevisitRow key={`${code}-${m.topic.start}-${m.topic.name}`} m={m} lecture={lecture} size={size}
+                    initiallyOpen={(compact || inDemo) && i === 0} send={send} />
+                ))}
+              </ol>
+            </>
           )}
           <p className="muted">Moments you marked are added even when few were lost.</p>
           {v.quiet.length > 0 && (
             <section className="sum-quiet" aria-labelledby="sum-quiet">
               <h2 id="sum-quiet">Explained without an alert</h2>
-              <p className="muted">Only a few tapped these, and a classmate explained them. Tick the explanations that are right.</p>
+              <p className="muted">Only a few tapped these, and a classmate explained them. Verifying is optional.</p>
               <ol className="rv-list">
                 {v.quiet.map((m, i) => (
                   <RevisitRow key={`quiet-${code}-${m.topic.start}-${m.topic.name}`} m={m} lecture={lecture} size={size}
@@ -610,7 +613,7 @@ export function TeacherSummary({ compact = false }: { compact?: boolean }) {
           <dl className="sum-stats">
             <div><dt>Got lost at least once</dt><dd>{v.lostAnyLabel}{size !== 'a few' && <span> of {size}</span>}</dd></div>
             <div><dt>Topics to revisit</dt><dd>{revisit.length}</dd></div>
-            <div><dt>Explanations to tick</dt><dd>{toTick}</dd></div>
+            <div><dt>Verified explanations</dt><dd>{posted.filter((e) => e.checked).length}<span> of {posted.length}</span></dd></div>
           </dl>
           <button type="button" className="btn block" onClick={share} disabled={sharing || revisit.length === 0}>
             <Copy size={18} aria-hidden /> {v.shared ? 'Share recap again' : 'Share recap'}

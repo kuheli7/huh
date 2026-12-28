@@ -227,7 +227,7 @@ const DBMS_EXPLANATIONS: Explanation[] = [
   {
     id: 'db-x2', anonId: 's16', topic: 'Partial dependency',
     text: 'If the key is (roll no, subject), student name only needs roll no.', helped: ['s22', 's26'],
-    // The walkthrough asks the teacher to release this picture by ticking Correct.
+    // The walkthrough asks the teacher to release this picture by pressing Verify.
     media: [{
       id: 'db-marks', kind: 'image', name: 'Marks table', mime: 'image/svg+xml', bytes: 1817,
       src: '/demo/marks-table.svg',

@@ -8,7 +8,7 @@ Huh is a silent, name-free “I’m lost” button for college lectures that sav
 
 A student can lose the thread of an example before they know what question to ask. If they stay quiet, the teacher moves on and the next idea builds on a gap. The teacher may first see that gap when marking the exam.
 
-Students may stay quiet for fear of being judged. Some tools already save the moment. Echo360’s mobile app saves a confusion flag in the student’s notes. Huh adds a classmate’s explanation checked by the teacher and a practice question that returns at spaced intervals. It works without slides or a recording. See [the research](docs/research.md).
+Students may stay quiet for fear of being judged. Some tools already save the moment. Echo360’s mobile app saves a confusion flag in the student’s notes. Huh adds a classmate’s explanation, which the teacher can verify, and a practice question that returns at spaced intervals. It works without slides or a recording. See [the research](docs/research.md).
 
 ## What it does
 
@@ -24,7 +24,7 @@ When the teacher chooses **Going over it again**, students who tapped in the las
 
 ### 2. Get a classmate’s explanation after class
 
-Huh invites a classmate who didn’t tap during a flagged topic to explain it in one line, optionally with a photo, a PDF, a file or a short voice note. Students who tapped there read the replies in **My moments**, ranked by **This helped** votes. The teacher can tick **Correct** on a good explanation or **Hide** a misleading one; attachments reach classmates only after that tick, because a voice or handwriting can give someone away.
+Huh invites a classmate who didn’t tap during a flagged topic to explain it in one line, optionally with a photo, a PDF, a file or a short voice note. Students who tapped there read the replies in **My moments**, ranked by **This helped** votes. Explanations appear straight away. The teacher can **Verify** a good one or **Hide** a misleading one, and doesn’t have to do either; attachments reach classmates only once verified, because a voice or handwriting can give someone away.
 
 A topic only one or two students tapped never sets off the alert, but it isn't dropped: once no alerted topic is left to explain, a classmate is asked about the most-tapped quiet one, and the teacher sees it under **Explained without an alert**.
 
@@ -43,9 +43,9 @@ All demo data is synthetic. Each class size below includes you as the first visi
 | [DB4K · Database lecture](https://kuheli7.github.io/huh/#/demo?code=DB4K) | 32 | Join on the phone to start the clock at 10:20. It waits at 10:23 on *Partial dependency*. Your tap takes the count from 7 to 8 of 32 and triggers the alert. Follow **What's happening** through the teacher’s response, a classmate’s explanation and the question three weeks later. |
 | [LAB7 · Operating systems lab](https://kuheli7.github.io/huh/#/demo?code=LAB7) | 12 | Look for **A few** on the timeline. The lab waits during *Banker’s algorithm* with 3 of 12 lost; your tap makes 4. |
 | [ECO1 · Economics hall](https://kuheli7.github.io/huh/#/demo?code=ECO1) | 180 | Watch *Cross-price elasticity* trigger an alert even though fewer than 20% of the room tap. |
-| [CALM · Statistics, a quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM) | 30 | Tap on *Median*. You’re the only one lost, so there’s no alert. A classmate explains Median and suggests a practice question. Huh uses the question once the teacher ticks **Correct**. |
+| [CALM · Statistics, a quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM) | 30 | Tap on *Median*. You’re the only one lost, so there’s no alert. A classmate explains Median and suggests a practice question. Huh uses the question once the teacher presses **Verify**. |
 
-For the full DB4K walkthrough, answer **Better now?** and let the clock advance to see the simulated replies. End class and have the teacher check the explanation about roll number and subject. Find it in **My moments**, go to **3 weeks later** and try the application question. Keep the student tab open throughout.
+For the full DB4K walkthrough, answer **Better now?** and let the clock advance to see the simulated replies. End class and have the teacher verify the explanation about roll number and subject. Find it in **My moments**, go to **3 weeks later** and try the application question. Keep the student tab open throughout.
 
 ## How it’s built
 

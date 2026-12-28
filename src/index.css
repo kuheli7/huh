@@ -353,8 +353,18 @@ textarea {
 }
 
 .bell:disabled:not([aria-busy='true']) {
-  filter: grayscale(0.8) opacity(0.85);
+  /* A darker maroon while it waits, so it still reads as the same button. */
+  --bell-hi: #a1262c;
+  --bell-mid: #841a20;
+  --bell-lo: #5c0f14;
+  filter: none;
   cursor: not-allowed;
+}
+
+[data-theme='dark'] .bell:disabled:not([aria-busy='true']) {
+  --bell-hi: #cfa62c;
+  --bell-mid: #b88d14;
+  --bell-lo: #7d5c06;
 }
 
 /* Only the main illustration of each screen breathes. */

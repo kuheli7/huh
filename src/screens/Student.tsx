@@ -554,7 +554,7 @@ function SentExplanations({ v }: { v: StudentView }) {
           <p>{e.text}</p>
           <ExplanationMedia explanation={e} />
           {!!e.media?.length && <span className="media-hint muted">
-            {e.checked ? 'Checked by your teacher' : 'Only you and your teacher can see these attachments.'}
+            {e.checked ? 'Verified by your teacher' : 'Only you and your teacher can see these attachments.'}
           </span>}
         </div>
       ))}
@@ -776,7 +776,7 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
           )}
         </div>
         <ErrorLine error={mediaError} />
-        <p className="media-hint muted" id="voice-privacy">Up to 3. Classmates see them after your teacher checks. A voice or a name in a photo can identify you.</p>
+        <p className="media-hint muted" id="voice-privacy">Up to 3. Classmates see these files only after your teacher verifies them. A voice or a name in a photo can identify you.</p>
         <p className="media-hint muted" role="status">
           {busy ? { preparing: 'Preparing file…', microphone: 'Starting microphone…', recording: 'Recording', sending: 'Sending…' }[busy]
             : full ? '3 attachments added' : ''}
@@ -960,7 +960,7 @@ function MomentRow({ v, m, next }: { v: StudentView; m: ListedMoment; next?: boo
         {count ? (
           <>
             <span><MessageCircle size={15} aria-hidden />{count} {count === 1 ? 'explanation' : 'explanations'}</span>
-            {m.explanations.some((e) => e.checked) && <span><BadgeCheck size={16} aria-hidden />Checked by teacher</span>}
+            {m.explanations.some((e) => e.checked) && <span><BadgeCheck size={16} aria-hidden />Verified by teacher</span>}
             {hasNew(v, m) && <span className="moment-new">New</span>}
           </>
         ) : !v.over ? 'Explanations after class'
@@ -976,7 +976,7 @@ function BackToMoments() {
 }
 
 function Checked() {
-  return <span className="student-checked"><BadgeCheck size={17} aria-hidden /> Checked by your teacher</span>
+  return <span className="student-checked"><BadgeCheck size={17} aria-hidden /> Verified by your teacher</span>
 }
 
 function MomentDetails({ v, m }: { v: StudentView; m: ListedMoment }) {
@@ -1046,7 +1046,7 @@ function ExplanationRow({ v, e }: { v: StudentView; e: ExplanationView }) {
     <div className="expl">
       <p>{e.text}</p>
       <ExplanationMedia explanation={e} />
-      {e.checked && <Checked />}
+      {e.checked ? <Checked /> : <span className="muted">Not verified yet</span>}
       <div className="expl-row">
         <span className="chip" aria-live="polite" aria-atomic="true">
           Helped {e.helped}

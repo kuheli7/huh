@@ -142,6 +142,14 @@ export function currentMinute(clock: Clock, now: number, length: number): number
   return Math.max(0, Math.min(m, length))
 }
 
+/** While a demo waits at a minute, time stands still there. */
+function timeLeft(clock: Clock, now: number, length: number): number {
+  const stop = clock.holdAt === null ? length : Math.min(clock.holdAt, length)
+  const run = clock.running ? Math.max(0, now - clock.startedAt) : 0
+  const played = Math.min(run, Math.max(0, stop - clock.startMinute) * clock.msPerMinute)
+  return Math.max(0, (length - clock.startMinute) * clock.msPerMinute - played)
+}
+
 /** Everything the class may know about. A student's private taps are only ever added back for that student. */
 function sharedTaps(sc: Scenario, room: Room, me?: string): Tap[] {
   return [...sc.seedTaps, ...room.taps.filter((t) => !t.private || t.anonId === me)]
@@ -566,6 +574,10 @@ export interface Base {
   holdAt: number | null
   inGrace: boolean
   msPerMinute: number
+  /** A demo class, which runs its own clock and may be skipped ahead. */
+  demo: boolean
+  /** Real time until the lecture ends, if the clock keeps running. */
+  msLeft: number
   size: number
   joined: number
   simulated: number
@@ -589,6 +601,8 @@ function base(sc: Scenario, room: Room, now: number): Base {
     // Ignore the short skew between the local view poll and a new command.
     inGrace: room.clock.running && room.clock.startedAt - now > 500,
     msPerMinute: room.clock.msPerMinute,
+    demo: !!sc.autoStart,
+    msLeft: timeLeft(room.clock, now, lecture.length),
     size: size(sc, room),
     joined: room.joined.length,
     simulated: sc.sim.length,

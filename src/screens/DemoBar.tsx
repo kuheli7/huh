@@ -1,7 +1,7 @@
 import { Pause, Play } from 'lucide-react'
 import { useState } from 'react'
 import { clockLabel, shownCount } from '../lib/lecture'
-import { myCode, useTeacherView } from '../lib/store'
+import { go, myCode, useTeacherView } from '../lib/store'
 import { SPEEDS } from './demoSteps'
 import { useClassSize } from './useClassSize'
 import { useDemoCommand } from './useDemoCommand'
@@ -46,44 +46,56 @@ export function DemoControls() {
           {SPEEDS.map((ms) => <option key={ms} value={ms}>1 min = {ms / 1000} s</option>)}
         </select>
       )}
-      {!v.over && (
-        <button type="button" className="link" disabled={pending} onClick={() => send({ type: 'clock', code, action: 'end' })}>
-          End class
-        </button>
-      )}
-      {v.day < 21 && (
-        <button type="button" className="link" disabled={pending} onClick={() => send({ type: 'day', code, day: 21 })}>
-          Jump 3 weeks
-        </button>
-      )}
       <button type="button" className="link" disabled={pending} onClick={() => send({ type: 'restart', code })}>
-        Restart
+        Start again
       </button>
+      <a className="link" href={`#/demo?code=${encodeURIComponent(code)}`}>See both screens</a>
       {note && <span className="muted" role="status">{note}</span>}
     </div>
   )
 }
 
-/** A thin bar on every app screen: this is a demo with a simulated class. */
+const LATER = 21
+
+function timeLeft(ms: number) {
+  const seconds = Math.ceil(ms / 1000)
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+/** The one bar on every demo screen: how long the class still runs, and one button to what comes next. */
 export default function DemoBar() {
   const [open, setOpen] = useState(false)
   const code = myCode()
   const v = useTeacherView(code)
-  // A real lecture, with no simulated class, is not a demo: no banner and no controls for students to find.
-  if (v && v.simulated === 0) return null
+  const { pending, note, send } = useDemoCommand()
+  // A real lecture is not a demo: no bar, and nothing for students to skip.
+  if (v && !v.demo) return null
+  const later = !!v && v.day >= LATER
+  const status = !v || v.notStarted ? 'Demo class'
+    : later ? '3 weeks later'
+    : v.over ? 'Class is over'
+    : v.holding ? 'Demo is waiting for a tap'
+    : v.running ? `Demo ends in ${timeLeft(v.msLeft)}`
+    : 'Demo paused'
+  const next = async () => {
+    if (later) await send({ type: 'restart', code })
+    else if (!v?.over) await send({ type: 'clock', code, action: 'end' })
+    else if (await send({ type: 'day', code, day: LATER }) && !window.location.hash.startsWith('#/teacher')) go('/moments')
+  }
   return (
     <div className="demobar">
       <div className="demobar-row">
-        <span aria-live="polite">
-          Demo{v && <span className="demobar-detail"> class, {shownCount(v.simulated).toLowerCase()} simulated students</span>}
-        </span>
-        <button type="button" className="link" aria-expanded={open} aria-pressed={open} onClick={() => setOpen(!open)}>
-          {open ? 'Hide controls' : 'Controls'}
+        <span className="demobar-status">{status}</span>
+        {v && !v.notStarted && (
+          <button type="button" className="demobar-next" disabled={pending} onClick={next}>
+            {later ? 'Start again' : v.over ? 'Skip 3 weeks' : 'Skip to the end'}
+          </button>
+        )}
+        <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? 'Less' : 'More'}
         </button>
-        <a className="link" href={`#/demo?code=${encodeURIComponent(code)}`}>
-          Side by side
-        </a>
       </div>
+      {note && <p className="muted" role="status">{note}</p>}
       {open && <DemoControls key={code} />}
     </div>
   )

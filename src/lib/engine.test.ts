@@ -203,6 +203,18 @@ describe('the live count', () => {
     expect(teacherView(reduce(kept, keep(false), now).state, 'DB4K', now)).toMatchObject({ lost: 8, alert: true })
   })
 
+  it('counts down to the end of a demo, stands still while it waits, and marks only demo classes as skippable', () => {
+    const joined = run([[{ type: 'join', code: 'DB4K', anonId: ME }, T0]])
+    const left = (state: EngineState, at: number) => studentView(state, 'DB4K', ME, at)!
+    const ms = left(joined, T0).msPerMinute
+    expect(left(joined, T0).demo).toBe(true)
+    expect(left(joined, T0).msLeft - left(joined, T0 + ms).msLeft).toBe(ms)
+    expect(left(joined, T0 + 60 * ms).msLeft).toBe(left(joined, T0 + 90 * ms).msLeft)
+    expect(left(joined, T0 + 60 * ms)).toMatchObject({ holding: true, over: false })
+    const over = reduce(joined, { type: 'clock', code: 'DB4K', action: 'end' }, T0).state
+    expect(left(over, T0)).toMatchObject({ over: true, msLeft: 0 })
+  })
+
   it('saves privately from the start, so no count ever moves', () => {
     const s = run([
       [{ type: 'join', code: 'DB4K', anonId: ME }, T0],

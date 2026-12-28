@@ -148,7 +148,7 @@ export default function Landing() {
             <ul className="teacher-points">
               <li><BellRing size={20} aria-hidden /> An alert when the room is lost, not for one stray tap</li>
               <li><Lightbulb size={20} aria-hidden /> The top reason, with a hint on what to change</li>
-              <li><ListChecks size={20} aria-hidden /> After class: what to revisit, and explanations to tick</li>
+              <li><ListChecks size={20} aria-hidden /> After class: what to revisit, and explanations you can verify</li>
             </ul>
             <p className="muted teacher-note">Counts, never names. No sign-up.</p>
             <div className="teacher-actions">

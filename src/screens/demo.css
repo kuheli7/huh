@@ -49,6 +49,24 @@
   margin: 0 auto;
 }
 
+.demobar-next {
+  min-height: 36px;
+  margin-block: 4px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.demobar-status {
+  font-variant-numeric: tabular-nums;
+}
+
 .demobar-row > span:first-child {
   margin-right: auto;
   font-weight: 600;
