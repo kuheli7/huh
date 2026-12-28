@@ -264,10 +264,21 @@ export function thresholdAt(series: number[], minute: number, size: number, d: D
   return Math.max(d.floor, Math.ceil(d.minShare * size), Math.ceil(d.lift * usualLevel(series, minute, size, d)))
 }
 
+/** From this minute on the teacher wants an alert at `students`, or null to go back to the suggested limit. */
+export interface Limit {
+  minute: number
+  students: number | null
+}
+
+/** The limit the teacher had set at a minute, if any. A later change never rewrites an earlier alert. */
+export function limitAt(limits: Limit[], minute: number): number | null {
+  return limits.findLast((l) => l.minute <= minute)?.students ?? null
+}
+
 /** For each minute up to `upTo`: is the alert on? */
-export function alertMinutes(taps: Tap[], upTo: number, size: number, d: DetectorConfig = DETECTOR): boolean[] {
+export function alertMinutes(taps: Tap[], upTo: number, size: number, d: DetectorConfig = DETECTOR, limits: Limit[] = []): boolean[] {
   const series = windowSeries(taps, upTo)
-  return series.map((n, m) => n >= thresholdAt(series, m, size, d))
+  return series.map((n, m) => n >= (limitAt(limits, m) ?? thresholdAt(series, m, size, d)))
 }
 
 /** The simple rule the detector is compared with: alert at 20% of the class. */
@@ -317,9 +328,9 @@ export interface Moment {
 }
 
 /** For each topic so far: its worst 2-minute window, and whether the alert fired. */
-export function topicMoments(lecture: Lecture, taps: Tap[], size: number, upTo = lecture.length): Moment[] {
+export function topicMoments(lecture: Lecture, taps: Tap[], size: number, upTo = lecture.length, limits: Limit[] = []): Moment[] {
   const last = Math.min(upTo, lecture.length - 1)
-  const alerts = alertMinutes(taps, last, size)
+  const alerts = alertMinutes(taps, last, size, DETECTOR, limits)
   return lecture.topics
     .filter((t) => t.start <= last)
     .map((topic) => {
@@ -348,8 +359,9 @@ export function revisitList(
   size: number,
   upTo = lecture.length,
   marked: string[] = [],
+  limits: Limit[] = [],
 ): Moment[] {
-  const ranked = topicMoments(lecture, taps, size, upTo).sort((a, b) => b.peak - a.peak || a.at - b.at)
+  const ranked = topicMoments(lecture, taps, size, upTo, limits).sort((a, b) => b.peak - a.peak || a.at - b.at)
   const top = ranked.filter((m) => m.alerted).slice(0, 3)
   const extra = ranked.filter((m) => marked.includes(m.topic.name) && !top.includes(m))
   return [...top, ...extra]
@@ -389,16 +401,17 @@ export function explainPrompt(
   anonId: string,
   size: number,
   upTo = lecture.length,
+  limits: Limit[] = [],
 ): Moment | undefined {
   const open = (m: Moment) => !m.lost.has(anonId) && !explanations.some((e) => e.anonId === anonId && e.topic === m.topic.name)
-  return revisitList(lecture, taps, size, upTo).find(open)
+  return revisitList(lecture, taps, size, upTo, [], limits).find(open)
     // With no alerted topic left to explain, a topic only a few tapped still deserves an explanation.
-    ?? quietMoments(lecture, taps, size, upTo).find(open)
+    ?? quietMoments(lecture, taps, size, upTo, limits).find(open)
 }
 
 /** Topics someone tapped that set off no alert, most-tapped first. */
-export function quietMoments(lecture: Lecture, taps: Tap[], size: number, upTo = lecture.length): Moment[] {
-  return topicMoments(lecture, taps, size, upTo)
+export function quietMoments(lecture: Lecture, taps: Tap[], size: number, upTo = lecture.length, limits: Limit[] = []): Moment[] {
+  return topicMoments(lecture, taps, size, upTo, limits)
     .filter((m) => m.peak > 0 && !m.alerted)
     .sort((a, b) => b.peak - a.peak || a.at - b.at)
 }

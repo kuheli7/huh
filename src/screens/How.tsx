@@ -118,7 +118,7 @@ export default function How() {
               The {WINDOW}-minute count must reach at least <strong>{DETECTOR.floor} students</strong>,{' '}
               <strong>{DETECTOR.minShare * 100}% of the room</strong> and <strong>{DETECTOR.lift} times the usual level</strong>.
               That level is the median of earlier {WINDOW}-minute counts, with a minimum of {DETECTOR.prior * 100}% of the class.
-              Each student counts once per window.
+              Each student counts once per window. That is the suggested limit. A teacher can keep it or set their own, never below {PRIVACY_FLOOR}.
             </p>
             <p>
               We compared this adaptive rule with a simple rule that skips the usual level

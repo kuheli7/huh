@@ -281,8 +281,37 @@
 }
 
 .t-threshold {
-  margin-top: 8px;
-  font-size: 0.86rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
+  margin-top: 10px;
+  font-size: 0.92rem;
+}
+
+.t-limit,
+.t-tell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.t-tell {
+  gap: 6px 18px;
+}
+
+.t-limit .t-zoom {
+  margin: 0;
+}
+
+.t-limit output {
+  min-width: 2.4ch;
+  align-self: center;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .timeline {
@@ -872,10 +901,6 @@
 .setup-error {
   color: var(--accent-2);
   font-size: 0.92rem;
-}
-
-.setup-simulation[hidden] {
-  display: none;
 }
 
 .setup-simulation {

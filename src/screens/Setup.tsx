@@ -105,8 +105,9 @@ function SetupInput({ name, label, error, ...props }: InputProps) {
 export default function Setup() {
   const [today] = useState(() => new Date())
   const [phones, setPhones] = useState(liveAvailable || live)
-  const [fillRoom, setFillRoom] = useState(true)
-  const simulate = !phones && fillRoom
+  const [fillRoom, setFillRoom] = useState<boolean>()
+  // A real class starts empty. Simulated students are there for trying it with one or two phones.
+  const simulate = fillRoom ?? !phones
   const [errors, setErrors] = useState<Errors>({})
   const [topics, setTopics] = useState<Draft[]>([])
   const [invalidQuestion, setInvalidQuestion] = useState(-1)
@@ -297,10 +298,10 @@ export default function Setup() {
                 Let students join from their own phones
               </label>
             )}
-            <div className="setup-simulation" hidden={phones}>
+            <div className="setup-simulation">
               <label className="setup-toggle">
                 <input type="checkbox" checked={simulate} onChange={(event) => setFillRoom(event.target.checked)} />
-                Fill the room with a simulated class
+                {phones ? 'Add simulated students, to try it out' : 'Fill the room with a simulated class'}
               </label>
               <SetupInput
                 name="students" label="Class size" type="number" inputMode="numeric"

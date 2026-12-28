@@ -45,7 +45,13 @@ The required work is starting the lecture and glancing at a number. Everything e
 After class the teacher sees "Nobody has explained these yet", including topics only one or two students tapped, and can send an answer. The student finds it in My moments, marked "From your teacher".
 
 **Will the teacher notice an alert while presenting?**
-They can press "Notify me on this device". The laptop or an Android phone then shows "8 of 32 lost" while the Huh page is behind the slides. The page has to stay open: with it closed, nothing arrives. Reaching a different device also needs the Huh server, because the public demo runs inside one browser. Tested in Chrome on a laptop so far, not on a phone. iPhones only allow this for sites added to the home screen, which Huh doesn't support yet. One student's tap never sends a notification, because in a small room that could give them away.
+They can turn on **Notifications** or **Sound** on the live screen. The laptop or an Android phone then shows "8 of 32 lost" while the Huh page is behind the slides. Sound starts off, because the laptop may be playing through the room's speakers. The page has to stay open: with it closed, nothing arrives. Reaching a different device also needs the Huh server, because the public demo runs inside one browser. Tested in Chrome on a laptop so far, not on a phone. iPhones only allow this for sites added to the home screen, which Huh doesn't support yet. One student's tap never sends a notification, because in a small room that could give them away.
 
 **Is this only for one country, or only for colleges?**
 No. The studies behind it come from US and Chinese universities and from sixth-grade maths classes. Teachers type their own topics, and students only need a browser and a code. The buttons are in English for now. Schools would also need to allow devices in class and check consent rules for younger students.
+
+**What does the class see on the projector?**
+With the projector as a second screen, Huh stays on the laptop. If the projector mirrors the laptop, the class sees whatever is on it, notifications included, so keep Huh behind the slides and leave notifications off. A web page can't hide itself from a mirrored projector.
+
+**Can the teacher choose when the alert fires?**
+Yes. Huh suggests a number for the class and keeps adjusting it to the usual level. The teacher can leave it or set their own with − and +, never below 3. A change counts from that minute on, so earlier alerts stay as they were. The simulation results cover the suggested limit only.
