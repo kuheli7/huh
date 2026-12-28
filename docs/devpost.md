@@ -38,6 +38,18 @@ Three weeks later my classmate's question comes first, and the explanation stays
 
 Then there's no alert, and that's where a classmate matters most. In the [quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM), one student taps on *Median*. After class a classmate explains it: line the numbers up, cross one off each end until one or two are left, and average the two. I can read it straight away. Their question comes back to me once the teacher verifies it: *Four buses arrive 8, 2, 20 and 4 minutes late. What is the median delay?* If nobody explains a topic, the teacher sees it in a list and can answer it. And if nobody answers at all, the moment still comes back to me as a prompt: in one line, what was this about?
 
+## My first live class
+
+I taught four friends the three doors puzzle, for 15 minutes. Each of them joined on their own device, and nobody was told to tap. I set the alert to 3 students.
+
+- **The alert went off in both topics.** First 3 of 4 got lost on the rules, then all 4 on why switching wins.
+- **Both times, I stopped and explained it again.** The count was back to 0 within three minutes. Then one or two tapped again. A count of 0 doesn't prove they understood. They may just have stopped tapping.
+- **I forgot to press "Going over it again"**, so nobody was asked "Better now?". When you're busy teaching, even one button is easy to forget.
+- **Nobody wrote an explanation.** They said mine had already answered them. And all four got lost on the second topic, so Huh had no classmate left to ask. When everyone is lost, the teacher has to answer.
+- **They found their saved moments**, and said Huh was useful and nice, but they didn't explore many of the features.
+
+Four friends and one puzzle aren't a classroom, and friends can be kind. But it was the first time real taps made me stop and explain something again.
+
 ## What's new here
 
 The button isn't new, and neither are questions written by students. What I haven't found is the path between them: my tap becomes a classmate's explanation instead of an AI's, then a question the teacher has verified, then practice weeks later, with no slides or recording needed. The closest project I found, [I'm Lost](https://devpost.com/software/i-m-so-confused), adds an AI explanation and a practice question to each marked slide. Whether classmates will explain often enough is my biggest open question.
@@ -98,18 +110,6 @@ Two friends tried the demo and answered my questions. Both could say what it doe
 - Both found parts of it confusing. One couldn't tell what happens after a tap, or whether a student or the teacher wrote an explanation, so the app now says both. The other said "All of the screens together I think confused me" and asked for a little documentation, so there's now a teacher guide. The demo shows the phone and the teacher's laptop side by side. A real student only sees the phone.
 
 Two friends aren't a test, and friends can be kinder than strangers.
-
-## My first live class
-
-I taught four friends the three doors puzzle, for 15 minutes. Each of them joined on their own device, and nobody was told to tap. I set the alert to 3 students.
-
-- **The alert went off in both topics.** First 3 of 4 got lost on the rules, then all 4 on why switching wins.
-- **Both times, I stopped and explained it again.** The count was back to 0 within three minutes. That doesn't prove they understood. They may just have stopped tapping.
-- **I forgot to press "Going over it again"**, so nobody was asked "Better now?". When you're busy teaching, even one button is easy to forget.
-- **Nobody wrote an explanation.** They said mine had already answered them. And all four got lost on the second topic, so Huh had no classmate left to ask. When everyone is lost, the teacher has to answer.
-- **They found their saved moments**, and said Huh was useful and nice, but they didn't explore many of the features.
-
-Four friends and one puzzle aren't a classroom, and friends can be kind. But it was the first time real taps made me stop and explain something again.
 
 ## What I'd test next
 
