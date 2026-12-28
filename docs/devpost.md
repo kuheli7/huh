@@ -2,37 +2,35 @@
 
 [Try the demo](https://kuheli7.github.io/huh/#/demo?code=DB4K) · [View the code](https://github.com/kuheli7/huh)
 
-## Where I lost the thread
+The same tap that tells a lecturer I'm lost becomes a question I answer before the exam.
 
-At 10:23, I’m staring at a table of marks. The key is roll number and subject. The teacher says the student’s name depends on only part of that key. I need both columns to find my marks. Why would I need just one to find my name?
+## Where I lose the thread
 
-A tap has two jobs. It tells the teacher when to pause, and it saves the student a place to start revising.
+I get lost in lectures and don't ask. A concept often clicks only when someone explains it a different way, and by the exam I've forgotten where I got stuck.
+
+The demo tells that story with made-up data. At 10:23, a database lecture shows a table of marks keyed by roll number and subject. The teacher says the student's name depends on only part of that key. I need both columns to find my marks. Why would I need just one to find my name?
 
 ## The tap that tips the count
 
-In this simulated database lecture, seven classmates have tapped in the last two minutes. The teacher’s screen is quiet. I tap **I’m lost**. Eight of us in a room of 32 is enough to trigger the alert. I choose **The example**.
+Seven classmates in this simulated room of 32 have tapped in the last two minutes. The teacher's screen is quiet. I tap **I'm lost**, and eight is enough for the alert. I add why: **The example**.
 
-The teacher sees counts and reasons, never names, plus a hint drawn from the most common reason: *try a different example*. They tap **Going over it again**, and that message reaches the phones of everyone who tapped.
+The teacher sees counts and reasons, never names, and a hint from the most common reason: *try a different example*. They tap **Going over it again**. A minute later, the students who just tapped see **Better now?** and answer without raising a hand. The teacher sees how many say it helped and how many are still stuck.
 
-My phone asks **Better now?** I can answer without raising my hand. The teacher sees how many of us say it helped and how many are still stuck.
+## The question I come back to
 
-## The line I come back to
-
-After class, I open *Partial dependency* in **My lost moments**. The teacher has checked this demo classmate’s explanation.
+After class, *Partial dependency* is waiting in **My lost moments**, with a classmate's one-line explanation that the teacher has checked:
 
 > If the key is (roll no, subject), student name only needs roll no.
 
-Three weeks later, Huh gives me a table keyed by student ID and course ID. A student’s name stays the same across courses. Which ID does the name need?
+Three weeks later, Huh asks about a new table: an order_items table keyed by (order_id, product_id). Which column depends on only part of the key? I pick *quantity*. Wrong: quantity needs both. *product_name* depends on product_id alone. I try again and get it, but Huh counts only my first try for the teacher, so the class result shows what stuck, not what I could look up.
 
-I pick **Only student_id**. I can say why now. Changing the course won’t change the student’s name. The teacher can see how many answered correctly.
+## Why it matters
 
-## Why this matters
+Students hide confusion so they don't look less able. In a study of 1,092 sixth-graders, students avoided asking for help to "deflect attention from low ability", and did so less where teachers stressed understanding over right answers ([Turner et al., 2002](https://www.apa.org/news/press/releases/2002/03/math-avoidance)). That was a school study. My sessions below check whether it holds in college lectures.
 
-Students hide confusion to avoid looking less able. In a study of 1,092 sixth-graders, students avoided asking for help to "deflect attention from low ability", and did it less where teachers stressed understanding over right answers ([Turner et al., 2002](https://www.apa.org/news/press/releases/2002/03/math-avoidance)). That was a school study; my sessions below are meant to check whether it holds in college lectures.
+Bringing the moment back as a question, not a reread, follows two findings. A week after studying, students who had been tested remembered 61% of a passage, against 40% for those who reread it, and the rereaders felt more sure ([Roediger and Karpicke, 2006](https://source.washu.edu/2006/03/repeated-testtaking-better-for-retention-than-repeated-studying/)). A review of 317 experiments found that the best gap between study sessions grows with how long you need to remember ([Cepeda et al., 2006](https://www.yorku.ca/ncepeda/publications/CPVWR2006.html)). So a moment returns 3 days after the lecture, 3 weeks after, and 2 days before the exam.
 
-The moment of confusion is also the best place to start revising, if it is brought back the right way. Being tested beat rereading a week later, 61% against 40%, and rereaders felt falsely sure ([Roediger and Karpicke, 2006](https://source.washu.edu/2006/03/repeated-testtaking-better-for-retention-than-repeated-studying/)). Spaced sessions beat massed ones across 317 experiments ([Cepeda et al., 2006](https://www.yorku.ca/ncepeda/publications/CPVWR2006.html)). So Huh asks a question before it shows any answer, and spaces the check-ins out before the exam.
-
-Live confusion meters already exist: [Understoodit](https://techcrunch.com/2012/05/02/understoodit-lets-students-voice-their-confusion-without-having-to-raise-their-hands/amp/) in 2012, and UMass Lowell's [Comprehension Clicker](https://www.uml.edu/News/stories/2026/comprehension-clicker.aspx) this year. Neither says it keeps the moment for the student. In Huh, the same tap does both jobs. Sources and notes: [research.md](research.md). It fits ConstructEd's *Understand and Diagnose* theme: it shows where understanding breaks, while it breaks.
+Live confusion meters already exist: [Understoodit](https://techcrunch.com/2012/05/02/understoodit-lets-students-voice-their-confusion-without-having-to-raise-their-hands/amp/) in 2012, and UMass Lowell's [Comprehension Clicker](https://www.uml.edu/News/stories/2026/comprehension-clicker.aspx) this year. Neither says it keeps the moment for the student. Huh's bet is that the moment you got lost is a good place to start revising. [Sources](https://github.com/kuheli7/huh/blob/main/docs/research.md)
 
 ## What students and teachers told me
 
@@ -40,20 +38,24 @@ Live confusion meters already exist: [Understoodit](https://techcrunch.com/2012/
 
 ## How I built it
 
-I built Huh in React and TypeScript for ConstructEd 2026. The hosted demo runs the engine in the browser with simulated latency. `npm run server` runs the same engine on a real WebSocket server. The demo data is synthetic. I used AI tools for the felt artwork.
+React and TypeScript. Every change in a room, a tap, an explanation, an answer, is a command applied by one pure function, so the hosted demo (in the browser, with simulated network delay) and `npm run server` (a WebSocket server) run the same engine. The demo classmates are synthetic and labelled. I used AI tools for the felt artwork.
 
-The engine receives a random ID stored on the device, never a name. The teacher gets counts, reason categories, explanations and check aggregates without student IDs. Positive tap and check counts under 3 read **A few**. Small rooms and identifying details in explanation text can still reveal someone. The demo stores the room in the browser.
+A tap carries a random ID kept on the device, never a name. The teacher gets counts, reasons, explanations and check results with no student IDs, and any count under 3 reads **A few**. That lowers the risk, but in a small room the timing of a tap or the words of an explanation can still give someone away.
 
 ## How often the alert worked
 
-Huh caught **36.8%** of planted hard topics across 11,520 simulated lectures, and **24.7%** at the demo size of 32. I compared three rules. *Simple* fires at four students and 5% of the room. *Huh* adds one more condition: the count must be four times this class's usual level. *Fixed 20%* waits for a fifth of the room.
+In 11,520 simulated lectures, Huh's alert caught **37%** of the planted hard topics. In smaller classes it missed most of them: 25% at the demo's 32 students. That is why every student keeps their own moment, even when the teacher never gets an alert.
 
-| Rule | Recall | False alerts per lecture | Noisy recall | Noisy false alerts per lecture |
+I compared three rules. *Simple* fires at four students and 5% of the room. *Huh* also needs four times the class's usual level. *Fixed 20%* waits for a fifth of the room.
+
+| Rule | Hard topics caught | False alerts per lecture | Caught, noisy rooms | False alerts, noisy rooms |
 | --- | ---: | ---: | ---: | ---: |
-| Adaptive (Huh) | 36.8% | 0.0213 | 25.6% | 0.5377 |
-| Simple | 38.7% | 0.0232 | 84.4% | 2.6692 |
-| Fixed 20% | 2.6% | 0.0014 | 2.4% | 0.0095 |
+| Huh | 36.8% | 0.021 | 25.6% | 0.54 |
+| Simple | 38.7% | 0.023 | 84.4% | 2.67 |
+| Fixed 20% | 2.6% | 0.001 | 2.4% | 0.01 |
 
-In quiet rooms, Simple and Huh do about the same. **Post-hoc stress test, added after a reviewer's comparison:** in 4,320 noisy lectures, where students tap for unrelated reasons, Simple cried wolf 2.7 times a lecture and Huh 0.54, just above my target of 0.5. Simple's high noisy recall is flattered by stray taps that happen to land inside a hard topic. [Full results and limits](evaluation-results.md)
+In quiet rooms, Simple and Huh do about the same. I added the noisy test after the first run, so it was not planned in advance: when students also tap for unrelated reasons, Simple raised 2.7 false alerts a lecture and Huh 0.54, just over my target of 0.5. Simple's noisy catch rate is inflated by stray taps that happen to land in a hard topic. [Full results and limits](https://github.com/kuheli7/huh/blob/main/docs/evaluation-results.md)
 
-A quiet teacher screen can hide a lot of confusion. Even when an alert never fires, my tap still takes me back to that table.
+## What I'd test next
+
+A four-week pilot in two sections of the same course, one with Huh. Measured: the share of students who tap at least once, how often the teacher responds to an alert, how many students open a moment before the exam, and first-try scores on exam questions for the tapped topics against the other section. I'd keep going if at least 40% tap, 30% come back to a moment, and the teacher changes what they do at least once a week.
