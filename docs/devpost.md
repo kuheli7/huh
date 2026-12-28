@@ -1,6 +1,6 @@
 # Huh
 
-[Try the demo](https://kuheli7.github.io/huh/#/demo?code=DB4K) · [View the code](https://github.com/kuheli7/huh)
+[Try the demo](https://kuheli7.github.io/huh/#/demo?code=DB4K) · [A quiet class, where a classmate writes the question](https://kuheli7.github.io/huh/#/demo?code=CALM) · [View the code](https://github.com/kuheli7/huh)
 
 I tap once when a lecture loses me. The teacher sees a count. A classmate who got it explains it and can add a question. If the teacher verifies it, that question comes back to me weeks later, while I revise.
 
@@ -8,7 +8,7 @@ I tap once when a lecture loses me. The teacher sees a count. A classmate who go
 
 I get lost in lectures and don't ask. A concept often clicks only when someone explains it a different way, and by the exam I've forgotten where I got stuck.
 
-One missed example makes the next explanation harder to follow. In databases, second normal form is about partial dependency, and third normal form starts from second. Miss that one example and the next topic sits on a gap. Three weeks later I know I'm weak at normalisation, but not where it started.
+One missed example makes the next explanation harder to follow. In databases, second normal form is about partial dependency, and third normal form starts from second. Miss that one example and the next topic sits on a gap. Three weeks later I know I'm weak at normalisation, but not where it started. That's my experience. I don't know how common it is, so it's an assumption the pilot has to test.
 
 The demo tells that story with made-up data. At 10:23, a lecture shows a table of marks keyed by roll number and subject. The teacher says the student's name depends on only part of that key. I need both columns to find my marks. Why would I need just one to find my name?
 
@@ -30,7 +30,7 @@ Three weeks later the question comes first, and the explanation stays closed unt
 
 ## When I'm the only one lost
 
-Then there's no alert, and that's where a classmate matters most. In the [quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM), one student taps on *Median*. After class a classmate explains it and suggests a practice question. I can read the explanation straight away. The teacher wrote no question, so once they press **Verify**, the classmate's question is what comes back. If nobody explains a topic, the teacher sees it in a list and can answer it.
+Then there's no alert, and that's where a classmate matters most. In the [quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM), one student taps on *Median*. After class a classmate explains it: line the numbers up, then cross one off each end. They suggest a question too: *Four buses arrive 8, 2, 20 and 4 minutes late. What is the median delay?* I can read the explanation straight away. The teacher wrote no question for this topic, so once they press **Verify**, the bus question is what comes back to me. If nobody explains a topic, the teacher sees it in a list and can answer it.
 
 ## Why it matters
 
@@ -44,7 +44,7 @@ So Huh isn't built for one country or one syllabus. A teacher types in their own
 
 A moment comes back as a question because a week after studying, students who had been tested remembered 61% of a passage, against 40% for those who reread it ([Roediger and Karpicke, 2006](https://source.washu.edu/2006/03/repeated-testtaking-better-for-retention-than-repeated-studying/)). The best gap grows with how long you need to remember ([Cepeda et al., 2006](https://www.yorku.ca/ncepeda/publications/CPVWR2006.html)), so a moment returns 3 days after the lecture, 3 weeks after, and 2 days before the exam.
 
-Confusion buttons already exist: Rain Classroom, [Understoodit](https://techcrunch.com/2012/05/02/understoodit-lets-students-voice-their-confusion-without-having-to-raise-their-hands/amp/), UMass Lowell's [Comprehension Clicker](https://www.uml.edu/News/stories/2026/comprehension-clicker.aspx) and Echo360's [Confusion Flag](https://support.echo360.com/hc/en-us/articles/11077695519885), whose [mobile app](https://support.echo360.com/hc/en-us/articles/11062577212685-EchoVideo-Using-Bookmarks-and-Confusion-Flags-in-the-Mobile-App) also saves the flag to the student's notes. The new part is what happens next: the flag becomes a classmate's checked explanation and a spaced practice question, in any room, with no slides or recording. [Sources](https://github.com/kuheli7/huh/blob/main/docs/research.md)
+Confusion buttons already exist: Rain Classroom, [Understoodit](https://techcrunch.com/2012/05/02/understoodit-lets-students-voice-their-confusion-without-having-to-raise-their-hands/amp/), UMass Lowell's [Comprehension Clicker](https://www.uml.edu/News/stories/2026/comprehension-clicker.aspx) and Echo360's [Confusion Flag](https://support.echo360.com/hc/en-us/articles/11077695519885), whose [mobile app](https://support.echo360.com/hc/en-us/articles/11062577212685-EchoVideo-Using-Bookmarks-and-Confusion-Flags-in-the-Mobile-App) also saves the flag to the student's notes. The new part is what happens next: the flag becomes a classmate's checked explanation and a spaced practice question, with no slides or recording needed. [Sources](https://github.com/kuheli7/huh/blob/main/docs/research.md)
 
 ## How I built it
 

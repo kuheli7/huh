@@ -36,9 +36,9 @@ Huh schedules checks three days after class, three weeks after class and two day
 
 ### Keep practising after a live class
 
-Open **My moments** from the join screen in the same browser. From your first tap, the phone keeps your tapped topics and dates, taps including private ones, visible explanations, practice questions with answers and reasons, reviews and attempts. It keeps the newest 40 classes. **Add to calendar** downloads reminders for the remaining practice days.
+Open **My moments** from the join screen in the same browser. From your first tap, the phone keeps your tapped topics and dates, taps including private ones, visible explanations, practice questions with answers and reasons, reviews and attempts. It keeps the newest 40 classes. **Add to calendar** downloads reminders for the remaining practice days. Each reminder's link carries that one topic, without the student ID, so it opens even after the browser has cleared its storage.
 
-While connected, the phone receives updates such as a teacher verifying or hiding an explanation. If the server forgets the class or is unreachable, practice uses the last copy on the phone. Answers then stay on that phone. The site still needs to load. Another browser won't have the copy, and clearing site data removes it.
+While connected, the phone receives updates such as a teacher verifying or hiding an explanation. If the server forgets the class or is unreachable, practice uses the last copy on the phone. Answers then stay on that phone. The site still needs to load. Another browser won't have the copy, and clearing site data removes it, unless you open it from a calendar reminder. Huh can also be added to a phone's home screen; on an iPhone, that app and Safari keep separate copies.
 
 ## Try four classes
 
@@ -67,7 +67,7 @@ For the full DB4K walkthrough, answer **Better now?** and let the clock advance 
 
 No sign-up is required. The tab sends a random ID with actions such as taps and answers. The teacher view omits student IDs and receives counts, reason categories, explanations and check aggregates. Positive tap, reason and check counts under 3 display as **A few**. Reasons stay hidden until at least three students tap. Some totals, including room size, are exact.
 
-Small rooms and identifying details in explanation text can still reveal someone. Notes stay in this browser profile, keyed by class and topic. Anyone sharing that profile could read them, inspect saved moments and answer keys or inspect the hosted demo’s locally stored room. The WebSocket server keeps rooms in memory. Use synthetic data on a trusted network.
+Small rooms and identifying details in explanation text can still reveal someone. Anyone who can see a practice reminder in your calendar can open the topic it carries. Notes stay in this browser profile, keyed by class and topic. Anyone sharing that profile could read them, inspect saved moments and answer keys or inspect the hosted demo’s locally stored room. The WebSocket server keeps rooms in memory. Use synthetic data on a trusted network.
 
 ## Evaluation
 

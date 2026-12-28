@@ -82,7 +82,7 @@ export function useAlertNotification(v: TeacherView | null) {
     }
     const { title, body } = alertMessage(now)
     void navigator.serviceWorker.ready
-      .then((worker) => worker.showNotification(title, { body, tag: `huh-${now.code}`, icon: 'favicon.svg', data: { url: window.location.href } }))
+      .then((worker) => worker.showNotification(title, { body, tag: `huh-${now.code}`, icon: 'icons/192.png', data: { url: window.location.href } }))
       .catch(() => setFailed(true))
   }, [state]))
 

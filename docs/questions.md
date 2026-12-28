@@ -26,6 +26,12 @@ Name-free, not anonymous. Taps carry a random ID kept on the phone. The teacher 
 **What if the teacher ignores the alert?**
 Nothing is lost for the student: the moment is saved either way.
 
+**What if the phone loses its saved moments?**
+The class server keeps nothing after a restart, so each phone keeps its own copy. Browsers can lose that too: Safari deletes a site's data after seven days of use without a visit ([WebKit](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/)). So **Add to calendar** puts the moment inside the reminder's link, and opening it brings the question back, even in a browser with nothing saved. The part of the link that holds it is not sent to a server, but anyone who can see the calendar event can open it. It has no student ID in it. A student who neither returns nor adds the reminder can still lose the moment.
+
+**Can it handle a full lecture hall?**
+I tested the hosted free server with 180 scripted students tapping within three seconds. Every tap was recorded, half were confirmed within 0.35 seconds and the slowest took 0.6. My first version took up to 12 seconds, because it rebuilt every screen for every tap; now each class gets one combined update. That was one computer on one connection, not 180 phones on campus Wi-Fi. After 15 quiet minutes the free server sleeps, and one wake-up I timed took 14 seconds.
+
 **What if a classmate's explanation is wrong?**
 Every explanation appears straight away, marked "Not verified yet". The teacher can verify good ones, which then show first with a "Verified by your teacher" mark, and can hide any. None of this is required. Photos, files, voice notes and suggested questions do wait for the teacher, because a wrong question teaches the wrong thing.
 
@@ -45,7 +51,7 @@ The required work is starting the lecture and glancing at a number. Everything e
 After class the teacher sees "Nobody has explained these yet", including topics only one or two students tapped, and can send an answer. The student finds it in My moments, marked "From your teacher".
 
 **Will the teacher notice an alert while presenting?**
-They can turn on **Notifications** or **Sound** on the live screen. The laptop or an Android phone then shows "8 of 32 lost" while the Huh page is behind the slides. Sound starts off, because the laptop may be playing through the room's speakers. The page has to stay open: with it closed, nothing arrives. In a class the teacher starts on the live site, **Open on my phone** gives them the same screen on their own phone, with a private key. The demo classes stay inside one browser. Tested in Chrome on a laptop so far, not on a phone. iPhones only allow this for sites added to the home screen, which Huh doesn't support yet. One student's tap never sends a notification, because in a small room that could give them away.
+They can turn on **Notifications** or **Sound** on the live screen. The laptop or an Android phone then shows "8 of 32 lost" while the Huh page is behind the slides. Sound starts off, because the laptop may be playing through the room's speakers. The page has to stay open: with it closed, nothing arrives. In a class the teacher starts on the live site, **Open on my phone** gives them the same screen on their own phone, with a private key. The demo classes stay inside one browser. Tested in Chrome on a laptop so far, not on a phone. iPhones only allow this for sites added to the home screen. Huh can be added there, but I haven't tested its notifications on an iPhone. One student's tap never sends a notification, because in a small room that could give them away.
 
 **Is this only for one country, or only for colleges?**
 No. The studies behind it come from US and Chinese universities and from sixth-grade maths classes. Teachers type their own topics, and students only need a browser and a code. The buttons are in English for now. Schools would also need to allow devices in class and check consent rules for younger students.
