@@ -248,6 +248,23 @@
   background: var(--accent);
 }
 
+html[data-theme='dark'] .hero-strip-bars span:not(.hot) {
+  background: var(--bar);
+}
+
+@media (max-width: 429px) {
+  .hero-strip-bars {
+    gap: 2px;
+  }
+}
+
+/* The smallest phones have no room for the bars beside the count. */
+@media (max-width: 379px) {
+  .hero-strip-bars {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .hero-strip-bars span {
     animation: hero-grow 280ms var(--settle) backwards;

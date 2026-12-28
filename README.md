@@ -4,6 +4,10 @@ Huh is a silent, name-free “I’m lost” button for any class where students 
 
 [Live demo](https://kuheli7.github.io/huh/) · [Try both screens](https://kuheli7.github.io/huh/#/demo?code=DB4K) · [Evaluation](https://kuheli7.github.io/huh/#/evaluation)
 
+![In the database demo, one tap takes the teacher's count from 7 to 8 and sets off the alert. The student picks "The example" and the teacher goes over it again.](docs/media/tap.gif)
+
+Demo data, simulated students.
+
 ## The problem
 
 A student can lose the thread of an example before they know what question to ask. If they stay quiet, the teacher moves on and the next idea builds on a gap. The teacher may first see that gap when marking the exam.
@@ -15,6 +19,8 @@ Students may stay quiet for fear of being judged. Some tools already save the mo
 ### 1. Tell the teacher while there’s time to pause
 
 Join with a class code, or scan the QR code on the teacher’s enlarged join screen, and tap **I’m lost**. The phone saves the topic and time. Undo a stray tap or pick a reason if you want. The choices are **Too fast**, **The example**, **New word** and **Lost track**. **Something else** opens a line for your own words. It stays on your device as a note in **My moments**, and the teacher counts that tap as one without a reason.
+
+<img src="docs/media/phone.png" width="260" alt="The phone after a tap: saved at 10:23, Partial dependency, with four reasons to choose from.">
 
 Huh doesn’t listen to the lecture. The topic comes from the teacher’s plan, so it can be wrong. **Not this?** beside the saved topic moves the tap to another one, or to **A question someone asked**, for five lecture minutes. After **Done**, **Change** opens the saved screen again until the button is ready for the next tap. A question someone asked comes back to you as recall, with your own note. Classmates aren’t asked to explain it. Moving a tap changes no count and no alert the teacher has seen.
 
@@ -34,9 +40,13 @@ The student who wrote it sees how many classmates it helped, and whether the tea
 
 **Revisit next class** ranks up to three topics that triggered alerts by their peak counts, then adds any other topics the teacher marked. Open a topic to see the best explanation and why students got lost there, as counts without names. The breakdown needs at least three lost students, and when one reason stands out there’s a tip for next time. **Share recap** puts that topic list on students’ phones.
 
+![The teacher's page after class: three topics to revisit, a classmate's explanation and practice question, and why students got lost.](docs/media/after-class.png)
+
 ### 3. Try the idea again before the exam
 
 Huh schedules checks three days after class, three weeks after class and two days before the exam, when those dates fit. A due question uses a new example. Explanations stay closed until you try it. Choose **Show them now** to read them first. Choose an answer, see why each option is right or wrong, and try again. The teacher sees how many got it right first time, so a retry after reading the answer doesn't count. Teachers can write a question for any topic when they set up a lecture. Where they didn't, a classmate who explains the topic can suggest one, and students get it only after the teacher presses **Verify both**. The question then says it came from a classmate. **Still fuzzy** brings a topic back in two days, or sooner if the exam is close.
+
+![The teacher verifies a classmate's explanation and question. Three weeks later the student gets it wrong, reads why, and gets it right.](docs/media/comes-back.gif)
 
 ### Keep practising after a live class
 
