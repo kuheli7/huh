@@ -1,6 +1,7 @@
 import { BadgeCheck, Bookmark, BookmarkCheck, Check, ChevronDown, ChevronRight, CircleHelp, Copy, Eye, EyeOff, Lightbulb, Lock, Maximize2, Minus, Plus, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { encode } from 'uqr'
+import { REASON_ICON } from '../components/reasonIcons'
 import { Art, Logo, RollingCount, ThemeToggle } from '../components/ui'
 import type { Command, ExplanationView, RevisitView, StudentView, TeacherView } from '../lib/engine'
 import { MAX_LIMIT, TEACHER_ANSWER_MAX } from '../lib/engine'
@@ -21,7 +22,7 @@ import {
   type ReasonCount,
 } from '../lib/lecture'
 import { dispatch, go, myCode, newId, useTeacherView } from '../lib/store'
-import { ExplanationMedia, REASON_ICON } from './Student'
+import { ExplanationMedia } from './Student'
 import './teacher.css'
 
 const inDemo = new URLSearchParams(window.location.search).get('frame') === 'teacher'
@@ -623,7 +624,6 @@ function TopicDetail({ m, over, code, draft, onDraft, send }: {
     <>
       <h2>{m.topic.name}</h2>
       {m.topic.slide && <p className="muted">{m.topic.slide}</p>}
-      {m.why && <WhyLost why={m.why} nextTime={m.nextTime} />}
       {(results.length > 0 || m.fuzzyLabel) && (
         <p className="after-results" aria-live="polite">
           {results.map((result, i) => (
@@ -651,6 +651,7 @@ function TopicDetail({ m, over, code, draft, onDraft, send }: {
         )}
         {over && m.peakLabel !== '0' && <TeacherAnswer m={m} code={code} draft={draft} onDraft={onDraft} send={send} />}
       </div>
+      {m.why && <WhyLost why={m.why} nextTime={m.nextTime} />}
     </>
   )
 }

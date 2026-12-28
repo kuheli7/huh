@@ -14,7 +14,7 @@ Students may stay quiet for fear of being judged. Some tools already save the mo
 
 ### 1. Tell the teacher while there’s time to pause
 
-Join with a class code and tap **I’m lost**. The phone saves the topic and time. Undo a stray tap or pick a reason if you want. The choices are **Too fast**, **The example**, **New word** and **Lost track**. **Something else** opens a line for your own words. It stays on your device as a note in **My moments**, and the teacher counts that tap as one without a reason.
+Join with a class code, or scan the QR code on the teacher’s enlarged join screen, and tap **I’m lost**. The phone saves the topic and time. Undo a stray tap or pick a reason if you want. The choices are **Too fast**, **The example**, **New word** and **Lost track**. **Something else** opens a line for your own words. It stays on your device as a note in **My moments**, and the teacher counts that tap as one without a reason.
 
 To keep the moment private, choose **Save it just for me** instead of the button, or on the saved screen afterwards. A private tap is left out of every count, alert, explanation request and practice total.
 
@@ -28,11 +28,13 @@ Huh invites a classmate who didn’t tap during a flagged topic to explain it in
 
 A topic only one or two students tapped never sets off the alert, but it isn't dropped: once no alerted topic is left to explain, a classmate is asked about the most-tapped quiet one, and the teacher sees it under **Explained without an alert**.
 
-**Revisit next class** ranks up to three topics that triggered alerts by their peak counts, then adds any other topics the teacher marked. **Share recap** puts that topic list on students’ phones.
+The student who wrote it sees how many classmates it helped, and whether the teacher verified it.
+
+**Revisit next class** ranks up to three topics that triggered alerts by their peak counts, then adds any other topics the teacher marked. Open a topic to see the best explanation and why students got lost there, as counts without names. The breakdown needs at least three lost students, and when one reason stands out there’s a tip for next time. **Share recap** puts that topic list on students’ phones.
 
 ### 3. Try the idea again before the exam
 
-Huh schedules checks three days after class, three weeks after class and two days before the exam, when those dates fit. A due question uses a new example. Explanations stay closed until you try it. Choose **Show them now** to read them first. Choose an answer, see why each option is right or wrong, and try again. The teacher sees how many got it right first time, so a retry after reading the answer doesn't count. Teachers can write a question for any topic when they set up a lecture. Where they didn't, a classmate who explains the topic can suggest one, and students get it only after the teacher presses **Verify**. **Still fuzzy** brings a topic back in two days, or sooner if the exam is close.
+Huh schedules checks three days after class, three weeks after class and two days before the exam, when those dates fit. A due question uses a new example. Explanations stay closed until you try it. Choose **Show them now** to read them first. Choose an answer, see why each option is right or wrong, and try again. The teacher sees how many got it right first time, so a retry after reading the answer doesn't count. Teachers can write a question for any topic when they set up a lecture. Where they didn't, a classmate who explains the topic can suggest one, and students get it only after the teacher presses **Verify both**. The question then says it came from a classmate. **Still fuzzy** brings a topic back in two days, or sooner if the exam is close.
 
 ### Keep practising after a live class
 
@@ -46,10 +48,10 @@ All demo data is synthetic. Each class size below includes you as the first visi
 
 | Class | Size | What to try |
 | --- | ---: | --- |
-| [DB4K · Database lecture](https://kuheli7.github.io/huh/#/demo?code=DB4K) | 32 | Join on the phone to start the clock at 10:20. It waits at 10:23 on *Partial dependency*. Your tap takes the count from 7 to 8 of 32 and triggers the alert. Follow **What's happening** through the teacher’s response, a classmate’s explanation and the question three weeks later. |
+| [DB4K · Database lecture](https://kuheli7.github.io/huh/#/demo?code=DB4K) | 32 | Join on the phone to start the clock at 10:20. It waits at 10:23 on *Partial dependency*. Your tap takes the count from 7 to 8 of 32 and triggers the alert. Follow **What's happening** through the teacher’s response, a classmate’s explanation, and that classmate’s question three weeks later. |
 | [LAB7 · Operating systems lab](https://kuheli7.github.io/huh/#/demo?code=LAB7) | 12 | Look for **A few** on the timeline. The lab waits during *Banker’s algorithm* with 3 of 12 lost; your tap makes 4. |
 | [ECO1 · Economics hall](https://kuheli7.github.io/huh/#/demo?code=ECO1) | 180 | Watch *Cross-price elasticity* trigger an alert even though fewer than 20% of the room tap. |
-| [CALM · Statistics, a quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM) | 30 | Tap on *Median*. You’re the only one lost, so there’s no alert. A classmate explains Median and suggests a practice question. Huh uses the question once the teacher presses **Verify**. |
+| [CALM · Statistics, a quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM) | 30 | Tap on *Median*. You’re the only one lost, so there’s no alert. A classmate explains Median and suggests a practice question. Huh uses the question once the teacher presses **Verify both**. |
 
 For the full DB4K walkthrough, answer **Better now?** and let the clock advance to see the simulated replies. End class and have the teacher verify the explanation about roll number and subject. Find it in **My moments**, go to **3 weeks later** and try the application question. Keep the student tab open throughout.
 

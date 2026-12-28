@@ -782,6 +782,8 @@
 .after-why {
   display: grid;
   gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--edge);
 }
 
 .after-why h3 {

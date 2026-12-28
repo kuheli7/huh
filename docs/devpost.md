@@ -2,11 +2,15 @@
 
 [Try the demo](https://kuheli7.github.io/huh/#/demo?code=DB4K) · [A quiet class, where a classmate writes the question](https://kuheli7.github.io/huh/#/demo?code=CALM) · [View the code](https://github.com/kuheli7/huh)
 
-I tap once when a lecture loses me. The teacher sees a count. A classmate who didn't get lost there explains it, and can add a question if the teacher hasn't written one. Once the teacher verifies it, that question comes back to me weeks later, while I revise.
+**Try it first:** open [the demo](https://kuheli7.github.io/huh/#/demo?code=DB4K), press **I'm lost** on the phone, and watch the teacher's count go from 7 to 8.
+
+I'm lost in a lecture. I want to raise my hand, but I can't. By the exam I've forgotten where I got stuck.
+
+Huh is one quiet button for that moment. I tap, and the teacher sees how many of us are lost, never who. After class, a classmate who didn't tap there explains it and can suggest a practice question. Once the teacher verifies that question, it comes back to me weeks later, while I revise. And if I'm the only one lost, no alert goes off, but my moment is still saved and a classmate can still explain it.
 
 ## Where I lose the thread
 
-I get lost in lectures and don't ask. A concept often clicks only when someone explains it a different way, and by the exam I've forgotten where I got stuck.
+I get lost in lectures and don't ask. A concept often clicks only when someone explains it a different way.
 
 One missed example makes the next explanation harder to follow. In databases, second normal form is about partial dependency, and third normal form starts from second. Miss that one example and the next topic sits on a gap. Three weeks later I know I'm weak at normalisation, but not where it started. That's my experience. I don't know how common it is, so it's an assumption the pilot has to test.
 
@@ -22,15 +26,17 @@ If I don't want to signal at all, **Save it just for me** keeps the moment out o
 
 ## The question I come back to
 
-After class, *Partial dependency* is waiting in **My moments**, with a classmate's explanation and a picture of a marks table, both verified by the teacher:
+After class, *Partial dependency* is waiting in **My moments**, with a classmate's explanation and a picture of a marks table:
 
 > If the key is (roll no, subject), student name only needs roll no.
 
-Three weeks later the question comes first, and the explanation stays closed until I try or ask to see it. An order_items table is keyed by (order_id, product_id). Which column depends on only part of the key? I pick *quantity*. Wrong: quantity needs both. *product_name* needs only product_id. I try again and get it, but only my first try counts for the teacher.
+The same classmate suggested a practice question. The teacher presses **Verify both**. Their page also shows why the topic lost people, counted without names: *The example* 7, *Too fast* 4. The tip for next time: try a different example.
+
+Three weeks later my classmate's question comes first, and the explanation stays closed until I try or ask to see it. An order_items table is keyed by (order_id, product_id). Which column depends on only part of the key? I pick *quantity*. Wrong: quantity needs both. *product_name* needs only product_id. I try again and get it, but only my first try counts for the teacher.
 
 ## When I'm the only one lost
 
-Then there's no alert, and that's where a classmate matters most. In the [quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM), one student taps on *Median*. After class a classmate explains it: line the numbers up, then cross one off each end. They suggest a question too: *Four buses arrive 8, 2, 20 and 4 minutes late. What is the median delay?* I can read the explanation straight away. The teacher wrote no question for this topic, so once they press **Verify**, the bus question is what comes back to me. If nobody explains a topic, the teacher sees it in a list and can answer it.
+Then there's no alert, and that's where a classmate matters most. In the [quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM), one student taps on *Median*. After class a classmate explains it: line the numbers up, then cross one off each end. I can read it straight away. Their question comes back to me once the teacher verifies it: *Four buses arrive 8, 2, 20 and 4 minutes late. What is the median delay?* If nobody explains a topic, the teacher sees it in a list and can answer it.
 
 ## Why it matters
 
@@ -44,11 +50,13 @@ So Huh isn't built for one country or one syllabus. A teacher types in their own
 
 A moment comes back as a question because a week after studying, students who had been tested remembered 61% of a passage, against 40% for those who reread it ([Roediger and Karpicke, 2006](https://source.washu.edu/2006/03/repeated-testtaking-better-for-retention-than-repeated-studying/)). The best gap grows with how long you need to remember ([Cepeda et al., 2006](https://www.yorku.ca/ncepeda/publications/CPVWR2006.html)), so a moment returns 3 days after the lecture, 3 weeks after, and 2 days before the exam, as far as the exam date allows. If I say it's still fuzzy, it's back in 2 days.
 
-Confusion buttons already exist: Rain Classroom, [Understoodit](https://techcrunch.com/2012/05/02/understoodit-lets-students-voice-their-confusion-without-having-to-raise-their-hands/amp/), UMass Lowell's [Comprehension Clicker](https://www.uml.edu/News/stories/2026/comprehension-clicker.aspx) and Echo360's [Confusion Flag](https://support.echo360.com/hc/en-us/articles/11077695519885), whose [mobile app](https://support.echo360.com/hc/en-us/articles/11062577212685-EchoVideo-Using-Bookmarks-and-Confusion-Flags-in-the-Mobile-App) also saves the flag to the student's notes. The new part is what happens next: the flag becomes a classmate's checked explanation and a spaced practice question, with no slides or recording needed. [Sources](https://github.com/kuheli7/huh/blob/main/docs/research.md)
+Neither the button nor student-written questions are new. Confusion buttons include Rain Classroom, [Wooclap](https://docs.wooclap.com/en/articles/1268262-what-s-the-i-am-confused-button), [Understoodit](https://techcrunch.com/2012/05/02/understoodit-lets-students-voice-their-confusion-without-having-to-raise-their-hands/amp/), UMass Lowell's [Comprehension Clicker](https://www.uml.edu/News/stories/2026/comprehension-clicker.aspx) and Echo360's [Confusion Flag](https://support.echo360.com/hc/en-us/articles/11077695519885), whose [mobile app](https://support.echo360.com/hc/en-us/articles/11062577212685-EchoVideo-Using-Bookmarks-and-Confusion-Flags-in-the-Mobile-App) also saves the flag to the student's notes. In [PeerWise](https://peerwise.cs.auckland.ac.nz/docs/instructors/), students write questions with explanations for each other. Hackathon teams have built close relatives too: [I'm Lost](https://devpost.com/software/i-m-so-confused), which adds an AI explanation and a practice question to each marked slide, [Tune In](https://devpost.com/software/tune-in-4nqw3h) and [EduPulse](https://devpost.com/software/edupulse-real-time-confusion-detection-ai-remediation).
+
+What Huh adds is the path between them: my tap becomes a classmate's explanation instead of an AI's, then a question the teacher has verified, then practice weeks later, with no slides or recording needed. Two searches turned up no other tool that joins those steps, which doesn't prove there isn't one. [Sources](https://github.com/kuheli7/huh/blob/main/docs/research.md)
 
 ## How I built it
 
-React and TypeScript. Everything that happens in a class goes through one pure function, so the hosted demo and the WebSocket server (`npm run server`) run the same engine. The demo classes live in one browser. A class you start yourself runs on a small live server, so phones and laptops can join with a code, and the teacher can open their view on their own phone with a private key. I've tested that with separate browsers, not in a real room. With 180 [scripted students](https://github.com/kuheli7/huh/blob/main/scripts/load.mjs) all tapping within 3 seconds, my first version kept the last one waiting 12 seconds. Now each class gets one combined update instead of one per tap, and the slowest took 0.6 seconds. The server only keeps classes in memory, so a restart clears them. Each student's phone keeps its own moments from the first tap. Safari can clear that copy after a week without a visit, so a calendar reminder can carry the moment inside its link and bring the question back even on a wiped browser. Huh can also be added to a phone's home screen. There are no teacher accounts yet. Classmates in the demo are synthetic and labelled. I used AI tools for the felt artwork and for the video's synthetic voice.
+React and TypeScript. Everything a class shares goes through one pure function, so the hosted demo and the WebSocket server (`npm run server`) run the same engine. The demo classes live in one browser. A class you start yourself runs on a small live server, so phones and laptops can join with a code or by scanning a QR code, and the teacher can open their view on their own phone with a private key. I've tested that with separate browsers, not in a real room. With 180 [scripted students](https://github.com/kuheli7/huh/blob/main/scripts/load.mjs) all tapping within 3 seconds, my first version kept the last one waiting 12 seconds. Now each class gets one combined update instead of one per tap, and the slowest took 0.6 seconds. The server only keeps classes in memory, so a restart clears them. Each student's phone keeps its own moments from the first tap. Safari can clear that copy after a week without a visit, so a calendar reminder can carry the moment inside its link and bring the question back even on a wiped browser. Huh can also be added to a phone's home screen. There are no teacher accounts yet. Classmates in the demo are synthetic and labelled. I used AI coding tools to help build and test Huh, and AI tools for the felt artwork and the video's synthetic voice.
 
 A tap carries a random ID, never a name, and any count of lost students under 3 reads **A few**. That makes Huh name-free, not anonymous: in a small room, timing or wording can still give someone away. In the demo classes, photos and voice notes reach classmates only after the teacher verifies them. Live classes take text only for now.
 
@@ -84,6 +92,10 @@ Then four weeks in two sections of one course, swapping which weeks use Huh, so 
 
 If fewer than 4 in 10 students who felt lost ever tap, I stop and rethink.
 
-One idea for later: with the teacher's permission, keep the words from the minute before an alert, as text beside the moment. It would miss anything drawn on the board and could pick up students' voices, so it isn't in this version.
+Ideas for later, none of them built:
+
+- **What made it click?** A student who was lost and later gets the question right writes one line for those still stuck.
+- **Credit for helping.** A student who explains can choose to add a name or roll number that only the teacher sees. Only explanations that were verified, or that helped at least 3 classmates, would count, and the teacher decides what they're worth. Names would stay separate from taps. This needs teacher accounts and a database.
+- **The words before an alert,** kept as text beside the moment, with the teacher's permission. It would miss anything drawn on the board and could pick up students' voices.
 
 [Hard questions, answered](https://github.com/kuheli7/huh/blob/main/docs/questions.md)

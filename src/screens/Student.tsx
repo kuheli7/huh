@@ -2,14 +2,11 @@ import {
   ArrowLeft,
   BadgeCheck,
   BellRing,
-  BookOpen,
   Bookmark,
   Check,
   ChevronRight,
   FileText,
-  Gauge,
   ImagePlus,
-  Lightbulb,
   Lock,
   MessageCircle,
   Mic,
@@ -17,13 +14,13 @@ import {
   Paperclip,
   PenLine,
   Plus,
-  Spline,
   Square,
   Users,
   X,
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { REASON_ICON } from '../components/reasonIcons'
 import { Art, Bell, Logo, ThemeToggle } from '../components/ui'
 import type { Command, EarlierMomentView, ExplanationView, Keepsake, StudentMomentView, StudentView } from '../lib/engine'
 import { pack } from '../lib/carry'
@@ -50,13 +47,6 @@ import {
 import './student.css'
 
 type Tab = 'class' | 'explain' | 'moments'
-
-export const REASON_ICON: Record<Reason, LucideIcon> = {
-  fast: Gauge,
-  example: Lightbulb,
-  word: BookOpen,
-  track: Spline,
-}
 
 // ---------- Shell ----------
 
