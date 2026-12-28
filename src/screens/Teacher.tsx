@@ -1,8 +1,10 @@
 import { Bookmark, BookmarkCheck, Check, ChevronDown, Copy, Eye, EyeOff, Lightbulb, Lock, Maximize2, Minus, Plus, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Art, Logo, RollingCount, ThemeToggle } from '../components/ui'
 import type { Command, RevisitView, StudentView, TeacherView } from '../lib/engine'
+import { TEACHER_ANSWER_MAX } from '../lib/engine'
 import { ease, reducedMotion } from '../lib/motion'
+import { useAlertNotification } from '../lib/notify'
 import { QUIET_CODE, SCENARIOS } from '../lib/scenarios'
 import {
   DETECTOR,
@@ -17,7 +19,7 @@ import {
   type Reason,
   type ReasonCount,
 } from '../lib/lecture'
-import { dispatch, go, myCode, useTeacherView } from '../lib/store'
+import { dispatch, go, myCode, newId, useTeacherView } from '../lib/store'
 import { ExplanationMedia } from './Student'
 import './teacher.css'
 
@@ -324,6 +326,21 @@ export function TeacherResponse({ v }: { v: TeacherView }) {
   )
 }
 
+function NotifyMe({ v }: { v: TeacherView }) {
+  const { state, failed, toggle } = useAlertNotification(v)
+  if (state === 'unsupported') return null
+  if (state === 'blocked') return <span> Notifications are blocked in this browser's settings.</span>
+  return (
+    <>
+      {' '}
+      <button type="button" className="link" aria-pressed={state === 'on'} onClick={toggle}>
+        {state === 'on' ? 'Notifications on' : 'Notify me on this device'}
+      </button>
+      {failed && <span role="alert"> Could not turn on notifications.</span>}
+    </>
+  )
+}
+
 export function TeacherLive() {
   const code = myCode()
   const v = useTeacherView(code)
@@ -421,6 +438,7 @@ export function TeacherLive() {
           <Timeline key={code} v={v} />
           <p className="muted t-threshold" aria-live="polite">
             Alert at {DETECTOR.lift}× the usual level and at least {DETECTOR.minShare * 100}% of the room.
+            {!inDemo && !over && <NotifyMe v={v} />}
           </p>
         </section>
 
@@ -445,7 +463,33 @@ export function TeacherLive() {
 
 // ---------- After class ----------
 
+/** For a moment no classmate explained, or when the teacher would rather say it themselves. */
+function TeacherAnswer({ m, code, send }: { m: RevisitView; code: string; send: (command: Command) => Promise<boolean> }) {
+  const [open, setOpen] = useState(m.explanations.length === 0)
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+  if (m.explanations.some((e) => e.teacher && !e.hidden)) return null
+  if (!open) return <button type="button" className="link rv-own" onClick={() => setOpen(true)}>Answer it yourself</button>
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (sending || text.trim().length < 4) return
+    setSending(true)
+    if (await send({ type: 'teach', code, id: newId('teach'), topic: m.topic.name, text })) setText('')
+    setSending(false)
+  }
+  return (
+    <form className="rv-answer-form" onSubmit={submit}>
+      <label>
+        Your answer
+        <textarea rows={2} maxLength={TEACHER_ANSWER_MAX} value={text} onChange={(event) => setText(event.target.value)} />
+      </label>
+      <button type="submit" className="btn small" disabled={sending || text.trim().length < 4}>Send to students who got lost</button>
+    </form>
+  )
+}
+
 interface RevisitRowProps {
+  over: boolean
   m: RevisitView
   lecture: Lecture
   size: string
@@ -453,7 +497,7 @@ interface RevisitRowProps {
   send: (command: Command) => Promise<boolean>
 }
 
-function RevisitRow({ m, lecture, size, send, initiallyOpen }: RevisitRowProps) {
+function RevisitRow({ over, m, lecture, size, send, initiallyOpen }: RevisitRowProps) {
   const [open, setOpen] = useState(initiallyOpen)
   const { explanations, topic } = m
   return (
@@ -505,14 +549,16 @@ function RevisitRow({ m, lecture, size, send, initiallyOpen }: RevisitRowProps) 
                   )}
                 </div>
                 <span className="chip" aria-live="polite">Helped {shownCount(e.helped).toLowerCase()}</span>
-                <button
-                  type="button"
-                  className="link rv-check"
-                  aria-pressed={e.checked}
-                  onClick={() => send({ type: 'check', code: lecture.code, id: e.id })}
-                >
-                  <Check size={16} aria-hidden /> {e.checked ? 'Verified' : 'Verify'}
-                </button>
+                {e.teacher ? <span className="chip">Your answer</span> : (
+                  <button
+                    type="button"
+                    className="link rv-check"
+                    aria-pressed={e.checked}
+                    onClick={() => send({ type: 'check', code: lecture.code, id: e.id })}
+                  >
+                    <Check size={16} aria-hidden /> {e.checked ? 'Verified' : 'Verify'}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="link"
@@ -524,6 +570,7 @@ function RevisitRow({ m, lecture, size, send, initiallyOpen }: RevisitRowProps) 
               </li>
             ))}
           </ul>
+          {over && <TeacherAnswer m={m} code={lecture.code} send={send} />}
         </div>
       )}
     </li>
@@ -540,7 +587,7 @@ export function TeacherSummary({ compact = false }: { compact?: boolean }) {
 
   const { lecture, revisit } = v
   const size = shownCount(v.size).toLowerCase()
-  const posted = [...revisit, ...v.quiet].flatMap((m) => m.explanations).filter((e) => !e.hidden)
+  const posted = [...revisit, ...v.quiet].flatMap((m) => m.explanations).filter((e) => !e.hidden && !e.teacher)
   const title = `${lecture.course}: ${lecture.title}, ${dateLabel(lecture, 0)}.`
 
   const share = async () => {
@@ -587,7 +634,7 @@ export function TeacherSummary({ compact = false }: { compact?: boolean }) {
               {v.over && <p className="muted">Students can already read the explanations. Verifying is optional.</p>}
               <ol className="rv-list">
                 {revisit.map((m, i) => (
-                  <RevisitRow key={`${code}-${m.topic.start}-${m.topic.name}`} m={m} lecture={lecture} size={size}
+                  <RevisitRow key={`${code}-${m.topic.start}-${m.topic.name}`} over={v.over} m={m} lecture={lecture} size={size}
                     initiallyOpen={(compact || inDemo) && i === 0} send={send} />
                 ))}
               </ol>
@@ -600,11 +647,23 @@ export function TeacherSummary({ compact = false }: { compact?: boolean }) {
               <p className="muted">Only a few tapped these, and a classmate explained them. Verifying is optional.</p>
               <ol className="rv-list">
                 {v.quiet.map((m, i) => (
-                  <RevisitRow key={`quiet-${code}-${m.topic.start}-${m.topic.name}`} m={m} lecture={lecture} size={size}
+                  <RevisitRow key={`quiet-${code}-${m.topic.start}-${m.topic.name}`} over={v.over} m={m} lecture={lecture} size={size}
                     initiallyOpen={(compact || inDemo) && !revisit.length && i === 0} send={send} />
                 ))}
               </ol>
             </section>
+          )}
+          {v.over && v.waiting.length > 0 && (
+            <details className="sum-waiting">
+              <summary>Nobody has explained these yet ({v.waiting.length})</summary>
+              <p className="muted">Classmates are still being asked. You can answer any of them yourself.</p>
+              <ol className="rv-list">
+                {v.waiting.map((m) => (
+                  <RevisitRow key={`waiting-${code}-${m.topic.start}-${m.topic.name}`} over m={m} lecture={lecture} size={size}
+                    initiallyOpen={false} send={send} />
+                ))}
+              </ol>
+            </details>
           )}
           {note && <p role="alert" className="card t-notice">{note}</p>}
         </div>

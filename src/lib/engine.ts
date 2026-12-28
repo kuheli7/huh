@@ -18,6 +18,7 @@ import {
   reasonsIn,
   quietMoments,
   revisitList,
+  topicMoments,
   shownCount,
   suggestion,
   thresholdAt,
@@ -241,13 +242,16 @@ export type Command =
   | { type: 'mark'; code: string; topic: string }
   | { type: 'hide'; code: string; id: string }
   | { type: 'check'; code: string; id: string }
+  | { type: 'teach'; code: string; id: string; topic: string; text: string }
   | { type: 'recap'; code: string }
   | { type: 'ack'; code: string }
   | { type: 'nextTopic'; code: string }
   | { type: 'create'; code: string; lecture: Lecture; simulate: boolean; students: number }
 
 /** The server binds a role on the socket's first watch and checks the room for each command. The local demo trusts the tab. */
-export const TEACHER_COMMANDS = new Set<Command['type']>(['clock', 'restart', 'day', 'mark', 'hide', 'check', 'recap', 'ack', 'nextTopic'])
+export const TEACHER_ANSWER_MAX = 240
+
+export const TEACHER_COMMANDS = new Set<Command['type']>(['clock', 'restart', 'day', 'mark', 'hide', 'check', 'teach', 'recap', 'ack', 'nextTopic'])
 
 /** A demo class as it was at minute m: everything recorded later is undone, and the
  * scripted wait for the visitor's tap comes back if it lies ahead again. */
@@ -400,6 +404,20 @@ export function reduce(state: EngineState, cmd: Command, now: number): Result {
       return put({ ...room, explanations: [...room.explanations, e] }, `explanation for ${cmd.topic}`)
     }
 
+    case 'teach': {
+      const text = cmd.text.trim().replace(/\s+/g, ' ')
+      if (!over) return no(state, 'answering opens after class')
+      if (text.length < 4 || text.length > TEACHER_ANSWER_MAX) return no(state, `Use 4 to ${TEACHER_ANSWER_MAX} characters.`)
+      const existing = allExplanations(sc, room)
+      if (!ID.test(cmd.id) || existing.some((e) => e.id === cmd.id) || room.checked.includes(cmd.id)) return no(state, 'Invalid explanation id.')
+      const lost = topicMoments(lecture, sharedTaps(sc, room), size(sc, room)).some((m) => m.topic.name === cmd.topic && m.peak > 0)
+      if (!lost) return no(state, 'nobody got lost there')
+      const mine = existing.find((e) => e.teacher && e.topic === cmd.topic && !room.hidden.includes(e.id))
+      if (mine) return no(state, 'You already answered this. Hide that answer to write a new one.')
+      const e: Explanation = { id: cmd.id, anonId: 'teacher', topic: cmd.topic, text, helped: [], teacher: true }
+      return put({ ...room, explanations: [...room.explanations, e] }, `teacher answered ${cmd.topic}`)
+    }
+
     case 'helped': {
       const e = allExplanations(sc, room).find((x) => x.id === cmd.id)
       if (!e) return no(state, 'no such explanation')
@@ -534,6 +552,7 @@ export interface ExplanationView {
   checked: boolean
   hidden: boolean
   mine: boolean
+  teacher?: true
   media?: Media[]
   mediaPending?: boolean
   /** A classmate's suggested practice question, shown to the teacher and its author only, never to the students it is for. */
@@ -550,8 +569,9 @@ function explanationViews(sc: Scenario, room: Room, anonId?: string): Explanatio
       helpedByMe: anonId ? e.helped.includes(anonId) : false,
       checked: room.checked.includes(e.id),
       hidden: room.hidden.includes(e.id),
-      mine: e.anonId === anonId,
+      mine: !e.teacher && e.anonId === anonId,
     }
+    if (e.teacher) view.teacher = true
     if (e.media?.length && !view.hidden) {
       if (anonId === undefined || view.mine || view.checked) view.media = e.media
       else view.mediaPending = true
@@ -648,6 +668,8 @@ export interface TeacherView extends Base {
   revisit: RevisitView[]
   /** Topics with no alert that a classmate still explained, so the teacher can check them. */
   quiet: RevisitView[]
+  /** Topics where someone got lost and no one has explained it yet, for the teacher to answer. */
+  waiting: RevisitView[]
   lostAnyLabel: string
   shared: boolean
 }
@@ -745,6 +767,10 @@ export function teacherView(state: EngineState, code: string, now: number): Teac
     revisit: revisit.map(row),
     quiet: quietMoments(b.lecture, taps, b.size, b.minute)
       .filter((m) => !revisit.some((r) => r.topic === m.topic) && exps.some((e) => e.topic === m.topic.name))
+      .map(row),
+    waiting: topicMoments(b.lecture, taps, b.size, b.minute)
+      .filter((m) => m.peak > 0 && !revisit.some((r) => r.topic === m.topic) && !exps.some((e) => e.topic === m.topic.name))
+      .sort((x, y) => y.peak - x.peak || x.at - y.at)
       .map(row),
     lostAnyLabel: shownCount(new Set(taps.map((t) => t.anonId)).size),
     shared: room.recapDay !== null,

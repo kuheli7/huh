@@ -203,6 +203,26 @@ describe('the live count', () => {
     expect(teacherView(reduce(kept, keep(false), now).state, 'DB4K', now)).toMatchObject({ lost: 8, alert: true })
   })
 
+  it('lets the teacher answer a moment nobody explained, and sends it to the student who got lost', () => {
+    const s = run([
+      [{ type: 'join', code: QUIET_CODE, anonId: ME }, T0],
+      [{ type: 'clock', code: QUIET_CODE, action: 'seek', minute: 2 }, T0],
+      [{ type: 'tap', code: QUIET_CODE, anonId: ME, id: 'alone' }, T0],
+    ])
+    const topic = studentView(s, QUIET_CODE, ME, T0)!.moments[0].topic.name
+    const teach = { type: 'teach', code: QUIET_CODE, id: 'teach-1', topic, text: 'Add them all up, then share equally.' } as const
+    expect(reduce(s, teach, T0).ok).toBe(false) // only after class
+    const over = reduce(s, { type: 'clock', code: QUIET_CODE, action: 'end' }, T0).state
+    expect(teacherView(over, QUIET_CODE, T0)!.waiting.map((m) => m.topic.name)).toContain(topic)
+    expect(reduce(over, { ...teach, topic: 'Mode' }, T0)).toMatchObject({ ok: false, note: 'nobody got lost there' })
+    const answered = reduce(over, teach, T0).state
+    expect(teacherView(answered, QUIET_CODE, T0)!.waiting.map((m) => m.topic.name)).not.toContain(topic)
+    expect(studentView(answered, QUIET_CODE, ME, T0)!.moments[0].explanations).toMatchObject([{ text: teach.text, teacher: true, mine: false }])
+    expect(reduce(answered, { ...teach, id: 'teach-2' }, T0).ok).toBe(false)
+    const hidden = reduce(answered, { type: 'hide', code: QUIET_CODE, id: 'teach-1' }, T0).state
+    expect(reduce(hidden, { ...teach, id: 'teach-2' }, T0).ok).toBe(true)
+  })
+
   it('counts down to the end of a demo, stands still while it waits, and marks only demo classes as skippable', () => {
     const joined = run([[{ type: 'join', code: 'DB4K', anonId: ME }, T0]])
     const left = (state: EngineState, at: number) => studentView(state, 'DB4K', ME, at)!

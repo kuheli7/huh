@@ -30,7 +30,7 @@ Three weeks later the question comes first, and the explanation stays closed unt
 
 ## When I'm the only one lost
 
-Then there's no alert, and that's where a classmate matters most. In the [quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM), one student taps on *Median*. After class a classmate explains it and suggests a practice question. I can read the explanation straight away. The teacher wrote no question, so once they press **Verify**, the classmate's question is what comes back.
+Then there's no alert, and that's where a classmate matters most. In the [quiet class](https://kuheli7.github.io/huh/#/demo?code=CALM), one student taps on *Median*. After class a classmate explains it and suggests a practice question. I can read the explanation straight away. The teacher wrote no question, so once they press **Verify**, the classmate's question is what comes back. If nobody explains a topic, the teacher sees it in a list and can answer it.
 
 ## Why it matters
 
@@ -48,7 +48,7 @@ React and TypeScript. Every tap, explanation and answer is a command to one pure
 
 A tap carries a random ID, never a name, and any count of lost students under 3 reads **A few**. That makes Huh name-free, not anonymous: in a small room, timing or wording can still give someone away. Photos and voice notes reach classmates only after the teacher verifies them.
 
-Before class the teacher enters the topics and the exam date. During class they glance at the count. Explanations reach students without waiting for the teacher, so verifying them is optional, and so is writing questions. With no question at all, the moment comes back as a prompt: what was the key idea?
+Before class the teacher enters the topics and the exam date. During class they glance at the count, or turn on a notification for when the alert fires behind their slides. Explanations reach students without waiting for the teacher, so verifying them is optional, and so is writing questions. With no question at all, the moment comes back as a prompt: what was the key idea?
 
 ## How often the alert worked
 

@@ -975,8 +975,8 @@ function BackToMoments() {
   return <a className="moment-back" href={studentHref('moments')}><ArrowLeft size={18} aria-hidden />My moments</a>
 }
 
-function Checked() {
-  return <span className="student-checked"><BadgeCheck size={17} aria-hidden /> Verified by your teacher</span>
+function Checked({ own }: { own?: boolean }) {
+  return <span className="student-checked"><BadgeCheck size={17} aria-hidden /> {own ? 'From your teacher' : 'Verified by your teacher'}</span>
 }
 
 function MomentDetails({ v, m }: { v: StudentView; m: ListedMoment }) {
@@ -1012,7 +1012,7 @@ function MomentDetails({ v, m }: { v: StudentView; m: ListedMoment }) {
           {earlier ? <blockquote className="quote">{m.idea}</blockquote> : (m.topic.slide || !m.explanations.length) && <KeyIdea moment={m} />}
           {!!m.explanations.length && (
             <section>
-              <h2>From classmates</h2>
+              <h2>{!earlier && m.explanations.some((e) => e.teacher) ? 'Explained for you' : 'From classmates'}</h2>
               {earlier ? m.explanations.map((e, i) => (
                 <div className="expl" key={i}>
                   <p>{e.text}</p>
@@ -1046,7 +1046,7 @@ function ExplanationRow({ v, e }: { v: StudentView; e: ExplanationView }) {
     <div className="expl">
       <p>{e.text}</p>
       <ExplanationMedia explanation={e} />
-      {e.checked ? <Checked /> : <span className="muted">Not verified yet</span>}
+      {e.teacher || e.checked ? <Checked own={e.teacher} /> : <span className="muted">Not verified yet</span>}
       <div className="expl-row">
         <span className="chip" aria-live="polite" aria-atomic="true">
           Helped {e.helped}
@@ -1354,7 +1354,7 @@ function ReviewCard({
               <>
                 <p className="expl-line">{top.text}</p>
                 <ExplanationMedia explanation={top} />
-                {top.checked && <Checked />}
+                {(top.teacher || top.checked) && <Checked own={top.teacher} />}
               </>
             ) : check && <p className="muted">No explanations yet.</p>}
             {note && (

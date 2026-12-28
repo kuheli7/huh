@@ -112,6 +112,7 @@ function describe(cmd: Command, r: Result): string {
     mark: 'POST /mark',
     hide: 'POST /hide',
     check: 'POST /tick',
+  teach: 'POST /teacher-answer',
     recap: 'POST /recap',
     ack: 'POST /ack',
     nextTopic: 'POST /next-topic',

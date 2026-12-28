@@ -40,3 +40,9 @@ The alert almost never fires there (1.5% in simulation), and that protects priva
 
 **Why would a teacher adopt another tool?**
 The required work is starting the lecture and glancing at a number. Everything else is optional. The pilot measures setup time and whether the alert distracts, and stops if teachers don't act on it.
+
+**What if no classmate explains it?**
+After class the teacher sees "Nobody has explained these yet", including topics only one or two students tapped, and can send an answer. The student finds it in My moments, marked "From your teacher".
+
+**Will the teacher notice an alert while presenting?**
+They can press "Notify me on this device". The laptop or an Android phone then shows "8 of 32 lost" while the Huh page is behind the slides. The page has to stay open: with it closed, nothing arrives. iPhones only allow this for sites added to the home screen, which Huh doesn't support yet. One student's tap never sends a notification, because in a small room that could give them away.

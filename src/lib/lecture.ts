@@ -142,6 +142,8 @@ export interface Explanation {
   /** A practice question the classmate suggests. It counts only once the teacher ticks the explanation. */
   check?: Check
   helped: string[] // anonIds of students who said it helped
+  /** Written by the teacher, for a moment no classmate explained. */
+  teacher?: true
 }
 
 export interface Review {
@@ -373,10 +375,10 @@ export function myMoments(lecture: Lecture, taps: Tap[], anonId: string): MyMome
   return [...out.values()]
 }
 
-export function explanationsFor<E extends { topic: string; helped: number; checked?: boolean }>(explanations: E[], topic: string): E[] {
+export function explanationsFor<E extends { topic: string; helped: number; checked?: boolean; teacher?: true }>(explanations: E[], topic: string): E[] {
   return explanations
     .filter((e) => e.topic === topic)
-    .sort((a, b) => Number(!!b.checked) - Number(!!a.checked) || b.helped - a.helped)
+    .sort((a, b) => Number(!!b.teacher) - Number(!!a.teacher) || Number(!!b.checked) - Number(!!a.checked) || b.helped - a.helped)
 }
 
 /** Ask a student to explain the worst moment they were not lost in and have not explained yet. */

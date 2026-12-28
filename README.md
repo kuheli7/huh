@@ -24,7 +24,7 @@ When the teacher chooses **Going over it again**, students who tapped in the las
 
 ### 2. Get a classmate’s explanation after class
 
-Huh invites a classmate who didn’t tap during a flagged topic to explain it in one line, optionally with a photo, a PDF, a file or a short voice note. Students who tapped there read the replies in **My moments**, ranked by **This helped** votes. Explanations appear straight away. The teacher can **Verify** a good one or **Hide** a misleading one, and doesn’t have to do either; attachments reach classmates only once verified, because a voice or handwriting can give someone away.
+Huh invites a classmate who didn’t tap during a flagged topic to explain it in one line, optionally with a photo, a PDF, a file or a short voice note. Students who tapped there read the replies in **My moments**, ranked by **This helped** votes. Explanations appear straight away. The teacher can **Verify** a good one or **Hide** a misleading one, and doesn’t have to do either; if nobody explains a topic, it goes on a list the teacher can answer from; attachments reach classmates only once verified, because a voice or handwriting can give someone away.
 
 A topic only one or two students tapped never sets off the alert, but it isn't dropped: once no alerted topic is left to explain, a classmate is asked about the most-tapped quiet one, and the teacher sees it under **Explained without an alert**.
 

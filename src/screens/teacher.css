@@ -618,6 +618,44 @@
   margin: 0;
 }
 
+.sum-waiting > summary {
+  min-height: 44px;
+  align-content: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sum-waiting > p {
+  margin: 0 0 10px;
+}
+
+.rv-own {
+  justify-self: start;
+}
+
+.rv-answer-form {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.rv-answer-form label {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  font-weight: 650;
+}
+
+.rv-answer-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-btn);
+  background: var(--sheet);
+  color: var(--ink);
+  resize: vertical;
+}
+
 .rv-list {
   list-style: none;
   margin: 0;

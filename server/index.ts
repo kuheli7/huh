@@ -82,6 +82,8 @@ function validCommand(c: unknown): c is Command {
     case 'check':
     case 'hide':
       return fields('id') && id(c.id)
+    case 'teach':
+      return fields('id', 'topic', 'text') && id(c.id) && string(c.topic) && string(c.text)
     case 'restart':
     case 'recap':
     case 'ack':
