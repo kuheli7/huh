@@ -111,6 +111,16 @@
   }
 }
 
+@media (max-width: 349px) {
+  .demobar-next {
+    padding-inline: 8px;
+  }
+
+  .demobar-row {
+    gap: 4px;
+  }
+}
+
 /* ---------- Demo player ---------- */
 
 .demo {

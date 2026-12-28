@@ -2,7 +2,7 @@
 
 Huh is a silent, name-free “I’m lost” button for any class where students have a phone or laptop. It saves the moment for revision.
 
-[Live demo](https://kuheli7.github.io/huh/) · [Try both screens](https://kuheli7.github.io/huh/#/demo?code=DB4K) · [Evaluation](https://kuheli7.github.io/huh/#/evaluation)
+[Live demo](https://kuheli7.github.io/huh/) · [Try both screens](https://kuheli7.github.io/huh/#/demo?code=DB4K) · [Evaluation](https://kuheli7.github.io/huh/#/evaluation) · [Teacher guide](docs/teacher-guide.md)
 
 ![In the database demo, one tap takes the teacher's count from 7 to 8 and sets off the alert. The student picks "The example" and the teacher goes over it again.](docs/media/tap.gif)
 

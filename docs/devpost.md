@@ -50,6 +50,8 @@ In a survey of 417 undergraduates in large science classes at a US university, 4
 
 Some won't signal even anonymously. In Rain Classroom, used in Chinese universities, staff and instructors told researchers that many students bookmark confusing slides privately instead of pressing "I don't understand" ([Chen and Kizilcec, 2020](https://rene.kizilcec.com/wp-content/uploads/2020/06/chen2020confusion.pdf)). That is why a tap in Huh can stay private.
 
+A clear lecture can hide the gap as well. Students who watched a smooth video lecture felt they'd learned more than those who watched a halting one, but they hadn't ([Carpenter et al., 2013](https://doi.org/10.3758/s13423-013-0442-z)). So Huh saves the moment while I still feel lost, instead of asking me later.
+
 It starts before college too. In a study of 1,092 sixth-graders, some avoided asking for help they needed, often so they wouldn't look weak at maths ([Turner et al., 2002](https://doi.org/10.1037/0022-0663.94.1.88)).
 
 So Huh isn't built for one country or one syllabus. A teacher types in their own topics, and students join in a browser with a code. The demo is a college lecture because that's the room I know. A school could use the same button if it allows phones or laptops in class, but I'd check consent and privacy rules for younger students first.
@@ -66,7 +68,7 @@ Classmates in the demo are synthetic and labelled. I used AI coding tools to hel
 
 A tap carries a random ID, never a name, and any count of lost students under 3 reads **A few**. That makes Huh name-free, not anonymous: in a small room, timing or wording can still give someone away. In the demo classes, photos and voice notes reach classmates only after the teacher verifies them. Live classes take text only for now.
 
-Before class the teacher enters the topics and the exam date. Huh doesn't listen to the lecture: a tap's topic comes from that plan, which the teacher can correct with **Next topic** or **Still on this**. It can still be wrong, so **Not this?** on my phone moves my tap to another topic, or saves it as a question someone asked. During class they glance at the count, or turn on a notification for when the alert fires behind their slides. Explanations reach students without waiting for the teacher, so verifying them is optional, and so is writing questions. With no question at all, the moment comes back as a prompt: what was the key idea?
+There's a one-page [teacher guide](https://github.com/kuheli7/huh/blob/main/docs/teacher-guide.md). Before class the teacher enters the topics and the exam date. Huh doesn't listen to the lecture: a tap's topic comes from that plan, which the teacher can correct with **Next topic** or **Still on this**. It can still be wrong, so **Not this?** on my phone moves my tap to another topic, or saves it as a question someone asked. During class they glance at the count, or turn on a notification for when the alert fires behind their slides. Explanations reach students without waiting for the teacher, so verifying them is optional, and so is writing questions. With no question at all, the moment comes back as a prompt: what was the key idea?
 
 ## How often the alert worked
 
@@ -85,6 +87,17 @@ A teacher can lower the alert to 3 students. In a check I added afterwards, for 
 *Simple* fires at four students and 5% of the room. *Adaptive* also needs four times the class's usual level. *Fixed 20%* waits for a fifth of the room. In quiet rooms the first two do about the same. In a noisy test I added later, where students also tap for unrelated reasons, Simple raised five times as many false alerts, and its catch rate is inflated by stray taps. Huh's rule still missed the target I'd set: 0.54 false alerts a lecture, against 0.5. I chose fewer interruptions, on an untested guess that a teacher who gets false alarms stops looking. [Full results and limits](https://github.com/kuheli7/huh/blob/main/docs/evaluation-results.md)
 
 None of this shows that anyone learns more. I haven't tested whether students come back to these questions, or remember more because of them. And in my simulated classes someone always explains. Real classmates might not bother without a reward.
+
+## What two friends told me
+
+Two friends tried the demo and answered my questions. Both could say what it does, and both knew the teacher can't see who tapped. When they get lost in class, both turn to YouTube.
+
+- One doesn't always ask the teacher "because I feel shy or don't want to disturb the class", and would use Huh "because I can ask for help without others knowing it's me."
+- The other said it depends on the teacher: "if the professor was kind i probably would have pressed the button". And with a strict one, would they save the moment without telling the teacher? "Yeah probably". Hiding a name isn't enough if a student doesn't trust the teacher.
+- One pointed out that whoever runs the server could still see the data. That's right: they could see the random IDs and anything a student sends. Private notes never leave the phone.
+- Both found parts of it confusing. One couldn't tell what happens after a tap, or whether a student or the teacher wrote an explanation, so the app now says both. The other said "All of the screens together I think confused me" and asked for a little documentation, so there's now a teacher guide. The demo shows the phone and the teacher's laptop side by side. A real student only sees the phone.
+
+Two friends aren't a test, and friends can be kinder than strangers.
 
 ## What I'd test next
 

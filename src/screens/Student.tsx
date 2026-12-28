@@ -354,6 +354,9 @@ export function InClass() {
               )}
             </p>
           )}
+          {!tapping && v.coolingDown && v.lastTap && v.lastTap.topic !== ASIDE.name && (
+            <p className="muted cooling-next">After class, look in My moments for help from classmates and some practice.</p>
+          )}
           {early && <p role="status">Opens when your teacher starts the lecture.</p>}
           {!tapping && !v.coolingDown && !early && (
             <button type="button" className="link center" disabled={sending} onClick={() => tap(true)}>Save it just for me</button>
@@ -912,7 +915,12 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
             <Users size={17} aria-hidden /> {prompt.peakLabel} classmates need help with this
           </p>
         </div>
-        {prompt.topic.slide && <blockquote className="quote ex-idea">{prompt.topic.slide}</blockquote>}
+        {prompt.topic.slide && (
+          <div>
+            <p className="muted ex-label">Your teacher’s key idea</p>
+            <blockquote className="quote ex-idea">{prompt.topic.slide}</blockquote>
+          </div>
+        )}
       </div>
       <div className="stack ex-answer">
         <div className="ex-box">
@@ -1032,6 +1040,7 @@ function ExplainForm({ v, prompt, sentTopic, setSentTopic }: {
       <button className="btn block" type="submit" disabled={!ready}>
         Send
       </button>
+      <p className="muted ex-who">Classmates and your teacher can read this. Your name isn’t shown.</p>
     </form>
   )
 }
@@ -1307,6 +1316,16 @@ function Checked({ own }: { own?: boolean }) {
   return <span className="student-checked"><BadgeCheck size={17} aria-hidden /> {own ? 'From your teacher' : 'Verified by your teacher'}</span>
 }
 
+/** Who wrote an explanation, and whether the teacher verified it. */
+function WrittenBy({ teacher, checked }: { teacher?: boolean; checked?: boolean }) {
+  if (teacher) return <Checked own />
+  return (
+    <span className="written-by muted">
+      <span>By a classmate ·</span> {checked ? <Checked /> : <span>Not verified yet</span>}
+    </span>
+  )
+}
+
 function CalendarLink({ v, m }: { v: StudentView; m: StudentMomentView }) {
   const days = remainingDays(v.lecture, v.day, m.nextDue)
   if (!days.length) return null
@@ -1357,14 +1376,19 @@ function MomentDetails({ v, m, local }: { v: StudentView; m: ListedMoment; local
       )}
       {available && !waiting && (
         <>
-          {earlier ? <blockquote className="quote">{m.idea}</blockquote> : (m.topic.slide || !m.explanations.length) && <KeyIdea moment={m} />}
+          {earlier || m.topic.slide?.trim() ? (
+            <section>
+              <h2>From your teacher</h2>
+              <blockquote className="quote">{earlier ? m.idea : m.topic.slide}</blockquote>
+            </section>
+          ) : !m.explanations.length && <KeyIdea moment={m} />}
           {!!m.explanations.length && (
             <section>
               <h2>{!earlier && m.explanations.some((e) => e.teacher) ? 'Explained for you' : 'From classmates'}</h2>
               {earlier ? m.explanations.map((e, i) => (
                 <div className="expl" key={i}>
                   <p>{e.text}</p>
-                  {e.checked && <Checked />}
+                  <WrittenBy checked={e.checked} />
                 </div>
               )) : m.explanations.map((e) => <ExplanationRow key={e.id} v={v} e={e} local={local} />)}
             </section>
@@ -1396,7 +1420,7 @@ function ExplanationRow({ v, e, local }: { v: StudentView; e: ExplanationView; l
     <div className="expl">
       <p>{e.text}</p>
       <ExplanationMedia explanation={e} />
-      {e.teacher || e.checked ? <Checked own={e.teacher} /> : <span className="muted">Not verified yet</span>}
+      <WrittenBy teacher={e.teacher} checked={e.checked} />
       {!local && <div className="expl-row">
         <span className="chip" aria-live="polite" aria-atomic="true">
           Helped {e.helped}
@@ -1609,7 +1633,7 @@ function EarlierReview({ v, m }: { v: StudentView; m: EarlierMomentView }) {
                   {attempts.length > 1 && <span className="muted"> First try: {m.check.options[attempts[0]]}</span>}
                 </strong>
                 <Feedback check={check} picked={picked} />
-                {top && <><p className="expl-line">{top.text}</p><Checked /></>}
+                {top && <><p className="expl-line">{top.text}</p><WrittenBy checked /></>}
                 {correct
                   ? <a className="btn block" href={studentHref('moments')}>Done</a>
                   : <button className="btn block" type="button" onClick={() => setRetrying(true)}>Try again</button>}
@@ -1713,7 +1737,7 @@ function ReviewCard({
               <>
                 <p className="expl-line">{top.text}</p>
                 <ExplanationMedia explanation={top} />
-                {(top.teacher || top.checked) && <Checked own={top.teacher} />}
+                <WrittenBy teacher={top.teacher} checked={top.checked} />
               </>
             ) : check && <p className="muted">No explanations yet.</p>}
             {note && (

@@ -283,6 +283,19 @@
   font-size: clamp(1.8rem, 7.4vw, 2.3rem);
 }
 
+.cooling-next {
+  max-width: min(21rem, 100%);
+  margin: -6px 0 0;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+/* Room for that line on a phone, without moving the button. */
+.in-class:has(.cooling-next) .bell-wrap {
+  margin-bottom: 20px;
+}
+
 .cooling .link {
   min-height: 32px;
   margin-left: 6px;
@@ -499,6 +512,16 @@
 
 .ex-need svg {
   flex: none;
+}
+
+.ex-label {
+  margin: 0 0 4px;
+  font-size: 0.92rem;
+}
+
+.ex-who {
+  margin: 0;
+  font-size: 0.92rem;
 }
 
 .ex-idea {
@@ -924,6 +947,14 @@
 
 .moment-detail .expl {
   padding-block: 12px;
+}
+
+.written-by {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 5px;
+  align-items: center;
+  font-size: .85rem;
 }
 
 .student-checked {
