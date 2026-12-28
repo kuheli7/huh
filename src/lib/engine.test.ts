@@ -8,7 +8,8 @@ import {
   type Command,
   type EngineState,
 } from './engine'
-import { OFFICE_TYPES, alertMinutes, clockLabel, isClear, lostIn, nextDue, questionsFor, topicMoments, type Media, type Review } from './lecture'
+import { EXAMPLE } from './example'
+import { OFFICE_TYPES, alertMinutes, clockLabel, isClear, lostIn, nextDue, questionsFor, topicMoments, validCheck, validSlide, type Media, type Review } from './lecture'
 import { prepareFile, recordVoice } from './media'
 import { QUIET_CODE, SCENARIOS } from './scenarios'
 
@@ -847,6 +848,15 @@ describe('in class, the teacher can respond', () => {
     const v = teacherView(moved, 'DB4K', now + MS)!
     expect(v.topic.name).toBe('Transitive dependency')
   })
+})
+
+it('has a demo lecture for the setup form that passes the same checks as a typed one', () => {
+  for (const { slide, question } of EXAMPLE.topics) {
+    expect(validSlide(slide)).toBe(true)
+    expect(validCheck(question)).toBe(true)
+    expect(question.why).toHaveLength(question.options.length)
+  }
+  expect(new Set(EXAMPLE.topics.map((t) => t.question.answer)).size).toBeGreaterThan(1)
 })
 
 describe('revision questions', () => {

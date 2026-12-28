@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent, type InputHTMLAttributes } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react'
 import { Art, Logo, ThemeToggle } from '../components/ui'
+import { EXAMPLE } from '../lib/example'
 import { CHECK_LIMITS, MAX_CHECKS, SLIDE_LIMIT, daysBetween, validCheck, validSlide, type Check, type Lecture } from '../lib/lecture'
 import { connecting, live, liveAvailable, remote } from '../lib/remote'
 import { codeExists, dispatch, go, setMyCode } from '../lib/store'
@@ -47,11 +48,12 @@ function TopicQuestion({ check, id, number, error, update }: {
   error: boolean
   update: (check?: Required<Check>) => void
 }) {
+  const [open] = useState(!check.question)
   function change(key: 'options' | 'why', i: number, text: string) {
     update({ ...check, [key]: check[key].map((s, j) => i === j ? text : s) })
   }
   return (
-    <details className="setup-question" id={id} open>
+    <details className="setup-question" id={id} open={open}>
       <summary>Question {number}</summary>
       <div className="setup-question-fields">
         <label className="setup-field">
@@ -113,6 +115,26 @@ export default function Setup() {
   const [invalidQuestion, setInvalidQuestion] = useState(-1)
   const [note, setNote] = useState('')
   const [creating, setCreating] = useState(false)
+  // Demo data is offered while the form is untouched, so it never replaces what a teacher typed.
+  const form = useRef<HTMLFormElement>(null)
+  const [content, setContent] = useState<'empty' | 'demo' | 'typed'>('empty')
+
+  function toggleDemo() {
+    const filling = content === 'empty'
+    const { course, title, room, length, topics } = EXAMPLE
+    const values = filling
+      ? { course, title, room, length, topics: topics.map((t) => t.name).join('\n') }
+      : { course: '', title: '', room: '', length: 50, topics: '' }
+    for (const [name, value] of Object.entries(values)) {
+      (form.current!.elements.namedItem(name) as HTMLInputElement).value = String(value)
+    }
+    setTopics(filling ? EXAMPLE.topics.map(({ name, slide, question }) => ({ name, slide, questions: [question] })) : [])
+    setFillRoom(filling || undefined)
+    setErrors({})
+    setInvalidQuestion(-1)
+    setNote('')
+    setContent(filling ? 'demo' : 'empty')
+  }
 
   useEffect(() => {
     if (!note) return
@@ -222,13 +244,28 @@ export default function Setup() {
         <div className="sum-list">
           <h1>Set up a lecture</h1>
           <p className="muted sum-sub">Students join with the code. Nothing asks for a name.</p>
-          {(liveAvailable || live) && <a className="link" href={live ? '#/teacher/open' : '?live#/teacher/open'}>Open a class you started</a>}
+          <div className="setup-start">
+            {content !== 'typed' && (
+              <button type="button" className="btn ghost small" disabled={creating} onClick={toggleDemo}>
+                {content === 'demo' ? 'Clear demo data' : 'Fill in demo data'}
+              </button>
+            )}
+            {content === 'demo' && (
+              <button type="submit" form="setup" className="btn small" disabled={creating}>
+                {creating ? 'Creating lecture…' : 'Create lecture'}
+              </button>
+            )}
+            {(liveAvailable || live) && <a className="link" href={live ? '#/teacher/open' : '?live#/teacher/open'}>Open a class you started</a>}
+          </div>
           <form
+            id="setup"
+            ref={form}
             className="card setup-form"
             noValidate
             onSubmit={submit}
             onChange={(event) => {
               const name = event.target.name as Field
+              if (event.target.type !== 'checkbox') setContent('typed')
               if (errors[name]) setErrors({ ...errors, [name]: undefined })
               setNote('')
             }}

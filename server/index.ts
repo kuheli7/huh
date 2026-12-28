@@ -136,6 +136,7 @@ function fitsWithTopicContent(msg: unknown, bytes: number) {
 const digest = (key: string) => createHash('sha256').update(key).digest()
 const keyError = 'Enter the correct teacher key.'
 const day = 24 * 60 * 60 * 1000
+const FLUSH_MS = 200
 
 export function startServer(port: number, {
   hosted = process.env.HUH_HOSTED === '1',
@@ -223,22 +224,35 @@ export function startServer(port: number, {
     socket.send(JSON.stringify({ kind: 'student', code, anonId, view, keepsake }))
   }
 
-  // Send the final "over" view even when the last running clock reaches its end between ticks.
-  let ticking = false
-  function broadcast(now: number) {
-    for (const [socket, rooms] of watches) {
-      for (const watch of rooms.values()) push(socket, watch, now)
-    }
-    ticking = Object.entries(state.rooms).some(([key, { clock }]) => {
-      if (!clock.running) return false
-      const length = scenarioFor(state, key)!.lecture.length
-      return currentMinute(clock, now, length) < length
-    })
+  // One tap changes every screen in the class. Building all of them for each tap is quadratic, and in a room of 180
+  // tapping together it kept the last student waiting 12 seconds. So whoever acted hears back at once, and a class
+  // gets one update for everything that happened in the last moment.
+  const stale = new Set<string>()
+  let flush: ReturnType<typeof setTimeout> | undefined
+  function refresh(code: string) {
+    stale.add(code)
+    flush ??= setTimeout(() => {
+      flush = undefined
+      const now = Date.now()
+      for (const [socket, rooms] of watches) {
+        for (const watch of rooms.values()) if (stale.has(watch.code.toUpperCase())) push(socket, watch, now)
+      }
+      stale.clear()
+    }, FLUSH_MS)
   }
+  // Time alone changes a view only when the lecture reaches another minute, the date changes or a demo's grace ends.
+  let moments = new Map<string, string>()
   const timer = setInterval(() => {
     const now = Date.now()
     expire(now)
-    if (ticking) broadcast(now)
+    const next = new Map<string, string>()
+    for (const [code, { clock }] of Object.entries(state.rooms)) {
+      const minute = currentMinute(clock, now, scenarioFor(state, code)!.lecture.length)
+      const moment = [minute, Math.floor(now / day), clock.startedAt - now > 500].join()
+      if (moments.get(code) !== moment) refresh(code)
+      next.set(code, moment)
+    }
+    moments = next
   }, 1000)
 
   server.on('connection', (socket) => {
@@ -337,7 +351,9 @@ export function startServer(port: number, {
       if (failures >= 5) socket.close(1008, keyError)
       if (state !== result.state) {
         state = result.state
-        broadcast(now)
+        const own = rooms.get(code)
+        if (own) push(socket, own, now)
+        refresh(code)
       }
     })
   })
@@ -350,6 +366,7 @@ export function startServer(port: number, {
     },
     close() {
       clearInterval(timer)
+      clearTimeout(flush)
       for (const socket of server.clients) socket.terminate()
       server.close()
       return new Promise<void>((resolve) => http.close(() => resolve()))

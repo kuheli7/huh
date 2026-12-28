@@ -67,8 +67,9 @@ it('keeps every student identity out of the entire teacher stream', async () => 
     const s = await student(anonId)
     expect((await s.command({ type: 'tap', code, anonId, id: 'tap-' + anonId })).ok).toBe(true)
   }
-  // A reply on the teacher's socket is ordered after all preceding views.
+  // Whoever acts gets a fresh view straight after the reply, with everything that happened before it.
   expect((await teacher.command({ type: 'clock', code, action: 'pause' })).ok).toBe(true)
+  await teacher.next('teacher')
   const impatient = await student('private-student-d')
   expect(await impatient.command({ type: 'clock', code, action: 'end' })).toMatchObject({ ok: false, note: 'not allowed for this watch' })
   const stream = JSON.stringify(teacher.seen)
