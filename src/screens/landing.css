@@ -180,7 +180,7 @@
 }
 
 .hero-bell:hover > :last-child,
-.hero-bell[aria-pressed='true'] > :last-child {
+.hero-bell:active > :last-child {
   color: var(--on-accent);
   background: var(--accent);
 }

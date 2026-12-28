@@ -2,31 +2,21 @@ import { ArrowRight, BellRing, CirclePlay, Lightbulb, ListChecks } from 'lucide-
 import '@fontsource/caveat/latin-700.css'
 import { useState } from 'react'
 import { Art, Bell, Logo, RollingCount, ThemeToggle } from '../components/ui'
-import { initialEngine, reduce, teacherView } from '../lib/engine'
-import { clockLabel, perMinute } from '../lib/lecture'
-import { ALERT_DEMOS, SCENARIOS } from '../lib/scenarios'
+import { clockLabel } from '../lib/lecture'
+import { ALERT_DEMOS } from '../lib/scenarios'
 import { DemoClassSize } from './DemoBar'
+import { heroClass, MOST_PRESSES } from './heroClass'
 import HowItWorks from './HowItWorks'
 import './landing.css'
 
-// Preview a tap at the busiest minute without joining or changing the visitor's room.
-function lecturePreview() {
-  const { code, lecture, seedTaps, startMinute, msPerMinute } = SCENARIOS.DB4K
-  const counts = perMinute(seedTaps, lecture.length - 1)
-  const minute = counts.indexOf(Math.max(...counts))
-  const now = (minute - startMinute) * msPerMinute
-  const anonId = 'preview'
-  const joined = reduce(initialEngine(), { type: 'join', code, anonId }, 0)
-  const tapped = reduce(joined.state, { type: 'tap', code, anonId, id: 'preview-tap' }, now)
-  return { before: teacherView(joined.state, code, now)!, preview: teacherView(tapped.state, code, now)! }
-}
-
-const { before, preview } = lecturePreview()
+const preview = heroClass(1)
 const taps = preview.bars.map(({ count }) => count === 'few' ? 1 : count)
 const peak = Math.max(...taps)
 
-/** The teacher's count and the last half hour of taps, in the hero's left column. Pressing the bell adds a tap. */
+/** The teacher's count and the last half hour of taps, in the hero's left column. Every press of the bell adds a lost student. */
 function HeroStrip({ sample }: { sample: typeof preview }) {
+  const heights = sample.bars.map(({ count }) => count === 'few' ? 1 : count)
+  const top = Math.max(...heights)
   return (
     <a className="hero-strip" href="#/demo">
       <span className="hero-strip-label">
@@ -36,9 +26,9 @@ function HeroStrip({ sample }: { sample: typeof preview }) {
         <RollingCount label={sample.lostLabel} /> of {sample.size} lost
       </strong>
       <span className="hero-strip-bars" aria-hidden>
-        {sample.bars.map(({ count, hot }, i) => (
+        {sample.bars.map(({ hot }, i) => (
           <span key={i} className={hot ? 'hot' : undefined}
-            style={{ height: `${10 + 90 * (count === 'few' ? 1 : count) / peak}%`, animationDelay: `${i * 14}ms` }} />
+            style={{ height: `${10 + 90 * heights[i] / top}%`, animationDelay: `${i * 14}ms` }} />
         ))}
       </span>
     </a>
@@ -79,8 +69,7 @@ function LecturePreview() {
 }
 
 export default function Landing() {
-  const [pressed, setPressed] = useState(false)
-  const sample = pressed ? preview : before
+  const [presses, setPresses] = useState(0)
   return (
     <div className="landing">
       <header className="landing-header">
@@ -118,7 +107,7 @@ export default function Landing() {
                 <CirclePlay size="1.65em" aria-hidden /> See how it works
               </a>
             </div>
-            <HeroStrip sample={sample} />
+            <HeroStrip sample={heroClass(presses)} />
           </div>
           <div className="landing-art">
             <Art name="hero" width={1400} height={933} />
@@ -131,7 +120,7 @@ export default function Landing() {
             <svg className="hero-marks" viewBox="0 0 50 64" aria-hidden>
               <path d="M4 24 21 4 M12 36 44 24 M13 51 40 59" />
             </svg>
-            <Bell className="hero-bell" aria-pressed={pressed} onClick={() => setPressed(!pressed)} />
+            <Bell className="hero-bell" onClick={() => setPresses((n) => Math.min(n + 1, MOST_PRESSES))} />
           </div>
         </section>
 
