@@ -88,6 +88,8 @@
   grid-template-columns: 5ch 1fr auto;
   align-items: center;
   gap: 10px;
+  /* Fewer topics get taller rows, so a short day still fills the column. */
+  min-height: clamp(30px, calc(240px / var(--topics, 7)), 54px);
   padding: clamp(5px, .85dvh, 10px) 10px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -519,9 +521,9 @@
 
 .sum-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(200px, 340px);
-  align-items: end;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+  align-items: start;
+  gap: clamp(24px, 3vw, 44px);
   max-width: 1200px;
   margin: 0 auto;
   padding: 12px clamp(20px, 4vw, 48px) 48px;
@@ -538,7 +540,64 @@
 }
 
 .sum-list h1 {
-  font-size: clamp(2.6rem, 6vw, 5rem);
+  font-size: clamp(2.2rem, 4.4vw, 3.8rem);
+}
+
+/* The side panel stays in view while the list scrolls. */
+.sum-side {
+  position: sticky;
+  top: 16px;
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+
+.sum-side .sum-art {
+  width: min(100%, 170px);
+  justify-self: center;
+  margin-block: -6px -4px;
+}
+
+.sum-stats {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.sum-stats div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+
+.sum-stats dt {
+  color: var(--ink-2);
+  font-size: .95rem;
+}
+
+.sum-stats dd {
+  margin: 0;
+  font-family: var(--font-figure);
+  font-size: 1.7rem;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.sum-stats dd span {
+  font-size: 1rem;
+  color: var(--ink-2);
+}
+
+.sum-side .btn {
+  justify-content: center;
 }
 
 .sum-sub {

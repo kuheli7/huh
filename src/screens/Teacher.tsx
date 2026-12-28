@@ -1,5 +1,5 @@
 import { Bookmark, BookmarkCheck, Check, ChevronDown, Copy, Eye, EyeOff, Lightbulb, Lock, Maximize2, Minus, Plus, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Art, Logo, RollingCount, ThemeToggle } from '../components/ui'
 import type { Command, RevisitView, StudentView, TeacherView } from '../lib/engine'
 import { ease, reducedMotion } from '../lib/motion'
@@ -360,7 +360,7 @@ export function TeacherLive() {
           </p>
         </div>
         {v.holding && <span className="demo-tag">Demo waits here for a student's tap</span>}
-        <section className="t-agenda" aria-labelledby="agenda">
+        <section className="t-agenda" aria-labelledby="agenda" style={{ '--topics': lecture.topics.length } as CSSProperties}>
           <div className="t-head">
             <h2 id="agenda">Today's topics</h2>
             {!over && topic.end < lecture.length && (
@@ -525,6 +525,7 @@ export function TeacherSummary({ compact = false }: { compact?: boolean }) {
 
   const { lecture, revisit } = v
   const size = shownCount(v.size).toLowerCase()
+  const toTick = [...revisit, ...v.quiet].flatMap((m) => m.explanations).filter((e) => !e.checked && !e.hidden).length
   const title = `${lecture.course}: ${lecture.title}, ${dateLabel(lecture, 0)}.`
 
   const share = async () => {
@@ -585,17 +586,22 @@ export function TeacherSummary({ compact = false }: { compact?: boolean }) {
               </ol>
             </section>
           )}
-          <div className="row">
-            <button type="button" className="btn" onClick={share} disabled={sharing || revisit.length === 0}>
-              <Copy size={18} aria-hidden /> {v.shared ? 'Share recap again' : 'Share recap'}
-            </button>
-            <span role="status" className="muted">
-              {v.shared && !sharing && (copied ? 'Copied, and sent to the class.' : 'Sent to the class.')}
-            </span>
-          </div>
           {note && <p role="alert" className="card t-notice">{note}</p>}
         </div>
-        <Art name="mascot-book" className="sum-art" width={640} height={640} />
+        <aside className="sum-side" aria-label="This lecture at a glance">
+          <Art name="mascot-book" className="sum-art" width={640} height={640} />
+          <dl className="sum-stats">
+            <div><dt>Got lost at least once</dt><dd>{v.lostAnyLabel} <span>of {size}</span></dd></div>
+            <div><dt>Topics to revisit</dt><dd>{revisit.length}</dd></div>
+            <div><dt>Explanations to tick</dt><dd>{toTick}</dd></div>
+          </dl>
+          <button type="button" className="btn block" onClick={share} disabled={sharing || revisit.length === 0}>
+            <Copy size={18} aria-hidden /> {v.shared ? 'Share recap again' : 'Share recap'}
+          </button>
+          <span role="status" className="muted">
+            {v.shared && !sharing && (copied ? 'Copied, and sent to the class.' : 'Sent to the class.')}
+          </span>
+        </aside>
       </main>
     </div>
   )

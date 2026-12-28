@@ -1,4 +1,4 @@
-import { ArrowRight, CirclePlay } from 'lucide-react'
+import { ArrowRight, BellRing, CirclePlay, Lightbulb, ListChecks } from 'lucide-react'
 import '@fontsource/caveat/latin-700.css'
 import { useState } from 'react'
 import { Art, Bell, Logo, RollingCount, ThemeToggle } from '../components/ui'
@@ -24,6 +24,26 @@ function lecturePreview() {
 const { before, preview } = lecturePreview()
 const taps = preview.bars.map(({ count }) => count === 'few' ? 1 : count)
 const peak = Math.max(...taps)
+
+/** The teacher's count and the last half hour of taps, in the hero's left column. Pressing the bell adds a tap. */
+function HeroStrip({ sample }: { sample: typeof preview }) {
+  return (
+    <a className="hero-strip" href="#/demo">
+      <span className="hero-strip-label">
+        <span className="live-dot" aria-hidden />Teacher's screen <span className="muted">(simulated class)</span>
+      </span>
+      <strong aria-live="polite" aria-atomic="true">
+        <RollingCount label={sample.lostLabel} /> of {sample.size} lost
+      </strong>
+      <span className="hero-strip-bars" aria-hidden>
+        {sample.bars.map(({ count, hot }, i) => (
+          <span key={i} className={hot ? 'hot' : undefined}
+            style={{ height: `${10 + 90 * (count === 'few' ? 1 : count) / peak}%`, animationDelay: `${i * 14}ms` }} />
+        ))}
+      </span>
+    </a>
+  )
+}
 
 function scrollToSection(id: 'how' | 'teachers') {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -98,6 +118,7 @@ export default function Landing() {
                 <CirclePlay size="1.65em" aria-hidden /> See how it works
               </a>
             </div>
+            <HeroStrip sample={sample} />
           </div>
           <div className="landing-art">
             <Art name="hero" width={1400} height={933} />
@@ -111,9 +132,6 @@ export default function Landing() {
               <path d="M4 24 21 4 M12 36 44 24 M13 51 40 59" />
             </svg>
             <Bell className="hero-bell" aria-pressed={pressed} onClick={() => setPressed(!pressed)} />
-            <p className="hero-count" role="status" aria-atomic="true">
-              Teacher's screen: <strong><RollingCount label={sample.lostLabel} /> of {sample.size} lost</strong> (simulated)
-            </p>
           </div>
         </section>
 
@@ -138,8 +156,16 @@ export default function Landing() {
         <section id="teachers" className="landing-teachers">
           <div className="landing-copy">
             <h2>See when your class gets lost</h2>
-            <p>Counts, never names.</p>
-            <a className="btn" href="#/teacher">Start a lecture</a>
+            <ul className="teacher-points">
+              <li><BellRing size={20} aria-hidden /> An alert when the room is lost, not for one stray tap</li>
+              <li><Lightbulb size={20} aria-hidden /> The top reason, with a hint on what to change</li>
+              <li><ListChecks size={20} aria-hidden /> After class: what to revisit, and explanations to tick</li>
+            </ul>
+            <p className="muted teacher-note">Counts, never names. No sign-up.</p>
+            <div className="teacher-actions">
+              <a className="btn" href="#/teacher">Start a lecture</a>
+              <a className="link" href="#/demo?code=DB4K">See the teacher's screen</a>
+            </div>
           </div>
           <LecturePreview />
         </section>

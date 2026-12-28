@@ -207,9 +207,17 @@
   background: var(--surface);
 }
 
+/* The chosen class: a muted slate blue, not the alert red. */
 .demo-scenarios button[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
-  color: var(--accent-2);
+  --picked: #6d8fb5;
+  background: color-mix(in srgb, var(--picked) 22%, var(--surface));
+  border-color: color-mix(in srgb, var(--picked) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--picked) 45%, transparent);
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .demo-scenarios button[aria-pressed='true'] {
+  --picked: #8fb0d8;
 }
 
 .demo-scenarios button:last-child .demo-tip {
@@ -783,57 +791,6 @@
   color: var(--ink-2);
   background: color-mix(in srgb, var(--accent) 7%, var(--surface));
   box-shadow: inset 3px 0 var(--accent);
-}
-
-/* Pin just the controls. The detailed graph stays in the document flow. */
-@media (width >= 900px) and (height >= 580px) {
-  html:has(.demo) {
-    scroll-padding-bottom: 100px;
-  }
-
-  .demo-player {
-    display: contents;
-  }
-
-  .demo-player > * {
-    max-width: 1960px;
-    margin: 0 auto;
-    background: var(--surface);
-    padding: 12px clamp(14px, 2vw, 30px);
-  }
-
-  .demo-toolbar {
-    position: sticky;
-    bottom: 10px;
-    z-index: 3;
-    border-radius: var(--r-card);
-    background: transparent;
-  }
-
-  .demo-toolbar::before {
-    content: '';
-    position: absolute;
-    inset: -12px -2vw -10px;
-    background: linear-gradient(transparent, var(--ground) 16px);
-    border-radius: inherit;
-    z-index: -2;
-    pointer-events: none;
-  }
-
-  .demo-toolbar::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: var(--surface);
-    box-shadow: 0 0 0 1px var(--edge), var(--shadow);
-  }
-
-  .demo-track {
-    margin-top: 12px;
-    border-radius: var(--r-card);
-  }
 }
 
 @media (width < 1250px) {

@@ -83,6 +83,39 @@ function Scrubber({ v, onSeek }: { v: TeacherView; onSeek?: (minute: number) => 
   )
 }
 
+type Float = { left: number; width: number; height: number }
+
+/** While the player is still below the window, its controls float at the bottom edge.
+ * Once the player scrolls into view they sit back in place, so the panel reads as one piece. */
+function useFloatingBar() {
+  const slot = useRef<HTMLDivElement>(null)
+  const [float, setFloat] = useState<Float | null>(null)
+  useEffect(() => {
+    const el = slot.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const wide = window.matchMedia('(width >= 900px) and (height >= 580px)')
+    let below = false
+    const update = () => {
+      if (!wide.matches || !below) return setFloat(null)
+      const r = el.getBoundingClientRect()
+      setFloat({ left: r.left, width: r.width, height: r.height })
+    }
+    const io = new IntersectionObserver(([e]) => {
+      below = !e.isIntersecting && e.boundingClientRect.top > 0
+      update()
+    })
+    io.observe(el)
+    window.addEventListener('resize', update)
+    wide.addEventListener('change', update)
+    return () => {
+      io.disconnect()
+      window.removeEventListener('resize', update)
+      wide.removeEventListener('change', update)
+    }
+  }, [])
+  return { slot, float }
+}
+
 function Zoom({ zoom, setZoom }: { zoom: number; setZoom: (z: number) => void }) {
   const i = ZOOMS.indexOf(zoom)
   return (
@@ -226,6 +259,7 @@ export default function DemoTimeline({ student, teacher: v, onRestart }: Views &
   const status = v.holding ? 'Waiting for your tap' : !v.running && !over ? 'Paused' : ''
   const playLabel = playing ? 'Pause' : v.holding ? 'Go on without tapping' : 'Play'
   const [zoom, setZoom] = useState(1)
+  const { slot, float } = useFloatingBar()
   const back = backTarget(v)
   const backLabel = back === null ? 'Back' : `Back to ${clockLabel(lecture, back)}`
 
@@ -239,7 +273,9 @@ export default function DemoTimeline({ student, teacher: v, onRestart }: Views &
 
   return (
     <section className="demo-player" aria-label="Demo player">
-      <div className="demo-toolbar">
+      <div ref={slot} className="demo-toolbar-slot" style={float ? { height: float.height } : undefined}>
+      <div className={float ? 'demo-toolbar floating' : 'demo-toolbar'}
+        style={float ? { left: float.left, width: float.width } : undefined}>
         <Scrubber v={v} onSeek={pending ? undefined : (to) => send({ type: 'clock', code, action: 'seek', minute: to })} />
         <div className="demo-transport">
           <button type="button" className="icon-btn demo-back" disabled={pending || back === null} title={backLabel}
@@ -284,6 +320,7 @@ export default function DemoTimeline({ student, teacher: v, onRestart }: Views &
           }}>
           <RotateCcw size={19} aria-hidden />
         </button>
+      </div>
       </div>
       {note && <p role="alert" className="muted">{note}</p>}
       <div className="demo-track">
